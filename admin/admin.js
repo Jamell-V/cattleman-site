@@ -236,6 +236,7 @@ function settings() {
   return `<div class="card"><b>Connection</b><p style="color:var(--mute);margin-top:4px">${REMOTE ? "Connected to your store database as <b>" + esc(api.email() || "") + "</b>." : "<b>Demo mode.</b> This is practice data stored only on this phone. Add your Supabase keys to connect the real store."}</p></div>
   <div class="card" style="margin-top:12px"><b>Export</b><p style="color:var(--mute);margin:4px 0 12px">Download every order as a spreadsheet file.</p><button class="btn line wide" data-act="csv">Download orders (CSV)</button></div>
   <div class="card" style="margin-top:12px"><b>Install on your phone</b><p style="color:var(--mute);margin-top:4px">Android Chrome: menu ⋮ then <i>Add to Home screen</i> or <i>Install app</i>.<br>iPhone Safari: Share then <i>Add to Home Screen</i>.</p></div>
+  ${REMOTE && !S.products.length ? '<div class="card" style="margin-top:12px"><b>Load your starting products</b><p style="color:var(--mute);margin:4px 0 12px">Your store has no products yet. This adds the 32 products from the website, with 10 in stock of every size.</p><button class="btn wide" data-act="seed">Load starting products</button></div>' : ""}
   ${REMOTE ? '<button class="btn bad wide" style="margin-top:12px" data-act="logout">Log out</button>' : '<button class="btn bad wide" style="margin-top:12px" data-act="resetdemo">Reset demo data</button>'}
   <p style="text-align:center;color:var(--mute);font-size:13px;margin-top:18px"><a href="../index.html" style="color:var(--leather)">Open the website</a></p>`;
 }
@@ -274,6 +275,7 @@ document.addEventListener("click", async e => {
   try {
     if (a === "login") { const em = $("#le").value.trim(), pw = $("#lp").value; if (!em || !pw) { $("#lerr").textContent = "Enter your email and password."; return } b.disabled = true; try { await api.login(em, pw); S.err = ""; await load() } catch (er) { S.err = er.message; render() } return }
     if (a === "logout") { api.logout(); S.products = []; S.orders = []; render(); return }
+    if (a === "seed") { b.disabled = true; toast("Loading products… please wait"); let i = 0; for (const p of P) { const { i: _i, out, ...d } = p; const stock = {}; p.col.forEach((c, ci) => p.sz.forEach(s => { stock[ci + "|" + s] = out.includes(s) ? 0 : 10 })); await api.saveProduct({ ...d, id: p.id, active: true, genders: p.genders || [], stock, sort: i++ }) } S.products = await api.products(); toast("Done. " + S.products.length + " products loaded"); render(); return }
     if (a === "resetdemo") { localStorage.removeItem("cm_demo"); location.reload(); return }
     if (a === "tab") { S.tab = v; S.sheet = null; render(); scrollTo(0, 0) }
     else if (a === "goto") { S.tab = v; render(); scrollTo(0, 0) }
