@@ -147,7 +147,9 @@ var TX=(window.SITE_SETTINGS&&window.SITE_SETTINGS.texts)||{};function tx(k,d){r
 $("#whyGrid").innerHTML=[["shield","Quality you can feel","Real leather, solid stitching and fabrics that hold their shape season after season."],["star","Carefully selected","Every product is chosen by hand. If we would not wear it ourselves, it does not make the store."],["chat","Real people, on WhatsApp","Ask about fit, colour or stock and get an answer from a person, not a chatbot."],["truck","Shopping made easy","Order in minutes, collect in Lusaka or have it delivered anywhere in Zambia."]].map(function(w,i){return '<div class="wcard"><span class="circ">'+ic(w[0])+'</span><div><h3>'+tx("why"+(i+1)+"t",w[1])+'</h3><p>'+tx("why"+(i+1)+"d",w[2])+'</p></div></div>'}).join("");
 if(TX.searchPh){var qq=$("#q");if(qq)qq.placeholder=TX.searchPh}
 $("#storyArt").insertAdjacentHTML("afterbegin",'<div class="a1">'+art("hat","#bdb5a8","#5b3d28")+'</div><div class="a2">'+art("boot","#b07a48","#f0d9b0")+'</div>');
-(function(){var f=P[0];$("#heroCard").innerHTML='<span class="t">'+pArt(f)+'</span><span><small>Featured</small><b>'+f.n+'</b><small>'+money(f.price)+'</small></span>';$("#heroCard").onclick=function(){location.href=pageUrl(f.id)}})();
+(function(){var hc=$("#heroCard"),pool=P.filter(function(p){return !p.preorder&&inStock(p)&&p.col[0].img}),k=0;if(pool.length<2)pool=P.slice(0,6);
+ function show(i){var f=pool[i%pool.length];hc.innerHTML='<span class="t">'+pArt(f)+'</span><span><small>Featured</small><b>'+f.n+'</b><small>'+money(f.price)+'</small></span>';hc.onclick=function(){location.href=pageUrl(f.id)}}
+ show(0);if(pool.length>1)setInterval(function(){if(document.hidden)return;hc.style.transition="opacity .3s";hc.style.opacity=0;setTimeout(function(){k=(k+1)%pool.length;show(k);hc.style.opacity=1},300)},5000)})();
 /* tiles */
 $("#tiles").innerHTML=CATS.map(function(c){var n=P.filter(function(p){return p.cat===c.id}).length;
  return '<button class="tile" data-cat="'+c.id+'" style="--t:'+c.t+'" aria-label="Shop '+c.n+'"><span class="im"><span class="art'+(c.img?" photo":"")+'">'+(c.img?'<img src="'+(/^(https?:|data:)/.test(c.img)?c.img:BASE+c.img)+'" alt="" loading="lazy">':art(c.ty,c.c,c.a,c.o))+'</span></span><span class="lab"><span><b>'+c.n+'</b><small>'+n+' '+tx("tilePieces","pieces")+'</small></span><span class="circ">'+ic("arrow")+'</span></span></button>'}).join("");
@@ -275,7 +277,7 @@ $("#pdpPage").addEventListener("click",function(e){var t=e.target,b;if(!D)return
  if(b=t.closest("[data-info]")){openInfo(b.dataset.info);return}
  if(b=t.closest("[data-act]")){if(needSize())return;
   if(b.dataset.act==="add")addToCart(D.p.id,D.ci,D.size,D.qty);
-  else{addToCart(D.p.id,D.ci,D.size,D.qty,true);view="checkout";renderCart();openOv("#cart")}return}
+  else{addToCart(D.p.id,D.ci,D.size,D.qty,true);openCheckout()}return}
  if(t.closest("[data-wa]")){if(needSize())e.preventDefault();else if(window.saveOrder)window.saveOrder({note:"Product page WhatsApp order",delivery:"",items:[{id:D.p.id,ci:D.ci,size:D.size,qty:D.qty}]})}});
 (function(){var x0=null,el=$("#pdpPage");el.addEventListener("touchstart",function(e){x0=e.target.closest("#gm")?e.touches[0].clientX:null},{passive:true});el.addEventListener("touchend",function(e){if(x0==null||!D)return;var dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>40)galStep(dx<0?1:-1);x0=null})})();
 
@@ -354,7 +356,82 @@ function spy(){if(!IS_HOME)return;var y=window.scrollY+140,cur="top";secs.forEac
 var tk=false;window.addEventListener("scroll",function(){if(!tk){tk=true;requestAnimationFrame(function(){spy();tk=false})}},{passive:true});
 
 /* ---------- hero banner: swap photos every 10 seconds ---------- */
-(function(){setInterval(function(){if(document.hidden)return;var imgs=$$("#heroArt img");if(imgs.length<2)return;var i=0;imgs.forEach(function(m,k){if(m.classList.contains("on"))i=k;m.classList.remove("on")});imgs[(i+1)%imgs.length].classList.add("on")},10000)})();
+(function(){setInterval(function(){if(document.hidden)return;var imgs=$$("#heroArt img");if(imgs.length<2)return;var i=0;imgs.forEach(function(m,k){if(m.classList.contains("on"))i=k;m.classList.remove("on")});imgs[(i+1)%imgs.length].classList.add("on")},5000)})();
+
+var Q=function(s){return document.querySelector(s)};
+/* ---------- checkout page: details, delivery, payment, confirmation ---------- */
+var PAY={method:"",net:"mtn",ref:""};
+function payCfg(){var p=((window.SITE_SETTINGS||{}).pay)||{};
+ var nets=[["mtn","MTN MoMo",p.mtn],["airtel","Airtel Money",p.airtel],["zamtel","Zamtel Kwacha",p.zamtel]].filter(function(n){return n[2]&&String(n[2]).trim()});
+ var m=[];
+ if(!p.noMomo)m.push({id:"momo",t:"Mobile money",s:"MTN · Airtel · Zamtel",nets:nets,acc:p.accName||"CATTLEMAN"});
+ if(p.bankAcc&&String(p.bankAcc).trim())m.push({id:"bank",t:"Bank transfer",s:(p.bankName||"Bank")+" · "+(p.bankAcc),bank:{name:p.bankName||"",acc:p.bankAcc,holder:p.accName||"CATTLEMAN",branch:p.bankBranch||""}});
+ if(p.linkUrl&&/^https?:\/\//.test(p.linkUrl))m.push({id:"link",t:p.linkLabel||"Card or online payment",s:"Pay securely now",url:p.linkUrl});
+ if(!p.noCod)m.push({id:"cod",t:"Pay on delivery or collection",s:"Cash or mobile money when you receive it"});
+ return m}
+var PIC={momo:'<svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.6"/><path d="M11 18h2"/></svg>',bank:'<svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg>',link:'<svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.6"/><path d="M3 10h18M7 15h4"/></svg>',cod:'<svg viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="19" height="11" rx="2.6"/><circle cx="12" cy="12" r="2.6"/></svg>'};
+function coCode(){return "CM"+Date.now().toString(36).slice(-5).toUpperCase()}
+function coMethod(){var ms=payCfg();return ms.find(function(m){return m.id===PAY.method})||ms[0]}
+function coSummary(){return cart.map(function(l){var p=byId[l.id],c=p.col[l.ci];return '<div class="cs-i"><span class="cs-t" style="--t:'+p.tone+'">'+pArt(p,l.ci)+'<em>'+l.qty+'</em></span><span class="cs-n"><b>'+esc(p.n)+'</b><small>'+esc(c.n)+(l.size&&l.size!=="One size"?" · "+esc(l.size):"")+(p.preorder?" · Pre-order":"")+'</small></span><span class="cs-p">'+money(p.price*l.qty)+'</span></div>'}).join("")}
+function coTotals(){var s=sub(),f=dfee();return '<div class="cs-r"><span>Subtotal</span><span>'+money(s)+'</span></div><div class="cs-r"><span>Delivery</span><span data-codel>'+(f?money(f):"Free")+'</span></div><div class="cs-r big"><span>Total</span><span data-cototal>'+money(s+f)+'</span></div>'}
+function payBody(m){
+ if(m.id==="momo"){var nets=m.nets;if(!nets.length)return '<p class="pm-t">After you place your order we send you our mobile money number on WhatsApp. Pay it, and we confirm right away.</p>';
+  if(!nets.some(function(n){return n[0]===PAY.net}))PAY.net=nets[0][0];
+  var cur=nets.find(function(n){return n[0]===PAY.net});
+  return '<div class="nets">'+nets.map(function(n){return '<button type="button" class="net'+(n[0]===PAY.net?" on":"")+'" data-net="'+n[0]+'">'+n[1]+'</button>'}).join("")+'</div><div class="pm-box"><small>Send to</small><b>'+esc(cur[2])+'</b><small>'+esc(m.acc)+'</small><button type="button" class="cp" data-cp="'+esc(cur[2])+'">Copy number</button></div><p class="pm-t">Pay the total, then enter your transaction ID below so we can match it quickly. You can also add it later on WhatsApp.</p><div class="fld"><label for="cref">Transaction ID (optional)</label><input id="cref" placeholder="e.g. MP240101.1234.A56789" value="'+esc(PAY.ref)+'"></div>'}
+ if(m.id==="bank"){var b=m.bank;return '<div class="pm-box"><small>'+esc(b.name)+(b.branch?" · "+esc(b.branch):"")+'</small><b>'+esc(b.acc)+'</b><small>'+esc(b.holder)+'</small><button type="button" class="cp" data-cp="'+esc(b.acc)+'">Copy account number</button></div><p class="pm-t">Transfer the total and use your order code as the reference. Send us the proof on WhatsApp.</p><div class="fld"><label for="cref">Transfer reference (optional)</label><input id="cref" value="'+esc(PAY.ref)+'"></div>'}
+ if(m.id==="link")return '<p class="pm-t">You will be taken to our secure payment page to pay by card or mobile money. Come back here afterwards to see your confirmation.</p>';
+ return '<p class="pm-t">Pay when your order is handed to you in Lusaka, or to the courier on delivery. Cash and mobile money are both fine.</p>'}
+function coPayHTML(){var ms=payCfg();if(!PAY.method||!ms.some(function(m){return m.id===PAY.method}))PAY.method=ms[0].id;
+ return ms.map(function(m){var on=m.id===PAY.method;return '<label class="pm'+(on?" on":"")+'"><input type="radio" name="pm" value="'+m.id+'" '+(on?"checked":"")+'><span class="pm-h"><span class="pm-ic">'+PIC[m.id]+'</span><span class="pm-n"><b>'+esc(m.t)+'</b><small>'+esc(m.s)+'</small></span><span class="pm-dot"></span></span><span class="pm-b">'+(on?payBody(m):"")+'</span></label>'}).join("")}
+function coBtnLabel(){var m=coMethod();return (m&&m.id==="link"?"Pay ":"Place order · ")+money(sub()+dfee())}
+function openCheckout(){
+ if(!cart.length){toast("Your bag is empty");return}
+ closeAny("cart");
+ var el=Q("#co");if(!el){el=document.createElement("div");el.id="co";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");document.body.appendChild(el)}
+ var s=sub();
+ el.innerHTML='<div class="co-top"><button class="co-back" data-coback aria-label="Back">'+ic("back")+'</button><b>Checkout</b><span class="co-lock"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/></svg>Secure</span></div>'+
+ '<div class="co-wrap"><div class="co-main">'+
+ '<section class="co-card"><h3><i>1</i>Your details</h3><div class="fld" id="c-name"><label for="cn">Full name</label><input id="cn" autocomplete="name" value="'+esc(form.name)+'"><small>Please enter your name.</small></div><div class="fld" id="c-phone"><label for="cp">Phone / WhatsApp</label><input id="cp" type="tel" inputmode="tel" autocomplete="tel" placeholder="+260 76 612 7803" value="'+esc(form.phone)+'"><small>Please enter a phone number.</small></div></section>'+
+ '<section class="co-card"><h3><i>2</i>Delivery</h3><div class="f" style="gap:10px">'+CONFIG.delivery.map(function(d){var fee=d.id==="lusaka"&&s>=CONFIG.freeOver?0:d.p;return '<label class="dopt"><input type="radio" name="cdl" value="'+d.id+'" '+(delivery===d.id?"checked":"")+'><div><b>'+d.n+'</b><small>'+d.note+'</small></div><b class="price">'+(fee?money(fee):"Free")+'</b></label>'}).join("")+'</div><div class="fld" id="c-addr" style="margin-top:14px"><label for="ca">Address / town</label><textarea id="ca" rows="2" autocomplete="street-address">'+esc(form.addr)+'</textarea><small>Add your address or the town for courier.</small></div></section>'+
+ '<section class="co-card"><h3><i>3</i>Payment</h3><div class="pms" id="pms">'+coPayHTML()+'</div></section>'+
+ '<section class="co-card"><h3><i>4</i>Notes <em>optional</em></h3><div class="fld"><input id="cno" placeholder="Size questions, gift note…" value="'+esc(form.note)+'"></div></section>'+
+ '</div><aside class="co-sum"><div class="co-card"><h3>Order summary</h3><div class="cs-list">'+coSummary()+'</div><div class="cs-tot" id="cstot">'+coTotals()+'</div><button class="btn btn-dark co-go" data-cogo>'+coBtnLabel()+'</button><p class="co-sec"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/></svg>Your details are used only to process this order.</p></div></aside></div>'+
+ '<div class="co-bar"><div><small>Total</small><b data-cototal>'+money(s+dfee())+'</b></div><button class="btn btn-dark" data-cogo>'+coBtnLabel()+'</button></div>';
+ el.classList.add("open");document.body.classList.add("lock");el.scrollTop=0}
+function closeCheckout(){var el=Q("#co");if(el)el.classList.remove("open");document.body.classList.remove("lock")}
+function coValidate(){var ok=true;[["name","cn"],["phone","cp"],["addr","ca"]].forEach(function(f){var v=(Q("#"+f[1]).value||"").trim(),bad=!v||(f[0]==="phone"&&v.replace(/\D/g,"").length<9);Q("#c-"+f[0]).classList.toggle("bad",bad);if(bad)ok=false});return ok}
+function coPlace(){
+ if(!coValidate()){var f=Q("#co .fld.bad input,#co .fld.bad textarea");f&&f.focus();toast("Please complete the highlighted fields");return}
+ var m=coMethod(),code=coCode(),d=CONFIG.delivery.find(function(x){return x.id===delivery}),total=sub()+dfee(),items=cart.map(function(l){return{id:l.id,ci:l.ci,size:l.size,qty:l.qty}});
+ var ref=(Q("#cref")||{}).value||PAY.ref||"";
+ var payNote="Order "+code+" · Pay: "+m.t+(m.id==="momo"&&m.nets&&m.nets.length?" ("+(m.nets.find(function(n){return n[0]===PAY.net})||[0,""])[1]+")":"")+(ref?" · Ref "+ref:"");
+ if(m.id==="link"){var w=window.open(m.url.replace(/\{amount\}/g,total).replace(/\{order\}/g,code).replace(/\{name\}/g,encodeURIComponent(form.name)).replace(/\{phone\}/g,encodeURIComponent(form.phone)),"_blank","noopener")}
+ if(window.saveOrder)window.saveOrder({name:form.name,phone:form.phone,address:form.addr,note:(payNote+(form.note?" · "+form.note:"")).slice(0,400),delivery:delivery,items:items});
+ var snap={code:code,m:m,ref:ref,total:total,d:d,lines:cart.slice(),text:null};
+ var t="Hello CATTLEMAN™! Order "+code+"\n\n"+cart.map(function(l,i){var p=byId[l.id],c=p.col[l.ci];return (i+1)+". "+(p.preorder?"[PRE-ORDER] ":"")+p.n+" — "+c.n+(l.size&&l.size!=="One size"?", "+l.size:"")+" × "+l.qty+" — "+money(p.price*l.qty)}).join("\n");
+ t+="\n\nSubtotal: "+money(sub())+"\nDelivery: "+d.n+" — "+(dfee()?money(dfee()):"Free")+"\nTotal: "+money(total)+"\nPayment: "+m.t+(ref?" (ref "+ref+")":"")+"\n\nName: "+form.name+"\nPhone: "+form.phone+"\nAddress: "+form.addr+(form.note?"\nNotes: "+form.note:"");
+ snap.text=t;coDone(snap);cart=[];save();upd()}
+function coDone(o){var el=Q("#co"),m=o.m,pay="";
+ if(m.id==="momo"){var nets=m.nets,cur=nets.find(function(n){return n[0]===PAY.net});pay=cur?'<div class="pm-box"><small>Send '+money(o.total)+' to '+cur[1]+'</small><b>'+esc(cur[2])+'</b><small>'+esc(m.acc)+' · use <strong>'+o.code+'</strong> as the reference</small><button type="button" class="cp" data-cp="'+esc(cur[2])+'">Copy number</button></div>':'<p class="pm-t">We will send you our mobile money number on WhatsApp now.</p>'}
+ else if(m.id==="bank")pay='<div class="pm-box"><small>Transfer '+money(o.total)+' · '+esc(m.bank.name)+'</small><b>'+esc(m.bank.acc)+'</b><small>'+esc(m.bank.holder)+' · reference <strong>'+o.code+'</strong></small><button type="button" class="cp" data-cp="'+esc(m.bank.acc)+'">Copy account number</button></div>';
+ else if(m.id==="link")pay='<p class="pm-t">A secure payment page was opened in a new tab. If it did not open, <a href="'+esc(m.url.replace(/\{amount\}/g,o.total).replace(/\{order\}/g,o.code).replace(/\{name\}/g,"").replace(/\{phone\}/g,""))+'" target="_blank" rel="noopener"><b>tap here to pay</b></a>.</p>';
+ else pay='<p class="pm-t">Please have '+money(o.total)+' ready when your order is handed to you.</p>';
+ el.innerHTML='<div class="co-top"><span></span><b>Order placed</b><span></span></div><div class="co-done"><div class="ok"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l8 8 15-17"/></svg></div><h2>Thank you, '+esc((form.name||"").split(" ")[0])+'!</h2><p class="lead">Your order <b>'+o.code+'</b> is in. Send it to us on WhatsApp so we confirm stock and arrange delivery.</p><div class="co-card">'+pay+'</div><a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/'+CONFIG.wa+'?text='+encodeURIComponent(o.text)+'">'+ic("wa")+' Send order on WhatsApp</a><button class="btn btn-line" data-coclose>Continue shopping</button></div>'}
+document.addEventListener("click",function(e){var t=e.target,b;
+ if(t.closest("[data-checkout]")&&t.closest("#cartSheet")){e.stopImmediatePropagation();openCheckout();return}
+ if(!t.closest("#co"))return;
+ if(t.closest("[data-coback]")){closeCheckout();view="cart";openCart();return}
+ if(t.closest("[data-coclose]")){closeCheckout();if(HAS_SHOP)Q("#shop").scrollIntoView({behavior:"smooth"});else location.href=HOME+"#shop";return}
+ if(t.closest("[data-cogo]")){coPlace();return}
+ if(b=t.closest("[data-net]")){PAY.net=b.dataset.net;var m=coMethod();Q(".pm.on .pm-b").innerHTML=payBody(m);return}
+ if(b=t.closest("[data-cp]")){e.preventDefault();var v=b.dataset.cp;try{navigator.clipboard.writeText(v).then(function(){toast("Copied "+v)},function(){toast(v)})}catch(err){toast(v)}return}
+},true);
+document.addEventListener("input",function(e){var m={cn:"name",cp:"phone",ca:"addr",cno:"note"}[e.target.id];if(m&&e.target.closest("#co")){form[m]=e.target.value;var fl=e.target.closest(".fld");fl&&fl.classList.remove("bad")}if(e.target.id==="cref")PAY.ref=e.target.value});
+document.addEventListener("change",function(e){if(!e.target.closest||!e.target.closest("#co"))return;
+ if(e.target.name==="cdl"){delivery=e.target.value;Q("#cstot").innerHTML=coTotals();$Q("#co [data-cototal]").forEach(function(x){x.textContent=money(sub()+dfee())});$Q("#co [data-cogo]").forEach(function(x){x.textContent=coBtnLabel()})}
+ if(e.target.name==="pm"){PAY.method=e.target.value;PAY.ref="";$Q("#co .pm").forEach(function(x){var on=x.querySelector("input").checked;x.classList.toggle("on",on);x.querySelector(".pm-b").innerHTML=on?payBody(coMethod()):""});$Q("#co [data-cogo]").forEach(function(x){x.textContent=coBtnLabel()})}});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&Q("#co")&&Q("#co").classList.contains("open")&&Q("#co .co-done")===null)closeCheckout()});
 
 /* ---------- start ---------- */
 var qs=new URLSearchParams(location.search);
