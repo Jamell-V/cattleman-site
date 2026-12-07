@@ -107,3 +107,13 @@
     if (moved && app) { app.classList.remove("swl", "swr"); void app.offsetWidth; app.classList.add(dir > 0 ? "swl" : "swr"); setTimeout(() => app.classList.remove("swl", "swr"), 320); try { navigator.vibrate && navigator.vibrate(6) } catch (x) { } }
   }, { passive: true });
 })();
+
+/* ===== website colour swatches use the new colour picker; analytics arrows ===== */
+document.addEventListener("click", e => {
+  const c = e.target.closest("[data-cset]");
+  if (c && typeof S !== "undefined" && typeof pickColour === "function") { const k = c.dataset.cset, cur = (getPath(S.settings, "theme." + k)) || (COLS.find(x => x[0] === k) || [])[2] || "#8a5636"; pickColour(cur, hx => { setPath(S.settings, "theme." + k, hx); c.style.setProperty("--c", hx); const em = c.parentElement.querySelector("em"); if (em) em.textContent = hx.toUpperCase() }); return }
+  const car = document.getElementById("car"); if (!car) return;
+  const a = e.target.closest("[data-car]"), d = e.target.closest("[data-cgo]"); if (!a && !d) return;
+  const sl = [...car.children], pos = el => el.offsetLeft - sl[0].offsetLeft; let cur = 0, best = 1e9; sl.forEach((el, i) => { const dd = Math.abs(pos(el) - car.scrollLeft); if (dd < best) { best = dd; cur = i } });
+  const to = d ? +d.dataset.cgo : Math.max(0, Math.min(sl.length - 1, cur + +a.dataset.car)); car.scrollTo({ left: pos(sl[to]), behavior: "smooth" });
+});
