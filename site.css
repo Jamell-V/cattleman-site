@@ -593,3 +593,11 @@ nav.main a:hover,nav.main a.on{color:var(--leather)}
 @media(min-width:900px){.buyrow{flex-wrap:wrap}.buyrow [data-act=add]{display:inline-flex}.buyrow .buynow{flex:1 1 100%}}
 .buyrow .buynow{background:var(--leather);border-color:var(--leather);color:#fff}
 .co-bar{justify-content:center!important}.co-bar .btn{flex:1 1 auto!important;max-width:440px}
+
+/* no tap flash / square shadow when tapping links, cards or buttons */
+*,*::before,*::after{-webkit-tap-highlight-color:transparent!important;-webkit-touch-callout:none}
+a,button,.card,.card *,.tile,.tile *,.chip,.pill,summary,[role=button],[tabindex]{outline:none!important;-webkit-user-select:none;user-select:none}
+a:focus,button:focus,.card:focus,.tile:focus,[tabindex]:focus,a:focus-visible,.card:focus-visible,.tile:focus-visible{outline:none!important;box-shadow:none}
+.card:active,.card:focus,.card:focus-within,.tile:active,.tile:focus{box-shadow:none!important;filter:none!important}
+.card:active{transform:none!important}
+input,textarea{-webkit-user-select:text;user-select:text}
