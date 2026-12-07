@@ -399,7 +399,7 @@ body.pp main{padding-top:8px}
 /* frames follow the photo's own shape, so there are no bars and nothing is cut */
 .hero-bg{display:none!important}
 .hero-art img{object-fit:cover!important}
-.hero{min-height:0}
+.hero{min-height:600px}
 .grid{align-items:start}
 .card .ph.photo img,.gal-main img,.gal-thumbs img{object-fit:cover!important}
 .gal-main{transition:aspect-ratio .3s ease}
@@ -407,3 +407,5 @@ body.pp main{padding-top:8px}
 
 .hero.tallimg .hero-bg{display:block!important}
 .hero.tallimg .hero-art img{object-fit:contain!important}
+
+.hero{transition:none!important}

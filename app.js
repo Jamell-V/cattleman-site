@@ -374,11 +374,15 @@ upd();spy();
 /* ---------- every frame takes its photo's own shape: whole photo, no bars, no cropping ---------- */
 (function(){var hero=document.querySelector(".hero"),art=document.getElementById("heroArt");
  function r(im){return im&&im.complete&&im.naturalWidth?im.naturalWidth/im.naturalHeight:0}
- function heroFit(){if(!hero||!art)return;var im=art.querySelector("img.on")||art.querySelector("img"),k=r(im);if(!k){if(im)im.addEventListener("load",heroFit,{once:true});return}
-  var h=hero.clientWidth/k,mx=Math.max(520,innerHeight*.9),tall=h>mx;hero.classList.toggle("tallimg",tall);
-  if(tall&&!document.querySelector(".hero-bg")){var b=document.createElement("div");b.className="hero-bg";art.insertBefore(b,art.firstChild)}
-  var bg=document.querySelector(".hero-bg");if(bg)bg.style.backgroundImage='url("'+(im.currentSrc||im.src)+'")';
+ var HK="cm_hr",lock=0;try{lock=+localStorage.getItem(HK)||0}catch(e){}
+ function heroApply(){if(!hero||!art||!lock)return;var h=hero.clientWidth/lock,mx=Math.max(520,innerHeight*.9),tall=h>mx;hero.classList.toggle("tallimg",tall);
+  if(tall&&!document.querySelector(".hero-bg")){var b=document.createElement("div");b.className="hero-bg";var im=art.querySelector("img.on")||art.querySelector("img");b.style.backgroundImage='url("'+(im&&(im.currentSrc||im.src))+'")';art.insertBefore(b,art.firstChild)}
   hero.style.minHeight=Math.round(Math.min(h,mx))+"px"}
+ /* the banner height is decided once (remembered from the last visit) and never changes while the page is open, so it cannot grow or shrink */
+ function heroFit(){if(!hero||!art)return;var im=art.querySelector("img"),k=r(im);if(!k){if(im)im.addEventListener("load",heroFit,{once:true});return}
+  try{localStorage.setItem(HK,String(k))}catch(e){}
+  if(!lock){lock=k;heroApply()}}
+ heroApply();
  function gmFit(){var gm=document.getElementById("gm");if(!gm)return;var sl=gm.querySelectorAll(".slide"),i=(typeof D!=="undefined"&&D&&D.img)||0,im=sl[i]&&sl[i].querySelector("img"),k=r(im);if(k)gm.style.aspectRatio=String(k)}
  window.cmGmFit=gmFit;
  function one(im){var k=r(im);if(!k)return;var t;
@@ -388,5 +392,5 @@ upd();spy();
   else if(art&&art.contains(im))heroFit()}
  function sweep(){document.querySelectorAll(".card .ph img,.gal-thumbs img,#gm img,#heroArt img").forEach(function(im){if(im.dataset.fit!==im.currentSrc+""){if(r(im)){im.dataset.fit=im.currentSrc+"";one(im)}}})}
  document.addEventListener("load",function(e){if(e.target&&e.target.tagName==="IMG"){one(e.target);sweep()}},true);
- try{new MutationObserver(function(){sweep();heroFit()}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["class"]})}catch(e){}
- addEventListener("resize",heroFit);addEventListener("load",function(){sweep();heroFit()});sweep();heroFit()})();
+ try{new MutationObserver(function(){sweep()}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["class"]})}catch(e){}
+ addEventListener("resize",heroApply);addEventListener("load",function(){sweep();heroFit()});sweep();heroFit()})();
