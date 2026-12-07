@@ -785,8 +785,11 @@ html.nun .slide{position:relative;border-radius:32px;background:linear-gradient(
 html.nun .slide::after{content:"";position:absolute;left:8%;right:8%;bottom:-16px;height:22px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(91,92,230,.28),transparent 70%);filter:blur(7px);z-index:-1;pointer-events:none}
 html.nun .dots{margin-top:26px}
 /* every home card gets the same lift */
-html.nun main .card,html.nun main .hero,html.nun main .qa,html.nun main .note,html.nun main .today,html.nun main .duo>*,html.nun main .alert{border-radius:28px;background-image:linear-gradient(180deg,rgba(255,255,255,.9),rgba(250,250,255,.9));border:1.5px solid rgba(255,255,255,.95);box-shadow:0 1px 0 #fff inset,0 2px 4px rgba(36,44,110,.05),0 14px 26px -10px rgba(36,44,110,.2),0 30px 44px -26px rgba(91,92,230,.3)}
+html.nun main .card,html.nun main .hero,html.nun main .note,html.nun main .today,html.nun main .duo>*,html.nun main .alert{border-radius:28px;background-image:linear-gradient(180deg,rgba(255,255,255,.9),rgba(250,250,255,.9));border:1.5px solid rgba(255,255,255,.95);box-shadow:0 1px 0 #fff inset,0 2px 4px rgba(36,44,110,.05),0 14px 26px -10px rgba(36,44,110,.2),0 30px 44px -26px rgba(91,92,230,.3)}
 html.nun main .hero{background-image:none}
-html.nun main .qa{box-shadow:0 1px 0 #fff inset,0 2px 4px rgba(36,44,110,.05),0 12px 22px -10px rgba(36,44,110,.22),0 24px 34px -22px rgba(91,92,230,.34)}
 html.nun main .row{border-radius:22px}
-html.nun .car{scroll-padding:0 16px}html.nun main .qa{border-radius:24px;padding-bottom:12px}
+html.nun .car{scroll-padding:0 16px}
+
+/* quick actions: no box, just a slightly less round icon square with a light shadow */
+html.nun .qa{background:none;border:0;box-shadow:none;border-radius:0;padding:0}
+html.nun .qa span{border-radius:16px;box-shadow:0 6px 12px -6px rgba(36,44,110,.28),0 1px 2px rgba(36,44,110,.08)}
