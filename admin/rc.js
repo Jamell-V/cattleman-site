@@ -31,7 +31,7 @@ body{font-family:Nunito,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neu
 .stamp.part{border-color:#e08a00;color:#e08a00}.stamp.due{border-color:#c8102e;color:#c8102e}
 .ft{text-align:center;padding:14px 8px 8px}.ft b{font-size:14px;font-weight:900;display:block}.ft p{font-size:11px;color:#6b7390;font-weight:700;margin-top:4px;line-height:1.5}
 .zz{height:10px;margin-top:10px;background:linear-gradient(135deg,#fff 5px,transparent 0) 0 0/10px 10px,linear-gradient(225deg,#fff 5px,transparent 0) 0 0/10px 10px;background-color:#e9ebf3;border-radius:0}
-@media print{.rc{zoom:1.75;width:84mm;margin:0 auto}}
+@media print{html,body{height:auto}.rc{zoom:1.5;width:84mm;margin:0 auto;break-inside:avoid;page-break-inside:avoid}}
 ${mode && mode.pdf ? ".rc{zoom:1.9;width:302px}body{background:#fff}" : ""}
 @media screen{body{background:#eef0f6;padding:20px}.rc{padding:14px 16px;border-radius:22px;box-shadow:0 20px 40px -20px rgba(27,32,51,.35)}}
 </style></head><body><div class="rc">
@@ -53,7 +53,7 @@ function rcPrint(o) {
   const f = document.createElement("iframe"); f.id = "rcframe"; f.setAttribute("aria-hidden", "true");
   f.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0;pointer-events:none";
   document.body.appendChild(f); const w = f.contentWindow; w.document.open(); w.document.write(rcHTML(o)); w.document.close();
-  let done = 0; const go = () => { if (done) return; done = 1; try { w.focus(); w.print() } catch (e) { toast("Could not open the print window") } setTimeout(() => f.remove(), 60000) };
+  let done = 0; const go = () => { if (done) return; done = 1; try { const rc = w.document.querySelector(".rc"), h0 = rc.getBoundingClientRect().height, z = Math.max(1, Math.min(1.75, 900 / h0)), t = w.document.createElement("style"); t.textContent = "@media print{.rc{zoom:" + z.toFixed(3) + "!important}}"; w.document.head.appendChild(t) } catch (e) { } try { w.focus(); w.print() } catch (e) { toast("Could not open the print window") } setTimeout(() => f.remove(), 60000) };
   const imgs = [...w.document.images]; if (!imgs.length) setTimeout(go, 500); else { let n = imgs.length; const one = () => { if (--n <= 0) setTimeout(go, 250) }; imgs.forEach(i => i.complete ? one() : (i.onload = i.onerror = one)); setTimeout(go, 2500) }
 }
 
