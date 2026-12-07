@@ -650,4 +650,4 @@ html[data-ui="frosted"] .bar,html[data-ui="glass"] .bar,html[data-ui="frosted"] 
 .smdraft-wrap{margin-top:6px}
 
 /* compact scale: everything a little smaller, less zoomed-in */
-:root{--z:.94}html{zoom:var(--z)}
+:root{--z:.99}html{zoom:var(--z)}
