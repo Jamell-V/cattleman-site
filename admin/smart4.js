@@ -25,14 +25,16 @@ async function aiModels(key) {
 /* one call, trying the next model if one is not available on this key */
 async function aiCall(system, contents, opts = {}) {
   const key = await aiKey(); if (!key) throw new Error("nokey");
-  const names = await aiModels(key); let last;
-  for (const n of names.slice(0, 4)) {
+  const names = await aiModels(key); let last; const t0 = Date.now();
+  for (const n of names.slice(0, 3)) {
+    if (Date.now() - t0 > (opts.total || 28000)) break;
     if (AI.bad[n] && Date.now() < AI.bad[n]) continue;
-    const body = { systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { temperature: opts.temp ?? .55, maxOutputTokens: opts.max || 1000, ...(opts.json ? { responseMimeType: "application/json" } : {}) } };
-    let r; try { r = await gf(GURL + "models/" + n + ":generateContent?key=" + encodeURIComponent(key), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }, opts.ms || 30000) } catch (e) { last = new Error("network"); continue }
+    const body = { systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { temperature: opts.temp ?? .55, maxOutputTokens: opts.max || 1500, ...(AI.nothink ? {} : { thinkingConfig: { thinkingBudget: 0 } }), ...(opts.json ? { responseMimeType: "application/json" } : {}) } };
+    let r; try { r = await gf(GURL + "models/" + n + ":generateContent?key=" + encodeURIComponent(key), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }, Math.min(opts.ms || 20000, Math.max(4000, (opts.total || 28000) - (Date.now() - t0)))) } catch (e) { last = new Error("network"); continue }
     const j = await r.json().catch(() => ({}));
     if (r.ok) { const t = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("").trim(); if (t) { try { localStorage.setItem("cm_gmodel", n) } catch (e) { } return t } last = new Error("empty"); continue }
     last = new Error(j.error?.message || "HTTP " + r.status); last.status = r.status;
+    if (r.status === 400 && /think/i.test(last.message) && !AI.nothink) { AI.nothink = 1; return aiCall(system, contents, opts) }
     if (r.status === 400 && /API key/i.test(last.message) || r.status === 401) throw last;
     if (r.status === 429 || r.status === 404 || r.status === 403) AI.bad[n] = Date.now() + (r.status === 429 ? 60e3 : 3600e3);
   }
@@ -75,7 +77,7 @@ async function smAI(text) {
   const hist = SM.msgs.filter(m => m.t && !String(m.t).includes("smdots")).slice(-8).map(m => ({ role: m.r === "u" ? "user" : "model", parts: [{ text: plain(m.t).slice(0, 700) }] }));
   while (hist.length && hist[0].role !== "user") hist.shift();
   const contents = [...hist.filter((m, i) => i < hist.length - 0 && !(m.role === "user" && m.parts[0].text === text && i === hist.length - 1)), { role: "user", parts: [{ text: `DATA:\n${JSON.stringify(aiDigest())}\n\nOWNER SAYS: ${text}` }] }];
-  let raw; try { raw = await aiCall(AISYS(), contents) } catch (e) { SM.aiErr = e; return null }
+  let raw; try { raw = await aiCall(AISYS(), contents) } catch (e) { SM.aiErr = e; toast("AI did not answer (" + String(e.message).slice(0, 60) + "). Using built-in analysis."); return null }
   const js = raw.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
   if (js.startsWith("{") && /"action"/.test(js)) { try { const j = JSON.parse(js); const id = aiDraft(j); if (id) return { r: "a", t: pick(["Done, here's the draft. Check it and confirm.", "Got it. Have a look and tap to save."]), dr: id } } catch (e) { } }
   let chips = []; const m = raw.match(/\n?\s*CHIPS:\s*(.+)$/im); let body = raw; if (m) { chips = m[1].split("|").map(x => x.trim().replace(/[*_`]/g, "")).filter(Boolean).slice(0, 3); body = raw.slice(0, m.index) }
