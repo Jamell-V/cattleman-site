@@ -88,7 +88,7 @@ async function smConverse(raw) {
   if (/^(please )?(add|log|record|new)( an?)? expense[.!]?$/.test(t)) { SM.pend = { type: "exp" }; return out(pick(["Sure. How much was it and what for?", "Okay, what did you spend, and on what?"]), ["300 on transport", "150 on airtime"]) }
   if (/\b(connect|set ?up|add|change|use)\b.*\b(ai|gemini|api key)\b|^(gemini|connect ai|ai settings)$/.test(t)) { await aiKey(); return out(`Let's connect your Gemini AI.<div class="smdraft-wrap">${smAiCard()}</div>`) }
   /* actions */
-  const hadB64 = SM.attB64, act = smAct(text); if (act) { if (act.dr && hadB64 && SM.dr[act.dr]?.kind === "product" && await aiReady()) { SM.attB64 = null; aiDescribe(act.dr, hadB64) } if (typeof act === "string") return out(act); const r = { r: "a", t: act.lead, dr: act.dr, ...smAsk(act.dr) }; return r }
+  const hadB64 = (SM.atts || []).map(x => x.b64).filter(Boolean), act = smAct(text); if (act) { if (act.dr && hadB64.length && SM.dr[act.dr]?.kind === "product" && await aiReady()) { aiDescribe(act.dr, hadB64) } if (typeof act === "string") return out(act); const r = { r: "a", t: act.lead, dr: act.dr, ...smAsk(act.dr) }; return r }
   /* reports */
   if (/report|download|document|pdf|printout/.test(t)) { const k = /daily|today|day/.test(t) ? "daily" : /week/.test(t) ? "weekly" : /year|annual/.test(t) ? "yearly" : /last month/.test(t) ? "lastmonth" : "monthly"; smDownload(k); return out(`I built your <b>${RKIND[k][0].toLowerCase()}</b> and it's downloading now. It has the results, sales tables, what went well, what to fix, long recommendations and a 30-day plan.<div class="smdraft">${smReportCard()}</div>`) }
   /* real AI when connected, quick analysis otherwise */

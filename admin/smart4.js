@@ -66,6 +66,7 @@ Rules:
   {"action":"expense","amount":number,"category":"Stock|Rent|Transport|Marketing|Packaging|Salaries|Utilities|Bills|Other","note":"text","date":"YYYY-MM-DD","method":"Cash|Mobile Money|Bank Transfer|Card"}
   or {"action":"product","name":"text","category":"hats|boots|shirts|belts|acc","price":number,"cost":number,"qty":number,"colour":"text","preorder":true|false,"description":"2-3 sentences in the shop's style"}
   Use 0 for unknown numbers. Today is ${todayStr()}.
+${AISITE()}
 - Owner notes to respect: ${JSON.stringify(SMNOTES())}.`;
 function aiFmt(t) {
   const lines = esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").split(/\n/); let out = "", ul_ = false;
@@ -76,7 +77,7 @@ async function aiReady() { return !!(await aiKey()) }
 async function smAI(text) {
   const hist = SM.msgs.filter(m => m.t && !String(m.t).includes("smdots")).slice(-8).map(m => ({ role: m.r === "u" ? "user" : "model", parts: [{ text: plain(m.t).slice(0, 700) }] }));
   while (hist.length && hist[0].role !== "user") hist.shift();
-  const contents = [...hist.filter((m, i) => i < hist.length - 0 && !(m.role === "user" && m.parts[0].text === text && i === hist.length - 1)), { role: "user", parts: [{ text: `DATA:\n${JSON.stringify(aiDigest())}\n\nOWNER SAYS: ${text}` }] }];
+  const contents = [...hist.filter((m, i) => i < hist.length - 0 && !(m.role === "user" && m.parts[0].text === text && i === hist.length - 1)), { role: "user", parts: [...(SM.atts || []).slice(0, 6).map(x => ({ inline_data: { mime_type: "image/jpeg", data: x.b64 } })), { text: `DATA:\n${JSON.stringify(aiDigest())}\n\n${(SM.atts || []).length ? `The owner attached ${(SM.atts || []).length} photo(s), shown above in order as photo 1, 2, 3...\n\n` : ""}OWNER SAYS: ${text}` }] }];
   let raw; try { raw = await aiCall(AISYS(), contents) } catch (e) { SM.aiErr = e; toast("AI did not answer (" + String(e.message).slice(0, 60) + "). Using built-in analysis."); return null }
   const js = raw.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
   if (js.startsWith("{") && /"action"/.test(js)) { try { const j = JSON.parse(js); const id = aiDraft(j); if (id) return { r: "a", t: pick(["Done, here's the draft. Check it and confirm.", "Got it. Have a look and tap to save."]), dr: id } } catch (e) { } }
@@ -86,16 +87,17 @@ async function smAI(text) {
 function aiDraft(j) {
   const id = "d" + (++smN);
   if (j.action === "expense" && +j.amount > 0) { SM.dr[id] = { kind: "expense", amount: +j.amount, cat: EXPCATS.includes(j.category) ? j.category : "Other", date: /^\d{4}-\d\d-\d\d$/.test(j.date || "") ? j.date : todayStr(), method: ["Cash", "Mobile Money", "Bank Transfer", "Card"].includes(j.method) ? j.method : "Cash", note: j.note || "", done: 0 }; return id }
-  if (j.action === "product" && j.name) { const cat = CATNOUN[j.category] ? j.category : "hats"; const d = { kind: "product", n: title(String(j.name)), cat, colour: title(j.colour || ""), price: +j.price || 0, cost: +j.cost || 0, qty: +j.qty || 0, preorder: j.preorder ? 1 : 0, extra: "", img: SM.att || "", dirty: !!j.description, note: "", done: 0, d: j.description || "" }; const P = smProfile().cats[cat], mg = P?.margin ?? .45; if (!d.price && d.cost) d.price = rnd(d.cost / (1 - mg), 10); else if (d.price && !d.cost) { d.cost = rnd(d.price * (1 - mg), 5); d.note = `Cost estimated from your usual ${pc(mg)} margin.` } if (!d.d) d.d = smDescribe(d); SM.dr[id] = d; SM.att = null; SM.attB64 = null; smAttRedraw(); return id }
+  if (j.action === "site" && Array.isArray(j.ops)) return smSiteDraft(j);
+  if (j.action === "product" && j.name) { const cat = CATNOUN[j.category] ? j.category : "hats"; const d = { kind: "product", n: title(String(j.name)), cat, colour: title(j.colour || ""), price: +j.price || 0, cost: +j.cost || 0, qty: +j.qty || 0, preorder: j.preorder ? 1 : 0, extra: "", img: SM.att || "", dirty: !!j.description, note: "", done: 0, d: j.description || "" }; const P = smProfile().cats[cat], mg = P?.margin ?? .45; if (!d.price && d.cost) d.price = rnd(d.cost / (1 - mg), 10); else if (d.price && !d.cost) { d.cost = rnd(d.price * (1 - mg), 5); d.note = `Cost estimated from your usual ${pc(mg)} margin.` } if (!d.d) d.d = smDescribe(d); d.imgs = smTakeAtts(); SM.dr[id] = d; return id }
   return null;
 }
 /* describe a product from its photo and fill the draft */
 async function aiDescribe(id, b64, mime) {
-  const d = SM.dr[id]; if (!d || d.kind !== "product") return;
+  const d = SM.dr[id]; if (!d || d.kind !== "product") return; const pics = (Array.isArray(b64) ? b64 : [b64]).filter(Boolean).slice(0, 4);
   const P = smProfile().cats, ex = S.products.filter(p => p.d).slice(0, 4).map(p => `${p.n}: ${p.d}`).join("\n");
-  const sys = `You write product listings for CATTLEMAN, a Western wear shop in Zambia. Look at the photo and return ONLY JSON: {"name":"short product name","category":"hats|boots|shirts|belts|acc","colour":"main colour word","materials":["..."],"description":"2-3 sentences"}. Match the voice of these existing descriptions (warm, plain, specific, no hype):\n${ex}`;
+  const sys = `You write product listings for CATTLEMAN, a Western wear shop in Zambia. Look at the photo(s) (several photos show the same product from different angles) and return ONLY JSON: {"name":"short product name","category":"hats|boots|shirts|belts|acc","colour":"main colour word","materials":["..."],"description":"2-3 sentences"}. Match the voice of these existing descriptions (warm, plain, specific, no hype):\n${ex}`;
   try {
-    const t = await aiCall(sys, [{ role: "user", parts: [{ inline_data: { mime_type: mime || "image/jpeg", data: b64 } }, { text: `The owner says: "${d.n}${d.price ? ", price " + d.price : ""}". Describe what you see.` }] }], { json: true, max: 500 });
+    const t = await aiCall(sys, [{ role: "user", parts: [...pics.map(x => ({ inline_data: { mime_type: mime || "image/jpeg", data: x } })), { text: `The owner says: "${d.n}${d.price ? ", price " + d.price : ""}". Describe what you see.` }] }], { json: true, max: 500 });
     const j = JSON.parse(t.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim());
     if (CATNOUN[j.category] && d.catAuto !== false) d.cat = j.category; if (d.autoName && j.name) d.n = title(String(j.name)); if (j.colour && !d.colour) d.colour = title(String(j.colour));
     if (j.description && !d.dirty) d.d = j.description; d.fromPhoto = 1; smRedraw(id); toast("Description written from your photo");

@@ -827,7 +827,12 @@ function recSheet(d) {
   <button class="b-main bfull" data-act="saverec">${r.id ? "Save Bill" : "Add Bill"}</button>${del}</div>`;
 }
 /* ---------------- WEBSITE EDITOR ---------------- */
-const WE = [["banner", "Banner", "image"], ["cats", "Categories", "grid"], ["text", "Words", "paper"], ["look", "Colours & font", "palette"], ["menu", "Menu & logo", "menu"]];
+const WE = [["banner", "Banner", "image"], ["cats", "Categories", "grid"], ["text", "Words", "paper"], ["look", "Colours & font", "palette"], ["photos", "Photos", "camera"], ["layout", "Layout", "grid"], ["menu", "Menu & logo", "menu"]];
+const SECS = [["categories", "Shop by category", "The category tiles"], ["shop", "Featured pieces", "Search, filters and product grid"], ["about", "Our story", "Story, photo and quote"], ["why", "Four promises", "Why CATTLEMAN"], ["community", "Worn by you", "Customer photo gallery"]];
+const GALCAP = ["#OwnYourWestern", "Boots, broken in", "Pearl snap Sundays", "Belt and buckle", "Neck-tied"];
+const galEff = () => { const g = S.settings.gal; return Array.isArray(g) && g.length ? g : GALCAP.map(c => ({ img: "", cap: c })) };
+const secEff = () => { const o = S.settings.order || [], ids = SECS.map(x => x[0]); return [...o.filter(x => ids.includes(x)), ...ids.filter(x => !o.includes(x))] };
+const phTile = (img, attr, label, sq) => `<label class="cimg${sq ? " sq" : ""}" style="${img ? `background-image:url('${esc(imgSrc(img))}')` : ""}" aria-label="${label}">${img ? "" : ic("image")}<span class="cam">${ic("camera")}</span><input type="file" accept="image/*" ${attr}></label>`;
 const WTEXT = [
   ["Shop by category", [["catEyebrow", "Small label", "Collections"], ["catTitle", "Heading", "Shop by category"], ["catLink", "Link", "View everything"]]],
   ["Featured pieces", [["shopEyebrow", "Small label", "The store"], ["shopTitle", "Heading", "Featured pieces"], ["shopLead", "Sentence under heading", "Hats, boots, shirts and leather goods, priced in Zambian Kwacha.", 1]]],
@@ -851,6 +856,18 @@ function webeditPage() {
   <div class="cf"><label class="f" style="margin:0"><span>Name on the tile</span><input type="text" data-cat="${i}:n" value="${esc(c.n || "")}"></label><label class="f" style="margin:10px 0 0"><span>Short name (filter buttons)</span><input type="text" data-cat="${i}:s" value="${esc(c.s || "")}"></label></div></div>
   <div class="cact"><button class="sq" data-act="catup" data-v="${i}" ${i ? "" : "disabled"} aria-label="Move up">${ic("arrup")}</button><button class="sq" data-act="catdn" data-v="${i}" ${i < cs.length - 1 ? "" : "disabled"} aria-label="Move down">${ic("arrdn")}</button><button class="sq ${c.hide ? "pri" : ""}" data-act="cathide" data-v="${i}" aria-label="Show or hide">${ic(c.hide ? "eyeoff" : "eye")}</button><span class="spacer"></span>${CATS.some(x => x.id === c.id) ? "" : `<button class="sq bad" data-act="catdel" data-v="${i}" aria-label="Delete">${ic("trash")}</button>`}</div></div>`).join("")}
   <div class="card" style="margin-top:12px"><b>Add a new category</b><div class="two" style="grid-template-columns:1fr auto;margin-top:10px;align-items:center"><input type="text" id="newcat" placeholder="e.g. Spurs"><button class="btn sm" data-act="addcat">Add</button></div><p class="hint">After adding it, give it a photo, then choose it when you add products.</p></div>` }
+  else if (sec === "photos") { const gal = galEff(); h = `<div class="card"><b>Our story photo</b><p class="hint" style="margin:4px 0 10px">Replaces the drawing in the "Our story" section.</p><div class="ctop">${phTile(s.storyImg, 'data-upx="story"', "Change story photo")}<div class="cf"><p class="hint" style="margin:0">Tap the picture to choose one.</p>${s.storyImg ? '<button class="btn line sm" style="margin-top:10px" data-act="rmstory">Use the drawing again</button>' : ""}</div></div></div>
+  <div class="card" style="margin-top:12px"><b>Customer gallery ("Worn by you")</b><p class="hint" style="margin:4px 0 0">Change the photo and the caption on each tile. The first tile is the big one.</p></div>
+  ${gal.map((g, i) => `<div class="card catc"><div class="ctop">${phTile(g.img, `data-upx="gal:${i}"`, "Change photo")}<div class="cf"><label class="f" style="margin:0"><span>Caption</span><input type="text" data-galcap="${i}" value="${esc(g.cap || "")}"></label>${g.img ? `<button class="btn line sm" style="margin-top:10px" data-act="galclr" data-v="${i}">Remove photo</button>` : ""}</div></div><div class="cact"><button class="sq" data-act="galup" data-v="${i}" ${i ? "" : "disabled"} aria-label="Move up">${ic("arrup")}</button><button class="sq" data-act="galdn" data-v="${i}" ${i < gal.length - 1 ? "" : "disabled"} aria-label="Move down">${ic("arrdn")}</button><span class="spacer"></span><button class="sq bad" data-act="galdel" data-v="${i}" aria-label="Delete tile">${ic("trash")}</button></div></div>`).join("")}
+  <button class="btn line" style="margin-top:12px;width:100%" data-act="galadd">Add another photo tile</button>
+  <p class="hint">Category photos are in <b>Categories</b>, and banner photos in <b>Banner</b>. Product photos come from Stock.</p>`; }
+  else if (sec === "layout") { const L = s.layout || {}, ord = secEff(), hid = s.hideSec || {}, seg = (k, opts, d) => `<div class="smseg lay">${opts.map(([v, l]) => `<button class="${String(L[k] ?? d) === v ? "on" : ""}" data-act="lay" data-v="${k}=${v}">${l}</button>`).join("")}</div>`;
+  h = `<div class="card"><b>Order of sections</b><p class="hint" style="margin:4px 0 10px">Move sections up or down, or hide them. The banner always stays on top.</p>${ord.map((id, i) => { const x = SECS.find(y => y[0] === id); return `<div class="row ${hid[id] ? "dim" : ""}"><span class="m"><b>${x[1]}</b><small>${x[2]}</small></span><button class="sq" data-act="secup" data-v="${id}" ${i ? "" : "disabled"} aria-label="Move up">${ic("arrup")}</button><button class="sq" data-act="secdn" data-v="${id}" ${i < ord.length - 1 ? "" : "disabled"} aria-label="Move down">${ic("arrdn")}</button><button class="sq ${hid[id] ? "pri" : ""}" data-act="sechide" data-v="${id}" aria-label="Show or hide">${ic(hid[id] ? "eyeoff" : "eye")}</button></div>`}).join("")}</div>
+  <div class="card" style="margin-top:12px"><b>Banner height</b>${seg("banner", [["short", "Short"], ["normal", "Normal"], ["tall", "Tall"]], "normal")}</div>
+  <div class="card" style="margin-top:12px"><b>Products per row (phones)</b><p class="hint" style="margin:4px 0 0">One big product or two side by side.</p>${seg("cols", [["1", "1"], ["2", "2"]], "2")}</div>
+  <div class="card" style="margin-top:12px"><b>Category tiles per row (phones)</b>${seg("tcols", [["1", "1"], ["2", "2"], ["3", "3"]], "2")}</div>
+  <div class="card" style="margin-top:12px"><b>Corners</b>${seg("radius", [["square", "Square"], ["soft", "Soft"], ["round", "Round"]], "soft")}</div>
+  <button class="btn line" style="margin-top:12px;width:100%" data-act="layreset">Reset layout</button>`; }
   else if (sec === "text") h = WTEXT.map(([t, fs]) => `<div class="card" style="margin-top:12px"><b>${t}</b>${fs.map(([k, l, d, a]) => inp("texts." + k, l, d, a)).join("")}</div>`).join("") + `<p class="hint">Leave a box empty to keep the original words.</p>`;
   else if (sec === "look") { const th = s.theme || {}; h = `<div class="card"><b>Colour themes</b><div class="chips" style="margin-top:12px">${Object.keys(PRESETS).map(n => `<button class="chip" data-act="preset" data-v="${n}">${n}</button>`).join("")}</div></div>
   <div class="card" style="margin-top:12px"><b>Colours</b>${COLS.map(([k, l, d]) => `<div class="colr"><span>${l}</span><input class="sw" type="color" data-set="theme.${k}" value="${th[k] || d}"></div>`).join("")}<button class="btn line sm" style="margin-top:12px" data-act="preset" data-v="Saddle">Back to original colours</button></div>
@@ -978,6 +995,15 @@ document.addEventListener("click", async e => {
       case "psort": S.psort = S.psort === "az" ? "qty" : S.psort === "qty" ? "" : "az"; toast(S.psort === "az" ? "Sorted A–Z" : S.psort === "qty" ? "Lowest stock first" : "Default order"); render(); return;
       case "preset": { const pr = PRESETS[v]; if (!Object.keys(pr).length) delete S.settings.theme; else S.settings.theme = { ...pr }; rr(); toast("Colours changed. Press Save & publish."); return }
       case "addcat": { const inp = $("#newcat"), n = (inp?.value || "").trim(); if (!n) { toast("Type the category name first"); return } const id = slug(n); const cs = (S.settings.cats ||= catsEff()); if (cs.some(c => c.id === id)) { toast("That category already exists"); return } cs.push({ id, n, s: n, img: "" }); syncCats(); rr(); return }
+      case "rmstory": delete S.settings.storyImg; rr(); return;
+      case "galadd": { const g = S.settings.gal = structuredClone(galEff()); if (g.length >= 10) { toast("Up to 10 tiles"); return } g.push({ img: "", cap: "New photo" }); rr(); return }
+      case "galdel": { const g = S.settings.gal = structuredClone(galEff()); g.splice(+v, 1); rr(); return }
+      case "galclr": { const g = S.settings.gal = structuredClone(galEff()); g[+v].img = ""; rr(); return }
+      case "galup": case "galdn": { const g = S.settings.gal = structuredClone(galEff()), i = +v, j = a === "galup" ? i - 1 : i + 1; if (j < 0 || j >= g.length) return; [g[i], g[j]] = [g[j], g[i]]; rr(); return }
+      case "secup": case "secdn": { const o = secEff(), i = o.indexOf(v), j = a === "secup" ? i - 1 : i + 1; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; S.settings.order = o; rr(); return }
+      case "sechide": { const h = S.settings.hideSec ||= {}; if (h[v]) delete h[v]; else h[v] = 1; rr(); return }
+      case "lay": { const [k, val] = v.split("="); (S.settings.layout ||= {})[k] = val; rr(); return }
+      case "layreset": delete S.settings.layout; delete S.settings.order; delete S.settings.hideSec; rr(); return;
       case "catup": case "catdn": { const cs = (S.settings.cats ||= catsEff()), i = +v, j = a === "catup" ? i - 1 : i + 1; if (j < 0 || j >= cs.length) return; [cs[i], cs[j]] = [cs[j], cs[i]]; rr(); return }
       case "cathide": { const c = (S.settings.cats ||= catsEff())[+v]; c.hide = !c.hide; rr(); return }
       case "catdel": { const cs = (S.settings.cats ||= catsEff()); if (S.products.some(p => p.cat === cs[+v].id)) { toast("Move its products to another category first"); return } cs.splice(+v, 1); syncCats(); rr(); return }
@@ -1071,6 +1097,7 @@ document.addEventListener("click", async e => {
 document.addEventListener("input", e => {
   const t = e.target, sh = S.sheet, d = t.dataset;
   if (d.set) { setPath(S.settings, d.set, t.value); return }
+  if (d.galcap !== undefined) { const g = S.settings.gal = Array.isArray(S.settings.gal) && S.settings.gal.length ? S.settings.gal : galEff(); g[+d.galcap].cap = t.value; return }
   if (d.cat !== undefined) { const [i, k] = d.cat.split(":"); (S.settings.cats ||= catsEff())[+i][k] = t.value; return }
   if (t.id && t.id.startsWith("s_")) { (S.sx ||= {})[t.id] = t.value; render(); refocus(t.id); return }
   if (t.id === "pq") { S.pq = t.value; render(); refocus("pq"); return }
@@ -1110,6 +1137,7 @@ document.addEventListener("change", async e => {
   const one = async (key, big, after) => { const f = t.files[0]; if (!f) return; toast("Uploading…"); try { const url = await api.upload(await resize(f, big)); after(url); if (key === "av") await api.saveSettings(S.settings); toast(key === "av" ? "Profile picture updated" : "Photo added. Press Save & publish.") } catch (er) { toast("Upload failed: " + er.message) } rr() };
   if (t.dataset.upav !== undefined) { await one("av", 600, u => S.settings.avatar = u); return }
   if (t.dataset.upl !== undefined) { await one("logo", 600, u => S.settings.logo = u); return }
+  if (t.dataset.upx !== undefined) { const k = t.dataset.upx; await one("x", 1400, u => { if (k === "story") S.settings.storyImg = u; else if (k.startsWith("gal:")) { const g = S.settings.gal = structuredClone(galEff()); g[+k.slice(4)].img = u } }); return }
   if (t.dataset.upc !== undefined) { const i = +t.dataset.upc; await one("cat", 1000, u => (S.settings.cats ||= catsEff())[i].img = u); return }
   if (t.dataset.upr !== undefined && S.sheet?.type === "rec") { await one("rc", 1200, u => S.sheet.d.r.receipt = u); return }
   if (t.dataset.up !== undefined && S.sheet?.type === "edit") {

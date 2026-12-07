@@ -1,5 +1,6 @@
+const SMSITE = /\b(web ?site|web ?page|site|banner|homepage|home ?page|gallery|story|logo|section|layout|hero|worn by you|announcement|headline)\b/;
 /* ===== Smart Analysis part 2: actions (add product / expense), learning, long reports ===== */
-SM.dr = SM.dr || {}; SM.att = null; let smN = 0;
+SM.dr = SM.dr || {}; SM.att = null; SM.atts = []; let smN = 0;
 const SMNOTES = () => { try { return JSON.parse(localStorage.getItem("cm_smnotes") || "[]") } catch (e) { return [] } };
 const PCOLS = { black: "#262320", brown: "#6b4423", tan: "#b98d5e", cream: "#e6dcc5", white: "#f4f1ea", red: "#a3262a", blue: "#2f5d8a", navy: "#1f2f4f", grey: "#8a8d91", gray: "#8a8d91", green: "#3f6b45", pink: "#d6336c", chocolate: "#4a2c1a", burgundy: "#6e1f2a", silver: "#c0c0c0", gold: "#c9a24b", beige: "#d9c5aa", camel: "#b5864f", khaki: "#b8a67a", orange: "#d9772b", yellow: "#d8b73a", purple: "#6c4aa0" };
 const CATKW = { hats: /\b(hat|hats|stetson|felt|straw|cap|fedora)\b/, boots: /\b(boot|boots|shoe|shoes)\b/, shirts: /\b(shirt|shirts|snap|blouse|top|vest|jacket)\b/, belts: /\b(belt|belts|buckle|buckles)\b/, acc: /\b(wallet|wallets|accessor\w*|bandana|bolo|keyring|key ring|scarf|bag|purse|socks)\b/ };
@@ -61,7 +62,7 @@ function smParseProduct(raw, att) {
 }
 const fld = (id, k, label, v, type = "text") => `<label class="smf"><span>${label}</span><input type="${type}" ${type === "number" ? 'inputmode="decimal"' : ""} data-dr="${id}" data-k="${k}" value="${esc(v)}"></label>`;
 function smDraftCard(id) {
-  const d = SM.dr[id]; if (!d) return "";
+  const d = SM.dr[id]; if (!d) return ""; if (d.kind === "site") return smSiteCard(id);
   if (d.kind === "expense") {
     if (d.done) return `<div class="smdraft ok" data-id="${id}"><div class="dh"><span class="dok">${ic("check")}</span><div><b>Expense saved</b><small>${Z(d.amount)} · ${esc(d.cat)} · ${esc(d.date)}</small></div></div></div>`;
     return `<div class="smdraft" data-id="${id}"><div class="dh"><span class="dic r">${ic("exp")}</span><div><b>New expense</b><small>Check it, then save</small></div></div>
@@ -74,7 +75,7 @@ function smDraftCard(id) {
     return `<div class="smdraft" data-id="${id}"><div class="dh"><span class="dic">${ic("store")}</span><div><b>Move ${esc(d.p.n)}</b><small>${d.to ? "Make it a pre-order item" : "Make it a normal in-stock item"}</small></div></div><div class="smact"><button class="smbtn pri" data-sact="domove" data-d="${id}">Yes, do it</button><button class="smbtn" data-sact="cancel" data-d="${id}">Cancel</button></div></div>`;
   }
   if (d.done) return `<div class="smdraft ok" data-id="${id}"><div class="dh"><span class="dok">${ic("check")}</span><div><b>${esc(d.n)} added</b><small>${d.preorder ? "Open for pre-order" : "In stock"} · ${Z(d.price)} · live on your website</small></div></div><div class="smact"><button class="smbtn pri" data-act="prod" data-id="${esc(d.savedId)}">Open product</button></div></div>`;
-  return `<div class="smdraft" data-id="${id}"><div class="dh"><span class="dp" style="${d.img ? `background-image:url('${esc(d.img)}')` : ""}">${d.img ? "" : ic("camera")}</span><div><b>New product</b><small>Review, then add to ${d.preorder ? "pre-order" : "stock"}</small></div></div>
+  return `<div class="smdraft" data-id="${id}"><div class="dh"><span class="dp" data-n="${(d.imgs || []).length > 1 ? "+" + (d.imgs.length - 1) : ""}" style="${d.img ? `background-image:url('${esc(d.img)}')` : ""}">${d.img ? "" : ic("camera")}</span><div><b>New product</b><small>Review, then add to ${d.preorder ? "pre-order" : "stock"}</small></div></div>
   ${fld(id, "n", "Product name", d.n)}
   <div class="smg">${fld(id, "price", "Price (ZMW)", d.price || "", "number")}${fld(id, "cost", "Cost (ZMW)", d.cost || "", "number")}</div>
   <div class="smg"><label class="smf"><span>Category</span><select data-dr="${id}" data-k="cat">${Object.keys(CATNOUN).map(c => `<option value="${c}" ${d.cat === c ? "selected" : ""}>${esc(catName(c))}</option>`).join("")}</select></label>${fld(id, "colour", "Colour", d.colour)}</div>
@@ -86,7 +87,7 @@ function smDraftCard(id) {
 }
 function smBuildProduct(d) {
   const p = blankProduct(d.cat); p.n = d.n.trim(); p.price = Math.round(+d.price); p.cost = +d.cost || 0; p.d = d.d; p.preorder = d.preorder ? 1 : 0; p.isNew = d.preorder ? 0 : 1;
-  const cn = d.colour || "Default", P = smProfile().cats[d.cat] || {}; p.col = [{ n: cn, f: cn, c: PCOLS[cn.toLowerCase()] || "#cdbfa8", a: "#a98b5c", img: d.img ? [d.img] : [] }];
+  const cn = d.colour || "Default", P = smProfile().cats[d.cat] || {}; p.col = [{ n: cn, f: cn, c: PCOLS[cn.toLowerCase()] || "#cdbfa8", a: "#a98b5c", img: d.imgs?.length ? d.imgs : d.img ? [d.img] : [] }];
   if (P.mats?.length) p.mat = P.mats; p.genders = d.cat === "boots" || d.cat === "hats" ? ["men", "women"] : ["men"];
   if (!d.preorder && +d.qty > 0) { const n = p.sz.length, base = Math.floor(d.qty / n); p.sz.forEach((s, i) => p.stock["0|" + s] = base + (i < d.qty - base * n ? 1 : 0)) }
   return p;
@@ -108,7 +109,7 @@ function smParseExpense(raw) {
   return { kind: "expense", amount: amt, cat, method, date: /yesterday/.test(t) ? day(Date.now() - 864e5) : todayStr(), note: note.replace(/\b(cash|momo|mobile money|yesterday|today)\b/ig, "").trim(), done: 0 };
 }
 function smAct(raw) {
-  const t = raw.toLowerCase().trim(), att = SM.att; let d = null;
+  const t = raw.toLowerCase().trim(), att = SM.att && !SMSITE.test(t) ? SM.att : null; let d = null;
   const nm = t.match(/^(?:remember|note|teach me|learn)\s*(?:that|:)?\s*(.+)/); if (nm) { const n = SMNOTES(); n.push(nm[1].trim()); try { localStorage.setItem("cm_smnotes", JSON.stringify(n.slice(-30))) } catch (e) { } return `Got it. I will remember: <b>${esc(nm[1].trim())}</b>`; }
   if (/what (have you|did you) learn|what do you know about (me|my)|my style|about my shop/.test(t)) return smLearned();
   const mv = t.match(/(?:move|make|set|switch|change)\s+(.+?)\s+(?:to|as|into)\s+(pre-?order|in stock|stock)\b/) || t.match(/^(.+?)\s+is\s+(?:now\s+)?(?:available|in stock|back in stock)/);
@@ -116,7 +117,7 @@ function smAct(raw) {
   if (!d && (att || /\b(add|create|upload|new)\b.*\b(product|item|stock|arrival|pre-?order|inventory)\b|\bnew (arrival|product|item)\b|^pre-?order\b|^add\b.*\b(hat|boot|shirt|belt|wallet)s?\b/.test(t)) && !/\bexpense|spent|paid\b/.test(t)) d = smParseProduct(raw, att);
   if (!d && (/\b(add|record|log)\b.*\bexpense\b|\b(spent|paid|spend)\b/.test(t) || /^expense\b/.test(t)) && /\d/.test(t)) d = smParseExpense(raw);
   if (!d) return null;
-  const id = "d" + (++smN); SM.dr[id] = d; SM.att = null; smAttRedraw();
+  const id = "d" + (++smN); if (d.kind === "product") d.imgs = smTakeAtts(); SM.dr[id] = d;
   const lead = d.kind === "product" ? (att ? "I made a draft from your photo and words. Check it and tap add." : "Here is a draft. Check it and tap add.") : d.kind === "expense" ? "Here is the expense. Save it if it looks right." : "Confirm this change.";
   return { lead, dr: id };
 }
@@ -227,9 +228,12 @@ document.addEventListener("change", async e => {
   const t = e.target;
   if (t.dataset.dr) { const d = SM.dr[t.dataset.dr], k = t.dataset.k; if (d && d.kind === "product" && (k === "cat" || k === "colour")) { if (k === "cat") d.cat = t.value; if (!d.dirty) d.d = smDescribe(d); smRedraw(t.dataset.dr) } return }
   if (t.dataset.sfile !== undefined) {
-    const f = t.files[0]; if (!f) return; toast("Adding photo…");
-    try { const bl = await resize(f, 1200); const url = await api.upload(bl); SM.att = url; SM.attB64 = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(",")[1]); fr.onerror = () => r(""); fr.readAsDataURL(bl) }); smAttRedraw(); toast("Photo attached. Now type the name and price.") } catch (er) { toast("Photo failed: " + er.message) } t.value = "";
+    const fs = [...t.files].slice(0, 8 - (SM.atts?.length || 0)); if (!fs.length) { t.value = ""; return } toast(fs.length > 1 ? `Adding ${fs.length} photos…` : "Adding photo…");
+    let n = 0; for (const f of fs) { try { const bl = await resize(f, 1200); const url = await api.upload(bl); const b64 = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(",")[1]); fr.onerror = () => r(""); fr.readAsDataURL(bl) }); (SM.atts ||= []).push({ url, b64 }); n++; SM.att = SM.atts[0].url; SM.attB64 = SM.atts[0].b64; smAttRedraw() } catch (er) { toast("Photo failed: " + er.message) } }
+    if (n) toast(n > 1 ? `${n} photos attached. Now say what to do with them.` : "Photo attached. Now say what to do with it."); t.value = "";
   }
 });
-function smAttRedraw() { const el = document.getElementById("smatt"); if (el) el.innerHTML = SM.att ? `<span class="smth" style="background-image:url('${esc(SM.att)}')"></span><span>Photo attached</span><button data-sattx="1" aria-label="Remove">${ic("x")}</button>` : ""; if (el) el.classList.toggle("on", !!SM.att) }
-document.addEventListener("click", e => { if (e.target.closest("[data-sattx]")) { SM.att = null; smAttRedraw() } });
+const smAttHTML = () => (SM.atts || []).length ? `<div class="smths">${SM.atts.map((x, k) => `<span class="smth" style="background-image:url('${esc(x.url)}')"><button data-sattx="${k}" aria-label="Remove photo">${ic("x")}</button></span>`).join("")}</div><span class="smcount">${SM.atts.length} photo${SM.atts.length > 1 ? "s" : ""}</span><button class="smclr" data-sattx="all" aria-label="Remove all">${ic("trash")}</button>` : "";
+function smAttRedraw() { const el = document.getElementById("smatt"); if (el) { el.innerHTML = smAttHTML(); el.classList.toggle("on", !!(SM.atts || []).length) } }
+const smTakeAtts = () => { const u = (SM.atts || []).map(x => x.url); SM.atts = []; SM.att = null; SM.attB64 = null; smAttRedraw(); return u };
+document.addEventListener("click", e => { const x = e.target.closest("[data-sattx]"); if (!x) return; const k = x.dataset.sattx; if (k === "all") SM.atts = []; else (SM.atts || []).splice(+k, 1); SM.att = SM.atts[0]?.url || null; SM.attB64 = SM.atts[0]?.b64 || null; smAttRedraw() });

@@ -235,9 +235,9 @@ function smartPage() {
   return `<div class="smtop"><button class="sq" data-act="back" aria-label="Back">${ic("back")}</button><div class="smhd"><span class="smlogo">${ic("spark")}</span><div><h1>Smart Analysis</h1><small>Knows your shop</small></div></div><button class="smspk" data-smspk="1" aria-label="Read answers aloud">${ic("sound")}</button><button class="smai${AI.key ? " on" : ""}" data-smai="1" aria-label="AI settings"><i></i>AI</button></div>
   <main class="smain"><div id="smmsgs">${SM.msgs.map(smBubble).join("")}</div></main>
   <div class="smdock"><div class="smchips">${SMQ.map(q => `<button data-sq="${esc(q)}">${esc(q)}</button>`).join("")}</div>
-  <div id="smatt" class="smatt${SM.att ? " on" : ""}">${SM.att ? `<span class="smth" style="background-image:url('${esc(SM.att)}')"></span><span>Photo attached</span><button data-sattx="1" aria-label="Remove">${ic("x")}</button>` : ""}</div>
+  <div id="smatt" class="smatt${SM.atts?.length ? " on" : ""}">${smAttHTML()}</div>
   <div id="smlive" class="smlive"><span class="orb"><i></i><i></i><i></i></span><div class="t">Listening… speak now</div><button data-smic-x="1" aria-label="Cancel">${ic("x")}</button><button class="go" data-smic-send="1">Send</button></div>
-  <div class="smbar"><label class="smcam" aria-label="Add a photo">${ic("camera")}<input type="file" accept="image/*" data-sfile="1"></label><input id="sminput" type="text" placeholder="Ask, or add a product or expense…" autocomplete="off" enterkeyhint="send"><button class="smmic" data-smic="1" aria-label="Voice note">${ic("mic")}</button><button class="smsend" data-ssend="1" aria-label="Send">${ic("send")}</button></div></div>`;
+  <div class="smbar"><label class="smcam" aria-label="Add a photo">${ic("camera")}<input type="file" accept="image/*" multiple data-sfile="1"></label><input id="sminput" type="text" placeholder="Ask, or add a product or expense…" autocomplete="off" enterkeyhint="send"><button class="smmic" data-smic="1" aria-label="Voice note">${ic("mic")}</button><button class="smsend" data-ssend="1" aria-label="Send">${ic("send")}</button></div></div>`;
 }
 async function smSend(text) {
   const att = SM.att; text = (text || "").trim(); if (SM.busy && Date.now() - (SM.busyAt || 0) > 35000) SM.busy = false; if ((!text && !att) || SM.busy) return; if (!text) text = "Add this product";
