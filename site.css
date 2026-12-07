@@ -458,3 +458,16 @@ nav.main a:hover,nav.main a.on{color:var(--leather)}
 .tile .lab{justify-content:center}
 .tile .lab>span:first-child{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center}
 .tile .lab small{margin:7px 0 0!important;text-align:center;width:100%}
+
+/* less space between the banner and the store */
+.hero + section{padding-top:24px}
+@media(min-width:900px){.hero + section{padding-top:40px}}
+/* product names: one size, centred, long names end in dots */
+.card .meta{text-align:center;display:flex;flex-direction:column;align-items:center}
+.card .nm{width:100%;margin:0}
+.card .nm a{display:block;box-sizing:border-box;width:100%;height:46px;line-height:42px;padding:0 16px;border:2px solid var(--ink);border-radius:999px;font-size:16px;font-weight:800;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .meta .ct{margin:9px 0 0;text-align:center}
+.card .meta .price{display:block;margin-top:4px;text-align:center}
+.card .meta .sold{display:block;text-align:center;margin-top:4px}
+.card .nm a{font-size:14.5px;padding:0 12px;letter-spacing:-.01em}
+.card .meta .ct{width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
