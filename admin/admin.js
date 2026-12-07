@@ -650,6 +650,7 @@ function render() {
   if (S.loading && !S.products.length) body = "<main></main>";
   else if (S.err) body = `<main style="padding-top:80px"><div class="empty">${esc(S.err)}<br><br><button class="btn sm" data-act="reload">Try again</button></div></main>`;
   else body = top ? SCREENS[top.id](top) : TABS[S.tab]();
+  document.documentElement.classList.toggle("nun", !top && S.tab === "home");
   const cb = top && top.id === "pos" && S.cart.length && !S.modal ? `<button class="cbar" data-act="opencart">${ic("cart")}<span>View cart · ${S.cart.reduce((s, l) => s + l.qty, 0)} item${S.cart.reduce((s, l) => s + l.qty, 0) > 1 ? "s" : ""}</span><b>${n2(cartSub())}</b></button>` : "";
   const fk = focusKey();
   const nk = top ? top.id : S.tab, sk = (S.sheet ? 1 : 0) + (S.modal ? 2 : 0), opening = sk && sk !== S.__sk, entering = nk !== S.__nk;
