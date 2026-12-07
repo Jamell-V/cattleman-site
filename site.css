@@ -431,3 +431,6 @@ body.pp main{padding-top:8px}
 
 /* nothing may push the page sideways */
 html,body{overflow-x:clip;max-width:100%}
+
+/* gallery photos fill their tile completely: no side bars */
+.gt img,.gt.w img{object-fit:cover!important;object-position:center!important}
