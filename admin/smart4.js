@@ -6,13 +6,14 @@ async function aiKey(force) {
   if (!k) { try { k = localStorage.getItem("cm_gk") || "" } catch (e) { } }
   AI.key = k || ""; aiBadge(); return AI.key;
 }
-async function aiSave(k) { try { await api.setSecret("gemini", k); try { localStorage.removeItem("cm_gk") } catch (e) { } AI.key = k; aiBadge(); return "synced" } catch (e) { try { localStorage.setItem("cm_gk", k) } catch (x) { } AI.key = k; aiBadge(); return "local" } }
+async function aiSave(k) { try { await Promise.race([api.setSecret("gemini", k), new Promise((_, no) => setTimeout(() => no(new Error("slow")), 6000))]); try { localStorage.removeItem("cm_gk") } catch (e) { } AI.key = k; aiBadge(); return "synced" } catch (e) { try { localStorage.setItem("cm_gk", k) } catch (x) { } AI.key = k; aiBadge(); return "local" } }
 async function aiDel() { try { await api.delSecret("gemini") } catch (e) { } try { localStorage.removeItem("cm_gk"); localStorage.removeItem("cm_gmodel") } catch (e) { } AI.key = ""; AI.models = null; aiBadge() }
 function aiBadge() { const b = document.querySelector(".smai"); if (b) b.classList.toggle("on", !!AI.key) }
+const gf = (u, o = {}, ms = 15000) => { const c = new AbortController(), t = setTimeout(() => c.abort(), ms); return fetch(u, { ...o, signal: c.signal }).finally(() => clearTimeout(t)) };
 const GURL = "https://generativelanguage.googleapis.com/v1beta/";
 async function aiModels(key) {
   if (AI.models) return AI.models;
-  const r = await fetch(GURL + "models?pageSize=200&key=" + encodeURIComponent(key));
+  let r; try { r = await gf(GURL + "models?pageSize=200&key=" + encodeURIComponent(key), {}, 12000) } catch (e) { throw new Error("network") }
   if (!r.ok) { const j = await r.json().catch(() => ({})); const e = new Error(j.error?.message || "HTTP " + r.status); e.status = r.status; throw e }
   const j = await r.json(), list = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent") && /gemini-[\d.]+-flash/.test(m.name) && !/lite|image|live|tts|audio|embed|exp|thinking|vision-|robotics|computer/.test(m.name));
   const ver = n => +((n.match(/gemini-([\d.]+)-flash/) || [])[1] || 0);
@@ -28,7 +29,7 @@ async function aiCall(system, contents, opts = {}) {
   for (const n of names.slice(0, 4)) {
     if (AI.bad[n] && Date.now() < AI.bad[n]) continue;
     const body = { systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { temperature: opts.temp ?? .55, maxOutputTokens: opts.max || 1000, ...(opts.json ? { responseMimeType: "application/json" } : {}) } };
-    let r; try { r = await fetch(GURL + "models/" + n + ":generateContent?key=" + encodeURIComponent(key), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }) } catch (e) { last = new Error("network"); continue }
+    let r; try { r = await gf(GURL + "models/" + n + ":generateContent?key=" + encodeURIComponent(key), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }, opts.ms || 30000) } catch (e) { last = new Error("network"); continue }
     const j = await r.json().catch(() => ({}));
     if (r.ok) { const t = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("").trim(); if (t) { try { localStorage.setItem("cm_gmodel", n) } catch (e) { } return t } last = new Error("empty"); continue }
     last = new Error(j.error?.message || "HTTP " + r.status); last.status = r.status;
@@ -108,8 +109,8 @@ function smAiCard() {
 const aiClean = t => { const m = String(t || "").replace(/[\s\u200b-\u200f\u2060\ufeff"'`]/g, "").match(/AIza[\w-]{25,}/); return m ? m[0] : "" };
 async function aiConnect(k) {
   AI.models = null; AI.key = k; AI.loaded = true;
-  try { await aiModels(k); await aiCall("Reply with the single word: ready", [{ role: "user", parts: [{ text: "ping" }] }], { max: 20 }); const how = await aiSave(k); return { ok: 1, how } }
-  catch (er) { AI.key = ""; AI.loaded = false; return { ok: 0, msg: er.status === 400 || er.status === 401 || /API key/i.test(er.message || "") ? "Gemini rejected that key. Check it and try again." : er.message === "network" ? "No internet, try again." : "Couldn't connect: " + String(er.message).slice(0, 80) } }
+  try { await aiModels(k); try { await aiCall("Reply with the single word: ready", [{ role: "user", parts: [{ text: "ping" }] }], { max: 300, ms: 12000 }) } catch (pe) { if (pe.status === 400 || pe.status === 401) throw pe } const how = await aiSave(k); return { ok: 1, how } }
+  catch (er) { AI.key = ""; AI.loaded = false; return { ok: 0, msg: er.status === 400 || er.status === 401 || /API key/i.test(er.message || "") ? "Gemini rejected that key. Check it and try again." : er.message === "network" ? "Could not reach Google. Check your internet and try again." : "Couldn't connect: " + String(er.message).slice(0, 80) } }
 }
 document.addEventListener("click", async e => {
   if (e.target.closest("[data-smai]")) { await aiKey(); const el = document.getElementById("smmsgs"); const m = { r: "a", t: smAiCard() }; SM.msgs.push(m); el?.insertAdjacentHTML("beforeend", smBubble(m)); scrollTo({ top: document.body.scrollHeight, behavior: "smooth" }); return }
@@ -117,8 +118,8 @@ document.addEventListener("click", async e => {
   if (sv) {
     const inp = document.getElementById("aikey"), raw = inp?.value || "", k = aiClean(raw); if (!k) return toast(raw.trim() ? `I see ${raw.trim().length} characters starting "${raw.trim().slice(0, 4)}". A Gemini key starts with AIza. Copy it again.` : "Paste your key first.");
     sv.disabled = true; sv.textContent = "Testing…"; AI.models = null;
-    try { const key0 = AI.key; AI.key = k; AI.loaded = true; await aiModels(k); const t = await aiCall("Reply with the single word: ready", [{ role: "user", parts: [{ text: "ping" }] }], { max: 20 }); const how = await aiSave(k); toast(how === "synced" ? "Gemini connected" : "Connected on this phone. Run the secrets SQL to keep it across devices."); const c = document.getElementById("aicard"); if (c) c.outerHTML = smAiCard(); }
-    catch (er) { AI.key = ""; AI.loaded = false; toast(er.status === 400 || er.status === 401 || /API key/i.test(er.message || "") ? "Gemini rejected that key. Check it and try again." : er.message === "network" ? "No internet, try again." : "Couldn't connect: " + String(er.message).slice(0, 80)); sv.disabled = false; sv.textContent = "Save and test" }
+    try { const key0 = AI.key; AI.key = k; AI.loaded = true; await aiModels(k); try { await aiCall("Reply with the single word: ready", [{ role: "user", parts: [{ text: "ping" }] }], { max: 300, ms: 12000 }) } catch (pe) { if (pe.status === 400 || pe.status === 401) throw pe } const how = await aiSave(k); toast(how === "synced" ? "Gemini connected" : "Connected on this phone. Run the secrets SQL to keep it across devices."); const c = document.getElementById("aicard"); if (c) c.outerHTML = smAiCard(); }
+    catch (er) { AI.key = ""; AI.loaded = false; toast(er.status === 400 || er.status === 401 || /API key/i.test(er.message || "") ? "Gemini rejected that key. Check it and try again." : er.message === "network" ? "Could not reach Google. Check your internet and try again." : "Couldn't connect: " + String(er.message).slice(0, 80)); sv.disabled = false; sv.textContent = "Save and test" }
     return;
   }
   if (e.target.closest("[data-aidel]")) { await aiDel(); const c = document.getElementById("aicard"); if (c) c.outerHTML = smAiCard(); toast("Key removed") }
