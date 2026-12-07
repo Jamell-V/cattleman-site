@@ -589,7 +589,7 @@ function stockTab() {
 function expensesTab() {
   const mo = stats("month"), all = [...S.rec.expense].sort((a, b) => b.date.localeCompare(a.date));
   const by = {}; mo.ex.forEach(x => by[x.cat] = (by[x.cat] || 0) + (+x.amount)); const cats = Object.entries(by).sort((a, b) => b[1] - a[1]), cm = cats[0]?.[1] || 1;
-  return `<div class="bar"><h1>Expenses</h1><button class="pbtn" data-act="newrec" data-v="expense">${ic("plus")}Expense</button></div>
+  return `<div class="bar"><h1>Expenses</h1><button class="sq" data-act="exportx" aria-label="Download expenses">${ic("dl")}</button><button class="pbtn" data-act="newrec" data-v="expense">${ic("plus")}Expense</button></div>
   <main>${S.recErr ? needSql() : `<div class="hero"><div class="lbl">This month ${eye()}</div><div class="big">${mk(mo.exp)}</div><div class="stats" style="grid-template-columns:1fr 1fr"><div>${ic("exp")}<b>${mo.ex.length}</b><small>Expenses</small></div><div>${ic("wallet")}<b>${mk(sum(all, x => +x.amount))}</b><small>All time</small></div></div></div>
   ${cats.length ? `<div class="card" style="margin-top:16px">${cats.map(([c, v]) => `<div class="hbar"><span>${esc(c)}</span><span class="t"><i style="width:${v / cm * 100}%"></i></span><b>${n2(v)}</b></div>`).join("")}</div>` : ""}
   <div class="sech"><h2>All expenses</h2></div>
@@ -664,7 +664,7 @@ const cartSub = () => sum(S.cart, l => Math.max(0, l.qty * l.price - (+l.disc ||
 const varStock = (p, ci, s) => tracked(p) ? +(p.stock[ci + "|" + s] || 0) : Infinity;
 function modalHTML() {
   const m = S.modal; if (!m) return "";
-  const body = { addcart: addCartModal, cart: cartModal, held: heldModal, cust: custPickModal, receipt: receiptModal, addstock: addStockModal, period: periodModal, export: exportModal, cash: cashModal, hper: hperModal }[m.type](m);
+  const body = { addcart: addCartModal, cart: cartModal, held: heldModal, cust: custPickModal, receipt: receiptModal, addstock: addStockModal, period: periodModal, export: exportModal, xp: xpModal, cash: cashModal, hper: hperModal }[m.type](m);
   return `<div class="scrim" data-act="scrim"><div class="modal ${m.tall ? "tall" : ""} ${m.pos ? "pos" : ""}" role="dialog">${body}</div></div>`;
 }
 const mhead = (t, extra = "") => `<div class="grab"></div><div class="mhead"><h3>${t}</h3>${extra}<button class="x" data-act="mclose" aria-label="Close">${ic("x")}</button></div>`;
@@ -986,7 +986,8 @@ document.addEventListener("click", async e => {
       case "cfilter": S.cfilter = v; render(); return;
       case "bfilter": S.bfilter = v; render(); return;
       case "rrange": S.range = v; render(); return;
-      case "csv": csv(); return;
+      case "exportx": S.modal = { type: "xp", set: "expenses", per: "month", fmt: "pdf" }; render(); return;
+      case "csv": S.modal = { type: "xp", set: "orders", per: "month", fmt: "pdf" }; render(); return;
       case "delbanner": S.settings.banners.splice(+v, 1); render(); return;
       case "saveset": { const s = S.settings; ["freeOver", "feeLusaka", "feeNation"].forEach(k => { if (s[k] !== undefined && s[k] !== "") s[k] = Math.max(0, Math.round(+s[k])); else delete s[k] }); if (s.wa) s.wa = String(s.wa).replace(/\D/g, ""); if (s.wa) s.waShow = "+" + s.wa.replace(/^(\d{3})(\d{2})(\d{3})(\d{4})$/, "$1 $2 $3 $4"); b.disabled = true; await api.saveSettings(s); toast(REMOTE ? "Saved. Website updated." : "Saved (demo)"); syncCats(); b.disabled = false; rr(); return }
       case "we": S.we = v; rr(); scrollTo(0, 0); return;
@@ -1075,7 +1076,7 @@ document.addEventListener("click", async e => {
       case "bseg": S.bseg = v; render(); return;
       case "qseg": S.qseg = v; render(); return;
       case "qchip": S.qchip = v; render(); return;
-      case "exportc": S.modal = { type: "export", per: "month" }; render(); return;
+      case "exportc": S.modal = { type: "xp", set: "customers", per: "month", fmt: "pdf" }; render(); return;
       case "expper": S.modal.per = v; render(); return;
       case "doexport": { const [a0, b0] = perRange(S.modal.per); const rows = [["Name", "Phone", "Email", "Orders (period)", "Spent (period)", "Owes you (now)"]]; customers().forEach(c => { const os = c.ids.map(i => S.orders.find(o => o.id === i)).filter(o => o && COUNTED.includes(o.status) && inRange(o, a0, b0)); rows.push([c.name, c.phone, "", os.length, sum(os, o => +o.total), c.owed]) }); dl("customers.csv", rows); S.modal = null; toast("Customers downloaded"); render(); return }
       case "cday": { const d0 = new Date((S.cday || todayStr()) + "T12:00"); d0.setDate(d0.getDate() + +v); const k = day(d0); if (k <= todayStr()) { S.cday = k; render() } return }

@@ -704,3 +704,10 @@ html[data-ui="frosted"] .bar,html[data-ui="glass"] .bar,html[data-ui="frosted"] 
 .fxk{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}.fxk button{height:62px;border-radius:20px;background:#f1f2f9;font-family:var(--hf);font-size:24px;font-weight:700;color:var(--ink);transition:transform .1s,background .15s}.fxk button:active{transform:scale(.94);background:#e4e6f4}
 .fxk .op{background:var(--pri-soft);color:var(--pri2)}.fxk .fn{background:#e9eaf6;color:var(--mute)}.fxk .eq{background:var(--pri);color:#fff;box-shadow:0 12px 20px -10px rgba(91,92,230,.8)}.fxk .z{grid-column:span 2}
 .fxk button{display:grid;place-items:center;padding:0;text-align:center}.fxrow .fl{display:grid;place-items:center;width:44px}
+
+/* export pop-up */
+.xpper{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 14px}.xpper button{padding:13px 10px;border-radius:16px;background:#f4f5fb;border:2px solid transparent;font-family:var(--hf);font-weight:700;font-size:15px;color:var(--ink);text-align:center}.xpper button.on{background:var(--pri-soft);border-color:var(--pri-line);color:var(--pri2)}
+.xpdates{margin:-4px 0 10px}
+.xpfmt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 12px}.xpfmt button{padding:14px 12px;border-radius:18px;background:#f4f5fb;border:2px solid transparent;text-align:left}.xpfmt b{display:block;font-family:var(--hf);font-size:18px;font-weight:800;color:var(--ink)}.xpfmt small{display:block;color:var(--mute);font-weight:600;font-size:12.5px;margin-top:2px}.xpfmt button.on{background:var(--pri-soft);border-color:var(--pri);}.xpfmt button.on b{color:var(--pri2)}
+.xpsum{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:13px 16px;border-radius:16px;background:#f0faf6;margin-bottom:14px}.xpsum b{font-family:var(--hf);font-weight:800;color:#12a87a}.xpsum span{color:var(--mute);font-weight:600;font-size:14px;text-align:right}
+.xpper{grid-template-columns:1fr 1fr 1fr;gap:7px}.xpper button{padding:12px 4px;font-size:13.5px;border-radius:14px}
