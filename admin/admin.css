@@ -515,3 +515,7 @@ body{background:#f7f8fc}
 html,body{overflow-x:hidden}
 .crd .rtx{max-width:46%}.crd .rtx .pill{font-size:11.5px;padding:4px 9px}
 .crd:has(.rtx) .m small{max-width:100%}
+button.logo{padding:0;cursor:pointer}.hrow .who{text-align:left;color:inherit}
+.chip-d{cursor:pointer;gap:8px}.chip-d svg.i:last-child{width:15px;height:15px}
+.bfull{display:flex;align-items:center;justify-content:center}
+.two>*{min-width:0}.two input[type=date]{min-width:0;width:100%}

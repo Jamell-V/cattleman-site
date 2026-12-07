@@ -143,9 +143,13 @@ const mk = x => S.hide ? "••••" : n2(x);
 const sum = (a, f) => a.reduce((s, x) => s + (+f(x) || 0), 0);
 const todayStr = () => day(Date.now());
 const inRange = (o, from, to) => { const t = +new Date(o.created_at); return t >= from && t < to };
+const HPER = { today: "Today", yesterday: "Yesterday", week: "Last 7 days", month: "This month", d30: "Last 30 days", all: "All time", custom: "Custom range" };
+const hp = () => S.hp || "today";
+const hpLabel = () => hp() === "custom" ? ((S.hcustom?.from || "") + (S.hcustom?.to && S.hcustom.to !== S.hcustom.from ? " → " + S.hcustom.to : "")) : HPER[hp()];
 const PERIODS = { today: "Today", week: "Last 7 days", month: "This month", d30: "Last 30 days", all: "All time" };
 function prange(k) {
   const e = new Date(); e.setHours(23, 59, 59, 999); const end = +e + 1, s0 = new Date(); s0.setHours(0, 0, 0, 0);
+  if (k === "yesterday") return [+s0 - 864e5, +s0]; if (k === "custom") { const c = S.hcustom || {}; const f = new Date((c.from || todayStr()) + "T00:00"), t = new Date((c.to || c.from || todayStr()) + "T23:59:59"); return [+f, +t + 1] }
   return k === "today" ? [+s0, end] : k === "week" ? [end - 7 * 864e5, end] : k === "month" ? [+new Date(s0.getFullYear(), s0.getMonth(), 1), end] : k === "d30" ? [end - 30 * 864e5, end] : [0, end];
 }
 const prodOf = id => S.products.find(p => p.id === id);
@@ -197,7 +201,7 @@ const IC = {
   quote: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M12 11v6M14 12.2c-.5-.6-1.2-.8-2-.8-1.2 0-2 .6-2 1.4 0 2 4 .9 4 2.9 0 .8-.8 1.4-2 1.4-.8 0-1.6-.3-2-.9"/>',
   bill: '<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/>',
   store: '<path d="M4 9l1.5-5h13L20 9M4 9v11h16V9M4 9a2.7 2.7 0 005.3 0 2.7 2.7 0 005.4 0A2.7 2.7 0 0020 9M10 20v-5h4v5"/>',
-  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', report: '<path d="M5 20V10M12 20V4M19 20v-7"/>', daycl: '<path d="M7 5.5c.2-1.4 1.6-2.3 3.2-2.3 1.9 0 3.3.9 3.3 2.4 0 3.2-6.3 1.4-6.3 4.6 0 1.5 1.5 2.4 3.4 2.4 1.5 0 2.8-.6 3.2-1.8"/><path d="M12 2v1.4M12 16.6V18M15 19l2 2 4-4"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', report: '<path d="M5 20V10M12 20V4M19 20v-7"/>', daycl: '<path d="M3 18h18M6.5 14.5a5.5 5.5 0 0111 0M12 6.5V9M5.2 9.7l1.7 1.7M18.8 9.7l-1.7 1.7M8 21.5h8"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', alert: '<path d="M12 4l9.5 16h-19zM12 10v4.5M12 17.5h.01"/>', alertc: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5M12 16h.01"/>',
   bell: '<path d="M6 17V11a6 6 0 0112 0v6l1.5 2h-15zM10 21h4"/>', edit: '<path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/>', trash: '<path d="M5 7h14M10 7V4h4v3M7 7l1 13h8l1-13M10 11v6M14 11v6"/>',
   tag: '<path d="M3 12V4h8l10 10-8 8zM7.5 8.5h.01"/>', reorder: '<path d="M4 7h16M4 12h10M4 17h6"/>', phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/>', call: '<path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z"/>',
@@ -481,10 +485,10 @@ function closePage() {
 }
 /* ---------- HOME ANALYTICS ---------- */
 function analytics() {
-  const st = stats("today"), profit = Math.max(0, st.gp - st.exp), tot = profit + st.exp + st.cost;
+  const st = stats(hp()), profit = Math.max(0, st.gp - st.exp), tot = profit + st.exp + st.cost;
   const parts = [{ n: "Profit", v: profit, c: "#12b886" }, { n: "Expenses", v: st.exp, c: "#e5484d" }, { n: "Cost", v: st.cost, c: "#5b5ce6" }];
   const dparts = tot > 0 ? parts : parts.map(p => ({ ...p, v: 1 }));
-  const comp = st.os.filter(o => payStatus(o) === "paid").length, part = st.os.filter(o => payStatus(o) === "partial").length, pend = pending().filter(o => day(o.created_at) === todayStr()).length;
+  const comp = st.os.filter(o => payStatus(o) === "paid").length, part = st.os.filter(o => payStatus(o) === "partial").length, pend = pending().filter(o => inRange(o, ...prange(hp()))).length;
   const bars = [["Completed", comp, "#12b886"], ["Pending", pend, "#f59f00"], ["Partial", part, "#8e5cf0"]], bm = Math.max(3, ...bars.map(b => b[1]));
   const bsvg = `<svg class="chart" viewBox="0 0 320 190">${[0, 1, 2, 3].map(i => { const y = 20 + i * 42; return `<line x1="30" x2="312" y1="${y}" y2="${y}" stroke="#e3e6f0" stroke-dasharray="4 5"/><text x="8" y="${y + 4}">${Math.round(bm * (1 - i / 3))}</text>` }).join("")}${bars.map((b, i) => { const h = b[1] / bm * 126, x = 54 + i * 90; return `<rect x="${x}" y="${146 - h}" width="42" height="${h}" rx="9" fill="${b[2]}"/><text x="${x + 21}" y="172" text-anchor="middle">${b[0]}</text>` }).join("")}</svg>`;
   const units = sum(st.os, o => sum(o.items, i => +i.qty)), byE = {}; st.ex.forEach(x => byE[x.cat] = (byE[x.cat] || 0) + (+x.amount));
@@ -495,7 +499,7 @@ function analytics() {
     sl("#5b5ce6", "Revenue", "", `<div class="dwrap">${donut(dparts)}<div class="dc"><small>Total</small><b>${mk(st.sales)}</b></div></div><div class="lg3">${parts.map(p => `<div><span><i style="background:${p.c}"></i>${p.n}</span><b>${mk(p.v)}</b></div>`).join("")}</div>`),
     sl("#2f8cf0", "Orders", st.os.length + pend + " total", bsvg),
     sl("#12b886", "Sales", mk(st.sales), `<div class="t4"><div class="b1"><span>${ic("cart")}</span><b>${st.os.length}</b><small>Orders</small></div><div class="b2"><span>${ic("up")}</span><b>${mk(st.os.length ? st.sales / st.os.length : 0)}</b><small>Avg Value</small></div><div class="b3"><span>${ic("tag")}</span><b>${mk(sum(st.os, o => sum(o.items, i => +i.disc || 0)))}</b><small>Discounts</small></div><div class="b4"><span>${ic("archive")}</span><b>${units}</b><small>Products</small></div></div>`),
-    sl("#e5484d", "Expenses", mk(st.exp), Object.keys(byE).length ? `<div class="elist">${Object.entries(byE).map(([k, v]) => `<div class="kv"><span>${esc(k)}</span><b>${mk(v)}</b></div>`).join("")}</div>` : `<div class="enone">No expenses today</div>`),
+    sl("#e5484d", "Expenses", mk(st.exp), Object.keys(byE).length ? `<div class="elist">${Object.entries(byE).map(([k, v]) => `<div class="kv"><span>${esc(k)}</span><b>${mk(v)}</b></div>`).join("")}</div>` : `<div class="enone">No expenses in this period</div>`),
     sl("#f59f00", "Last 14 days", "Sales", sum(Object.values(map), x => x) ? lineChart(days.map(k => map[k]), labs) : `<div class="enone">No sales yet</div>`)
   ];
   const byP = {}; st.os.forEach(o => o.items.forEach(i => { (byP[i.id] ||= { id: i.id, n: i.name, q: 0, r: 0 }); byP[i.id].q += i.qty; byP[i.id].r += i.qty * i.price })); const top = Object.values(byP).sort((a, b) => b.r - a.r).slice(0, 5);
@@ -507,13 +511,13 @@ function analytics() {
 
 /* ---- HOME ---- */
 function homeTab() {
-  const st = stats("today"), nc = notifCount();
+  const st = stats(hp()), nc = notifCount();
   const Q = [["newsale", "", "sales", "New Sale", "t-g"], ["newrec", "expense", "exp", "Expense", "t-r"], ["page", "close", "daycl", "Close the day", "t-t"], ["page", "customers", "users", "Customers", "t-p"],
-    ["page", "suppliers", "truck", "Suppliers", "t-v"], ["page", "quotes", "quote", "Quotations", "t-g"], ["page", "bills", "bill", "Bills", "t-b"], ["page", "preorder", "store", "Pre-order", "t-o"], ["page", "webedit", "web", "Website", "t-s"]];
+    ["page", "suppliers", "truck", "Suppliers", "t-v"], ["page", "quotes", "quote", "Quotations", "t-g"], ["page", "bills", "bill", "Bills", "t-b"], ["page", "preorder", "store", "Pre-order", "t-o"]];
   const pend = pending().length, low = lowList().length;
-  return `<div class="hhead">${PAT}<div class="hrow"><div class="logo">${AV()}</div><div class="who"><b>${greet()} 👋</b><small>${esc(OWNER())}</small></div><button class="bell" data-act="page" data-v="notifs" aria-label="Notifications">${ic("bell")}${nc ? `<i>${nc > 9 ? "9+" : nc}</i>` : ""}</button></div></div>
-  <div class="today"><div class="top"><span class="chip-s">${esc(BIZ())}</span><span class="chip-d">${ic("cal")}${new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(/^(\w+) /, "$1, ")}</span></div>
-  <div class="lbl">Today's Sales ${eye()}</div><div class="big">${mk(st.sales)}</div>
+  return `<div class="hhead">${PAT}<div class="hrow"><button class="logo" data-act="page" data-v="profile" aria-label="My profile">${AV()}</button><button class="who" data-act="page" data-v="profile"><b>${greet()} 👋</b><small>${esc(OWNER())}</small></button><button class="bell" data-act="page" data-v="notifs" aria-label="Notifications">${ic("bell")}${nc ? `<i>${nc > 9 ? "9+" : nc}</i>` : ""}</button></div></div>
+  <div class="today"><div class="top"><span class="chip-s">${esc(BIZ())}</span><button class="chip-d" data-act="hpick">${ic("cal")}${hp() === "today" ? new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(/^(\w+) /, "$1, ") : esc(hpLabel())}${ic("chevd")}</button></div>
+  <div class="lbl">${hp() === "today" ? "Today's Sales" : "Sales · " + esc(hpLabel())} ${eye()}</div><div class="big">${mk(st.sales)}</div>
   <div class="duo"><div><span class="ic g">${ic("up")}</span><b>${mk(st.gp)}</b><small>Gross Profit</small></div><div><span class="ic r">${ic("down")}</span><b>${mk(st.exp)}</b><small>Expenses</small></div></div></div>
   <main><div class="sech"><h2>Quick Actions</h2></div>
   <div class="qgrid">${Q.map(([a, v, i, l, t]) => `<button class="qa" data-act="${a}" ${v ? `data-v="${v}"` : ""}><span class="${t}">${ic(i)}</span>${l}</button>`).join("")}</div>
@@ -633,7 +637,7 @@ const cartSub = () => sum(S.cart, l => Math.max(0, l.qty * l.price - (+l.disc ||
 const varStock = (p, ci, s) => tracked(p) ? +(p.stock[ci + "|" + s] || 0) : Infinity;
 function modalHTML() {
   const m = S.modal; if (!m) return "";
-  const body = { addcart: addCartModal, cart: cartModal, held: heldModal, cust: custPickModal, receipt: receiptModal, addstock: addStockModal, period: periodModal, export: exportModal, cash: cashModal }[m.type](m);
+  const body = { addcart: addCartModal, cart: cartModal, held: heldModal, cust: custPickModal, receipt: receiptModal, addstock: addStockModal, period: periodModal, export: exportModal, cash: cashModal, hper: hperModal }[m.type](m);
   return `<div class="scrim" data-act="scrim"><div class="modal ${m.tall ? "tall" : ""} ${m.pos ? "pos" : ""}" role="dialog">${body}</div></div>`;
 }
 const mhead = (t, extra = "") => `<div class="grab"></div><div class="mhead"><h3>${t}</h3>${extra}<button class="x" data-act="mclose" aria-label="Close">${ic("x")}</button></div>`;
@@ -654,6 +658,10 @@ function cartModal() {
 }
 function heldModal() {
   return mhead("Held carts") + (S.held.length ? S.held.map((h, i) => `<div class="cline"><span class="m"><b>${h.cart.reduce((s, l) => s + l.qty, 0)} items · ${n2(sum(h.cart, l => Math.max(0, l.qty * l.price - (+l.disc || 0))))}</b><small>${fmtDT(h.t)}</small></span><button class="btn sm" data-act="resume" data-v="${i}">Resume</button><button class="sq bad" style="width:38px;height:38px;border-radius:12px" data-act="delheld" data-v="${i}">${ic("trash")}</button></div>`).join("") : emptyBox("hold", "Nothing on hold", "<p>Hold a cart to serve another customer first.</p>"));
+}
+function hperModal(m) {
+  return mhead("Choose period") + Object.entries(HPER).filter(([k]) => k !== "custom").map(([k, l]) => `<button class="pick ${hp() === k ? "on" : ""}" data-act="sethp" data-v="${k}"><span class="av">${ic(k === "today" || k === "yesterday" ? "clock" : "cal")}</span><span class="m"><b>${l}</b></span>${hp() === k ? `<span class="ck">${ic("check")}</span>` : ""}</button>`).join("") +
+  `<div class="h4">Custom range</div><div class="two"><label class="f" style="margin:0"><span>From</span><input type="date" data-m="from" value="${esc(m.from || "")}"></label><label class="f" style="margin:0"><span>To</span><input type="date" data-m="to" value="${esc(m.to || "")}"></label></div><button class="b-main bfull" style="margin-top:18px" data-act="hcustom">Apply range</button>`;
 }
 function periodModal() {
   return mhead("Show sales for") + Object.entries(PERIODS).map(([k, l]) => `<button class="pick ${S.period === k ? "on" : ""}" data-act="setperiod" data-v="${k}"><span class="m"><b>${l}</b></span>${S.period === k ? `<span class="ck">${ic("check")}</span>` : ""}</button>`).join("");
@@ -884,7 +892,19 @@ function notifsPage() {
 }
 const installPage = () => pageBar("Install app") + '<main style="padding-top:16px"><div class="card"><b>Install on your phone</b><p style="color:var(--mute);margin-top:6px">Android Chrome: menu ⋮ then <i>Add to Home screen</i> or <i>Install app</i>.<br><br>iPhone Safari: Share then <i>Add to Home Screen</i>.</p></div></main>';
 const settingsPage = () => pageBar("Website settings") + `<main style="padding-top:16px">${settings()}</main>`;
-const SCREENS = { pickq: pickqScreen, webedit: webeditPage, pos: posScreen, pay: payScreen, product: productScreen, preorder: preorderPage, customers: customersPage, suppliers: suppliersPage, bills: billsPage, quotes: quotesPage, close: closePage, reports: reportsPage, notifs: notifsPage, install: installPage, settings: settingsPage };
+function profilePage() {
+  const s = S.settings;
+  return pgHead("My Profile", "Your details and settings") + `<main><div class="bizcard">${topo()}<div class="bc-in"><label class="bav" aria-label="Change profile picture"><span class="logo">${AV()}</span><span class="cam">${ic("camera")}</span><input type="file" accept="image/*" data-upav="1"></label><div class="bc-t"><b>${esc(OWNER())}</b><small>${ic("mail")}${REMOTE ? esc(api.email() || "") : "Demo mode"}</small><span class="own">Owner</span></div></div></div>
+  <div class="card" style="margin-top:18px"><b>Your details</b>
+  <label class="f"><span>Your name</span><input type="text" data-set="owner" value="${esc(s.owner || "")}" placeholder="Vernon Nsofwa"></label>
+  <label class="f"><span>Business name</span><input type="text" data-set="biz" value="${esc(s.biz || "")}" placeholder="CATTLEMAN"></label>
+  <label class="f"><span>Location</span><input type="text" data-set="loc" value="${esc(s.loc || "")}" placeholder="Lusaka, Zambia"></label>
+  <button class="b-main bfull" data-act="saveset" style="margin-top:20px">Save profile</button></div>
+  <div class="mg"><h3>Settings</h3><div class="card flush">${[["web", "Website Editor", "Banner, categories, words, colours, font, menu", "webedit", "t-p"], ["sliders", "Store settings", "Delivery fees, WhatsApp, social links", "settings", "t-o"], ["bell", "Notifications", notifCount() + " things need attention", "notifs", "t-r"], ["phone", "Install on your phone", "Add to home screen", "install", "t-s"]].map(([i, l, sub, p, t]) => `<button class="mrow" data-act="page" data-v="${p}"><span class="mi ${t}">${ic(i)}</span><span class="m"><b>${l}</b><small>${sub}</small></span>${ic("chev")}</button>`).join("")}</div></div>
+  <a class="btn line wide" style="margin-top:16px" href="../index.html" target="_blank" rel="noopener">${ic("web")} View website</a>
+  ${REMOTE ? '<button class="btn bad wide" style="margin-top:12px" data-act="logout">Log out</button>' : '<button class="btn bad wide" style="margin-top:12px" data-act="resetdemo">Reset demo data</button>'}</main>`;
+}
+const SCREENS = { profile: profilePage, pickq: pickqScreen, webedit: webeditPage, pos: posScreen, pay: payScreen, product: productScreen, preorder: preorderPage, customers: customersPage, suppliers: suppliersPage, bills: billsPage, quotes: quotesPage, close: closePage, reports: reportsPage, notifs: notifsPage, install: installPage, settings: settingsPage };
 /* ---------------- events ---------------- */
 const push = s => { S.stack.push(s); S.sheet = null; S.modal = null; render(); scrollTo(0, 0) };
 const reset = () => { S.stack = []; S.sheet = null; S.modal = null };
@@ -909,6 +929,9 @@ document.addEventListener("click", async e => {
       case "close": S.sheet = null; render(); return;
       case "gosales": reset(); S.tab = "orders"; if (v) S.sfilter = v; render(); scrollTo(0, 0); return;
       case "gostock": reset(); S.tab = "products"; if (v) S.pcat = v; render(); scrollTo(0, 0); return;
+      case "hpick": S.modal = { type: "hper", from: S.hcustom?.from || todayStr(), to: S.hcustom?.to || todayStr() }; render(); return;
+      case "sethp": S.hp = v; S.modal = null; render(); return;
+      case "hcustom": { const m = S.modal; if (!m.from) return toast("Pick the start date"); let f = m.from, t = m.to || m.from; if (t < f) [f, t] = [t, f]; S.hcustom = { from: f, to: t }; S.hp = "custom"; S.modal = null; render(); return }
       case "periodpick": S.modal = { type: "period" }; render(); return;
       case "setperiod": S.period = v; S.modal = null; render(); return;
       case "stab": S.stab = v; render(); return;
