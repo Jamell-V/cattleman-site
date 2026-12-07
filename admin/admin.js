@@ -860,7 +860,7 @@ function recSheet(d) {
 }
 /* ---------------- WEBSITE EDITOR ---------------- */
 const WE = [["banner", "Banner", "image"], ["cats", "Categories", "grid"], ["text", "Words", "paper"], ["look", "Colours & font", "palette"], ["photos", "Photos", "camera"], ["layout", "Layout", "grid"], ["menu", "Menu & logo", "menu"]];
-const SECS = [["categories", "Shop by category", "The category tiles"], ["shop", "Featured pieces", "Search, filters and product grid"], ["about", "Our story", "Story, photo and quote"], ["why", "Four promises", "Why CATTLEMAN"], ["community", "Worn by you", "Customer photo gallery"]];
+const SECS = [["shop", "Featured pieces", "Search, filters and product grid"], ["categories", "Shop by category", "The category tiles"], ["about", "Our story", "Story, photo and quote"], ["why", "Four promises", "Why CATTLEMAN"], ["community", "Worn by you", "Customer photo gallery"]];
 const GALCAP = ["#OwnYourWestern", "Boots, broken in", "Pearl snap Sundays", "Belt and buckle", "Neck-tied"];
 const galEff = () => { const g = S.settings.gal; return Array.isArray(g) && g.length ? g : GALCAP.map(c => ({ img: "", cap: c })) };
 const secEff = () => { const o = S.settings.order || [], ids = SECS.map(x => x[0]); return [...o.filter(x => ids.includes(x)), ...ids.filter(x => !o.includes(x))] };
@@ -1047,10 +1047,10 @@ document.addEventListener("click", async e => {
       case "galdel": { const g = S.settings.gal = structuredClone(galEff()); g.splice(+v, 1); rr(); return }
       case "galclr": { const g = S.settings.gal = structuredClone(galEff()); g[+v].img = ""; rr(); return }
       case "galup": case "galdn": { const g = S.settings.gal = structuredClone(galEff()), i = +v, j = a === "galup" ? i - 1 : i + 1; if (j < 0 || j >= g.length) return; [g[i], g[j]] = [g[j], g[i]]; rr(); return }
-      case "secup": case "secdn": { const o = secEff(), i = o.indexOf(v), j = a === "secup" ? i - 1 : i + 1; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; S.settings.order = o; rr(); return }
+      case "secup": case "secdn": { const o = secEff(), i = o.indexOf(v), j = a === "secup" ? i - 1 : i + 1; if (j < 0 || j >= o.length) return; [o[i], o[j]] = [o[j], o[i]]; S.settings.order = o; S.settings.orderV = 2; rr(); return }
       case "sechide": { const h = S.settings.hideSec ||= {}; if (h[v]) delete h[v]; else h[v] = 1; rr(); return }
       case "lay": { const [k, val] = v.split("="); (S.settings.layout ||= {})[k] = val; rr(); return }
-      case "layreset": delete S.settings.layout; delete S.settings.order; delete S.settings.hideSec; rr(); return;
+      case "layreset": delete S.settings.layout; delete S.settings.order; delete S.settings.orderV; delete S.settings.hideSec; rr(); return;
       case "catup": case "catdn": { const cs = (S.settings.cats ||= catsEff()), i = +v, j = a === "catup" ? i - 1 : i + 1; if (j < 0 || j >= cs.length) return; [cs[i], cs[j]] = [cs[j], cs[i]]; rr(); return }
       case "cathide": { const c = (S.settings.cats ||= catsEff())[+v]; c.hide = !c.hide; rr(); return }
       case "catdel": { const cs = (S.settings.cats ||= catsEff()); if (S.products.some(p => p.cat === cs[+v].id)) { toast("Move its products to another category first"); return } cs.splice(+v, 1); syncCats(); rr(); return }

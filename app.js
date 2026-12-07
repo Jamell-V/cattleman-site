@@ -373,8 +373,8 @@ upd();spy();
 /* ---------- every frame takes its photo's own shape: whole photo, no bars, no cropping ---------- */
 (function(){var hero=document.querySelector(".hero"),art=document.getElementById("heroArt");
  /* show the owner's current banner straight away (remembered from the last visit) so the old default photo never flashes */
- try{var cb=JSON.parse(localStorage.getItem("cm_bn")||"null");if(art&&cb&&cb.length){art.innerHTML=cb.map(function(u,i){return '<img'+(i===0?' class="on"':'')+' src="'+u.replace(/"/g,"")+'" alt="" style="object-position:50% 28%">'}).join("")}
-  else if(art&&window.CATTLEMAN&&CATTLEMAN.supabaseUrl){art.classList.add("wait");setTimeout(function(){art.classList.remove("wait")},2500)}}catch(e){}
+ try{var cb=JSON.parse(localStorage.getItem("cm_bn")||"null");if(art&&cb&&cb.length){art.classList.remove("wait");art.innerHTML=cb.map(function(u,i){return '<img'+(i===0?' class="on"':'')+' src="'+u.replace(/"/g,"")+'" alt="" style="object-position:50% 28%">'}).join("")}
+  else if(art&&window.CATTLEMAN&&CATTLEMAN.supabaseUrl){art.classList.add("wait");setTimeout(function(){art.classList.remove("wait")},2500)}else if(art)art.classList.remove("wait")}catch(e){if(art)art.classList.remove("wait")}
  function r(im){return im&&im.complete&&im.naturalWidth?im.naturalWidth/im.naturalHeight:0}
  var HK="cm_hr",lock=0;try{lock=+localStorage.getItem(HK)||0}catch(e){}
  function heroApply(){if(!hero||!art||!lock)return;var h=hero.clientWidth/lock,mx=Math.max(520,innerHeight*.9),tall=h>mx;hero.classList.toggle("tallimg",tall);

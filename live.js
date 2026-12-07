@@ -54,7 +54,7 @@ function applyLayout(s){
   tiles.slice(s.gal.length).forEach(function(t){t.remove()});
  }
  if(w){
-  var ord=s.order||[];ord.forEach(function(id){var el=document.getElementById(id);if(el&&el.parentNode===w)w.appendChild(el)});
+  var ord=s.orderV===2?(s.order||[]):[];ord.forEach(function(id){var el=document.getElementById(id);if(el&&el.parentNode===w)w.appendChild(el)});
   var hs=s.hideSec||{};Object.keys(hs).forEach(function(id){var el=document.getElementById(id);if(el)el.style.display="none"});
  }
  var hh={short:"340px",tall:"640px"}[L.banner];if(hh)css+=".hero{min-height:"+hh+"!important}";
