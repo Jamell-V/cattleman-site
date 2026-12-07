@@ -379,3 +379,9 @@ body.pp main{padding-top:8px}
 .hero-art img.on{opacity:1}
 .hero::after{background:linear-gradient(180deg,rgba(15,10,8,.12) 0%,rgba(15,10,8,0) 30%,rgba(15,10,8,.82) 100%)}
 @media(min-width:900px){.hero::after{background:linear-gradient(90deg,rgba(15,10,8,.78) 0%,rgba(15,10,8,.35) 50%,rgba(15,10,8,0) 80%),linear-gradient(180deg,rgba(15,10,8,0) 60%,rgba(15,10,8,.55) 100%)}}
+
+.hero{min-height:480px}
+@media(min-width:900px){.hero{min-height:500px}.hero-in{padding:48px 60px 48px}}
+
+.hero{min-height:500px}
+@media(min-width:900px){.hero{min-height:540px}}
