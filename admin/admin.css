@@ -810,3 +810,6 @@ html.nun .qa span{border-radius:16px;box-shadow:0 6px 12px -6px rgba(36,44,110,.
 
 @keyframes swl{from{opacity:.4;transform:translateX(46px)}to{opacity:1;transform:none}}@keyframes swr{from{opacity:.4;transform:translateX(-46px)}to{opacity:1;transform:none}}
 #app.swl>*,#app.swr>*{will-change:transform,opacity}#app.swl>*:not(.tb):not(nav){animation:swl .3s cubic-bezier(.22,.9,.28,1)}#app.swr>*:not(.tb):not(nav){animation:swr .3s cubic-bezier(.22,.9,.28,1)}
+
+/* keep every analytics card about the same height as the first one */
+.lgt{margin-top:6px}.slide .cbars{padding-top:0;gap:14px}.slide{min-height:0}
