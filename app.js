@@ -383,7 +383,7 @@ function payBody(m){
  return '<p class="pm-t">Pay when your order is handed to you in Lusaka, or to the courier on delivery. Cash and mobile money are both fine.</p>'}
 function coPayHTML(){var ms=payCfg();if(!PAY.method||!ms.some(function(m){return m.id===PAY.method}))PAY.method=ms[0].id;
  return ms.map(function(m){var on=m.id===PAY.method;return '<label class="pm'+(on?" on":"")+'"><input type="radio" name="pm" value="'+m.id+'" '+(on?"checked":"")+'><span class="pm-h"><span class="pm-ic">'+PIC[m.id]+'</span><span class="pm-n"><b>'+esc(m.t)+'</b><small>'+esc(m.s)+'</small></span><span class="pm-dot"></span></span><span class="pm-b">'+(on?payBody(m):"")+'</span></label>'}).join("")}
-function coBtnLabel(){var m=coMethod();return (m&&m.id==="link"?"Pay ":"Place order · ")+money(sub()+dfee())}
+function coBtnLabel(){var m=coMethod();return m&&m.id==="link"?"Pay now":"Place order"}
 function openCheckout(){
  if(!cart.length){toast("Your bag is empty");return}
  closeAny("cart");
@@ -396,7 +396,7 @@ function openCheckout(){
  '<section class="co-card"><h3><i>3</i>Payment</h3><div class="pms" id="pms">'+coPayHTML()+'</div></section>'+
  '<section class="co-card"><h3><i>4</i>Notes <em>optional</em></h3><div class="fld"><input id="cno" placeholder="Size questions, gift note…" value="'+esc(form.note)+'"></div></section>'+
  '</div><aside class="co-sum"><div class="co-card"><h3>Order summary</h3><div class="cs-list">'+coSummary()+'</div><div class="cs-tot" id="cstot">'+coTotals()+'</div><p class="co-sec"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 018 0v2.5"/></svg>Your details are used only to process this order.</p></div></aside></div>'+
- '<div class="co-bar"><div><small>Total</small><b data-cototal>'+money(s+dfee())+'</b></div><button class="btn btn-dark" data-cogo>'+coBtnLabel()+'</button></div>';
+ '<div class="co-bar"><button class="btn btn-dark" data-cogo>'+coBtnLabel()+'</button></div>';
  el.classList.add("open");document.body.classList.add("lock");el.scrollTop=0}
 function closeCheckout(){var el=Q("#co");if(el)el.classList.remove("open");document.body.classList.remove("lock")}
 function coValidate(){var ok=true;[["name","cn"],["phone","cp"],["addr","ca"]].forEach(function(f){var v=(Q("#"+f[1]).value||"").trim(),bad=!v||(f[0]==="phone"&&v.replace(/\D/g,"").length<9);Q("#c-"+f[0]).classList.toggle("bad",bad);if(bad)ok=false});return ok}
