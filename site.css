@@ -37,7 +37,7 @@ h3{font-size:20px;line-height:1.3;font-weight:700}
 .btn-dark{background:var(--ink);color:#fff;box-shadow:0 12px 24px -12px rgba(0,0,0,.55)}
 .btn-dark:hover{background:var(--leather-d)}
 .btn-line{border:2px solid var(--leather);color:var(--leather)}
-.btn-line:hover{background:var(--leather);color:#fff}
+@media(hover:hover){.btn-line:hover{background:var(--leather);color:#fff}}
 .btn-light{background:#fff;color:var(--ink)}
 .btn-light:hover{background:var(--sand)}
 .btn-ghost{border:1.5px solid rgba(255,255,255,.6);color:#fff;-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);background:rgba(255,255,255,.08)}
@@ -91,8 +91,8 @@ section{padding-block:68px 0}
 .tile .im{position:relative;display:block;border-radius:24px;overflow:hidden;aspect-ratio:4/5;background:var(--t,var(--sand));transition:transform .35s,box-shadow .35s;isolation:isolate}
 .tile:last-child{grid-column:1/-1}.tile:last-child .im{aspect-ratio:16/9}
 .tile .art{position:absolute;inset:8% 10%;transition:transform .5s}
-.tile:hover .im{transform:translateY(-4px);box-shadow:var(--shadow)}
-.tile:hover .art{transform:scale(1.06) rotate(-2deg)}
+@media(hover:hover){.tile:hover .im{transform:translateY(-4px);box-shadow:var(--shadow)}}
+@media(hover:hover){.tile:hover .art{transform:scale(1.06) rotate(-2deg)}}
 .tile .lab{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 2px 0}
 .tile .lab>span:first-child{display:block;min-width:0}.tile .lab b{display:block;font-size:15px;font-weight:700;color:var(--ink);line-height:1.2}
 .tile .lab small{display:block;font-size:12px;color:var(--mute);font-weight:600}
@@ -118,24 +118,24 @@ section{padding-block:68px 0}
 .cats::-webkit-scrollbar{display:none}
 .cat{flex:none;display:inline-flex;align-items:center;height:46px;padding:0 22px;border-radius:999px;border:2px solid var(--ink);background:transparent;font-size:15px;font-weight:700;color:var(--ink);white-space:nowrap;transition:background .2s,color .2s}
 .cat .c{display:none}
-.cat:hover{background:rgba(31,27,24,.07)}
+@media(hover:hover){.cat:hover{background:rgba(31,27,24,.07)}}
 .cat[aria-pressed="true"]{background:var(--ink);color:#fff}
 .cat .ico{width:26px;height:26px}
 .count{margin:14px 2px 18px;font-size:14px;color:var(--mute);display:flex;justify-content:space-between;align-items:center;gap:10px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px}
 .card{position:relative;min-width:0;cursor:pointer}
 .card .ph{position:relative;aspect-ratio:4/5;border-radius:24px;background:var(--t);overflow:hidden;transition:transform .35s,box-shadow .35s}
-.card:hover .ph{transform:translateY(-3px);box-shadow:var(--shadow)}
+@media(hover:hover){.card:hover .ph{transform:translateY(-3px);box-shadow:var(--shadow)}}
 .card .art{position:absolute;inset:9% 10% 24%;transition:transform .5s}
 .art img,.th img,.t img,.slide img{width:100%;height:100%;object-fit:cover;display:block}
 .card .ph.photo .art{inset:0}
-.card:hover .ph.photo .art{transform:scale(1.04)}
+@media(hover:hover){.card:hover .ph.photo .art{transform:scale(1.04)}}
 .tile .art.photo{inset:0!important}
-.tile:hover .art.photo{transform:scale(1.04)}
+@media(hover:hover){.tile:hover .art.photo{transform:scale(1.04)}}
 .line .th img{position:absolute;inset:0;border-radius:16px}
 .hero-card .t img{position:absolute;inset:0;border-radius:18px}
 .gal-nav img{position:absolute;inset:0}
-.card:hover .art{transform:scale(1.07) rotate(-2deg)}
+@media(hover:hover){.card:hover .art{transform:scale(1.07) rotate(-2deg)}}
 .card .tag{position:absolute;left:10px;top:10px;padding:4px 11px;font-size:12px;font-weight:700;border-radius:999px}
 .heart{position:absolute;right:10px;top:10px;width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--ink)}
 .heart .ico{width:18px;height:18px}
@@ -367,7 +367,7 @@ body.pp main{padding-top:8px}
 .panel[hidden]{display:none}
 
 .tile .lab b{display:inline-block;font-size:16px;padding:7px 16px;border:2px solid var(--ink);border-radius:999px;line-height:1.2;transition:background .2s,color .2s}
-.tile:hover .lab b{background:var(--ink);color:#fff}
+@media(hover:hover){.tile:hover .lab b{background:var(--ink);color:#fff}}
 .tile .lab small{margin:6px 0 0 4px}
 .tile .lab b{font-size:14px;padding:7px 13px;white-space:nowrap}
 .tile .lab>span:first-child{flex:1}
