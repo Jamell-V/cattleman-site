@@ -772,3 +772,21 @@ html[data-ui="frosted"] .bar,html[data-ui="glass"] .bar,html[data-ui="frosted"] 
 
 /* Home screen uses the website font (Nunito) */
 html.nun,html.nun body,html.nun button,html.nun input,html.nun select,html.nun textarea,html.nun h1,html.nun h2,html.nun h3,html.nun .big,html.nun .bt,html.nun .hv,html.nun b,html.nun strong,html.nun .crd .m b,html.nun .rtx b{font-family:"Nunito",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+
+/* ===== Home: heavy Nunito + lifted, reflective cards ===== */
+html.nun body{font-weight:700}
+html.nun b,html.nun strong,html.nun h1,html.nun h2,html.nun h3,html.nun .big,html.nun .bt,html.nun .hv,html.nun .crd .m b,html.nun .rtx b,html.nun .qa span,html.nun .sech h2,html.nun .row .m b{font-weight:900;letter-spacing:-.015em}
+html.nun small,html.nun .lbl,html.nun .note,html.nun p,html.nun .pill,html.nun .chip,html.nun .period,html.nun .sech a,html.nun button{font-weight:800}
+html.nun .sech h2,html.nun main h2{font-size:27px}
+html.nun .big{font-size:calc(1em + 2px)}
+/* carousel: stop the shadow being cut into a square */
+html.nun .car{margin:-10px -16px -30px;padding:10px 16px 38px}
+html.nun .slide{position:relative;border-radius:32px;background:linear-gradient(180deg,#fff 0%,#fbfbff 100%);border:1.5px solid rgba(255,255,255,.9);box-shadow:0 1px 0 rgba(255,255,255,1) inset,0 -10px 24px -14px rgba(91,92,230,.18) inset,0 2px 4px rgba(36,44,110,.06),0 14px 28px -10px rgba(36,44,110,.22),0 34px 50px -26px rgba(91,92,230,.38)}
+html.nun .slide::after{content:"";position:absolute;left:8%;right:8%;bottom:-16px;height:22px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(91,92,230,.28),transparent 70%);filter:blur(7px);z-index:-1;pointer-events:none}
+html.nun .dots{margin-top:26px}
+/* every home card gets the same lift */
+html.nun main .card,html.nun main .hero,html.nun main .qa,html.nun main .note,html.nun main .today,html.nun main .duo>*,html.nun main .alert{border-radius:28px;background-image:linear-gradient(180deg,rgba(255,255,255,.9),rgba(250,250,255,.9));border:1.5px solid rgba(255,255,255,.95);box-shadow:0 1px 0 #fff inset,0 2px 4px rgba(36,44,110,.05),0 14px 26px -10px rgba(36,44,110,.2),0 30px 44px -26px rgba(91,92,230,.3)}
+html.nun main .hero{background-image:none}
+html.nun main .qa{box-shadow:0 1px 0 #fff inset,0 2px 4px rgba(36,44,110,.05),0 12px 22px -10px rgba(36,44,110,.22),0 24px 34px -22px rgba(91,92,230,.34)}
+html.nun main .row{border-radius:22px}
+html.nun .car{scroll-padding:0 16px}html.nun main .qa{border-radius:24px;padding-bottom:12px}
