@@ -541,7 +541,7 @@ function homeTab() {
   const pend = pending().length, low = lowList().length;
   return `<div class="hhead">${PAT}<div class="hrow"><button class="logo" data-act="page" data-v="profile" aria-label="My profile">${AV()}</button><button class="who" data-act="page" data-v="profile"><b>${greet()} 👋</b><small>${esc(OWNER())}</small></button><button class="bell" data-act="page" data-v="notifs" aria-label="Notifications">${ic("bell")}${nc ? `<i>${nc > 9 ? "9+" : nc}</i>` : ""}</button></div></div>
   <div class="today"><div class="top"><span class="chip-s">${esc(BIZ())}</span><button class="chip-d" data-act="hpick">${ic("cal")}${hp() === "today" ? new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(/^(\w+) /, "$1, ") : esc(hpLabel())}${ic("chevd")}</button></div>
-  <div class="lbl">${hp() === "today" ? "Today's Sales" : "Sales · " + esc(hpLabel())} ${eye()}</div><div class="big">${mk(st.sales)}</div>
+  <div class="lbl">${hp() === "today" ? "Today's Net Profit" : "Net Profit · " + esc(hpLabel())} ${eye()}</div><div class="big" style="${st.gp - st.exp < 0 ? "color:#e0394a" : ""}">${mk(st.gp - st.exp)}</div>
   <div class="duo"><div><span class="ic g">${ic("up")}</span><b>${mk(st.gp)}</b><small>Gross Profit</small></div><div><span class="ic r">${ic("down")}</span><b>${mk(st.exp)}</b><small>Expenses</small></div></div></div>
   <main><div class="sech"><h2>Quick Actions</h2></div>
   <div class="qgrid">${Q.map(([a, v, i, l, t]) => `<button class="qa" data-act="${a}" ${v ? `data-v="${v}"` : ""}><span class="${t}">${ic(i)}</span>${l}</button>`).join("")}</div>
