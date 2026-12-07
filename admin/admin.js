@@ -243,6 +243,8 @@ function blankProduct(cat = "hats") {
 function editor(p) {
   const sizeSet = [...new Set([...SIZESETS[p.cat], ...p.sz])];
   return `<div class="bar plain"><button class="sq" data-act="close" aria-label="Close">${ic("back")}</button><h1>${p._new ? (p.preorder ? "New Pre-order" : "New Product") : "Edit Product"}</h1></div><div class="in">
+  <div class="aibox${S.sheet?.aib ? " busy" : ""}"><span class="aiic">${ic("spark")}</span><div class="aim"><b>Write with AI</b><small>${S.sheet?.aib ? "Reading your photos…" : "Reads your photos, then suggests a title, description and details"}</small></div><button class="aib" data-act="aiwrite" ${S.sheet?.aib ? "disabled" : ""}>${S.sheet?.aib ? '<span class="ldd inl"><i></i><i></i><i></i></span>' : "Generate"}</button></div>
+  ${S.sheet?.sug?.length ? `<div class="aisug"><small>Title ideas, tap one:</small><div class="chips">${S.sheet.sug.map((t, i) => `<button class="chip ${p.n === t ? "on" : ""}" data-act="aipick" data-v="${i}">${esc(t)}</button>`).join("")}</div></div>` : ""}
   <h2 class="gh">Basic Information</h2>
   <label class="f"><span>Product name *</span><input type="text" data-f="n" value="${esc(p.n)}" placeholder="e.g. Rancher Felt Hat"></label>
   <label class="f"><span>Description</span><textarea data-f="d" placeholder="What makes this piece special?">${esc(p.d)}</textarea></label>
@@ -1079,6 +1081,8 @@ document.addEventListener("click", async e => {
       case "paytogprint": S.pay.print = !S.pay.print; try { localStorage.setItem("cm_prrc", S.pay.print ? "1" : "0") } catch (e) { } render(); return;
       case "rcshare": rcShare(id ? S.orders.find(x => x.id === id) : S.modal?.o); return;
       case "rcprint": rcPrint(id ? S.orders.find(x => x.id === id) : S.modal?.o); return;
+      case "aiwrite": aiWrite(); return;
+      case "aipick": if (S.sheet?.sug) { S.sheet.p.n = S.sheet.sug[+v]; keepSheet() } return;
       case "paymore": S.pay.more = !S.pay.more; render(); return;
       case "completepay": {
         const P = S.pay, c = payCalc(); if (!P.method) return; b.disabled = true;

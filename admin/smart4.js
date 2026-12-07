@@ -97,15 +97,15 @@ function aiDraft(j) {
 }
 /* describe a product from its photo and fill the draft */
 async function aiDescribe(id, b64, mime) {
-  const d = SM.dr[id]; if (!d || d.kind !== "product") return; const pics = (Array.isArray(b64) ? b64 : [b64]).filter(Boolean).slice(0, 4);
+  const d = SM.dr[id]; if (!d || d.kind !== "product") return; const pics = (Array.isArray(b64) ? b64 : [b64]).filter(Boolean).slice(0, 4); d.busy = 1; smRedraw(id);
   const P = smProfile().cats, ex = S.products.filter(p => p.d).slice(0, 4).map(p => `${p.n}: ${p.d}`).join("\n");
   const sys = `You write product listings for CATTLEMAN, a Western wear shop in Zambia. Look at the photo(s) (several photos show the same product from different angles) and return ONLY JSON: {"name":"short product name","category":"hats|boots|shirts|belts|acc","colour":"main colour word","materials":["..."],"description":"2-3 sentences"}. Match the voice of these existing descriptions (warm, plain, specific, no hype):\n${ex}`;
   try {
     const t = await aiCall(sys, [{ role: "user", parts: [...pics.map(x => ({ inline_data: { mime_type: mime || "image/jpeg", data: x } })), { text: `The owner says: "${d.n}${d.price ? ", price " + d.price : ""}". Describe what you see.` }] }], { json: true, max: 500 });
     const j = JSON.parse(t.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim());
     if (CATNOUN[j.category] && d.catAuto !== false) d.cat = j.category; if (d.autoName && j.name) d.n = title(String(j.name)); if (j.colour && !d.colour) d.colour = title(String(j.colour));
-    if (j.description && !d.dirty) d.d = j.description; d.fromPhoto = 1; smRedraw(id); toast("Description written from your photo");
-  } catch (e) { toast(e.status === 429 ? "AI is busy, kept the quick description" : "Couldn't read the photo, kept the quick description") }
+    if (j.description && !d.dirty) d.d = j.description; d.fromPhoto = 1; d.busy = 0; smRedraw(id); toast("Description written from your photos");
+  } catch (e) { d.busy = 0; smRedraw(id); toast(e.status === 429 ? "AI is busy, kept the quick description" : "Couldn't read the photo, kept the quick description") }
 }
 /* ---- connect card ---- */
 function smAiCard() {
@@ -132,3 +132,31 @@ document.addEventListener("click", async e => {
   }
   if (e.target.closest("[data-aidel]")) { await aiDel(); const c = document.getElementById("aicard"); if (c) c.outerHTML = smAiCard(); toast("Key removed") }
 });
+
+/* ---- product form: read the photos and write title, description and details ---- */
+async function aiImgB64(u) {
+  try { if (/^data:/.test(u)) return u.split(",")[1]; const r = await fetch(/^https?:/.test(u) ? u : "../" + u), b = await r.blob(); return await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(",")[1] || ""); fr.onerror = () => ok(""); fr.readAsDataURL(b) }) } catch (e) { return "" }
+}
+async function aiWrite() {
+  const sh = S.sheet; if (!sh || sh.type !== "edit" || sh.aib) return; const p = sh.p;
+  const urls = p.col.flatMap(c => (c.img || []).slice(0, 3)).slice(0, 4); if (!urls.length) return toast("Add at least one photo first, then I can read it");
+  if (!(await aiReady())) return toast("Connect Gemini first: Smart Analysis, then the AI button");
+  sh.aib = 1; keepSheet();
+  try {
+    const pics = (await Promise.all(urls.map(aiImgB64))).filter(Boolean); if (!pics.length) throw new Error("photos");
+    const ex = S.products.filter(x => x.d && x.id !== p.id).slice(0, 4).map(x => `${x.n}: ${x.d}`).join("\n");
+    const sys = `You write product listings for CATTLEMAN, a Western wear shop in Zambia. Look at the photos (they show ONE product from different angles) and return ONLY JSON: {"titles":["3 short, catchy product names, 2-5 words each"],"description":"2-3 warm, plain, specific sentences, no hype","category":"hats|boots|shirts|belts|acc","colour":"main colour word","colour_hex":"#rrggbb","details":["3-5 short feature lines, e.g. Felt crown and brim"],"care":"one short care sentence","genders":["men","women","kids"]}. Match the voice of these existing descriptions:\n${ex}`;
+    const t = await aiCall(sys, [{ role: "user", parts: [...pics.map(x => ({ inline_data: { mime_type: "image/jpeg", data: x } })), { text: `The owner typed: name "${p.n || ""}", category "${p.cat}", price ${p.price || "unknown"}. Describe what you see.` }] }], { json: true, max: 700 });
+    const j = JSON.parse(t.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim()), c0 = p.col[0];
+    if (Array.isArray(j.titles)) sh.sug = j.titles.map(x => title(String(x).replace(/["*]/g, "").trim())).filter(Boolean).slice(0, 3);
+    if (!p.n && sh.sug?.[0]) p.n = sh.sug[0];
+    if (j.description) p.d = String(j.description).trim();
+    if (p._new && CATNOUN[j.category] && SIZESETS[j.category]) { p.cat = j.category; p.ty = TYPE[j.category] || p.ty; p.sz = [...SIZESETS[j.category]] }
+    if (c0 && (c0.n === "Black" || !c0.n) && j.colour) { c0.n = title(String(j.colour)); c0.f = c0.n; if (/^#[0-9a-f]{6}$/i.test(j.colour_hex || "")) c0.c = j.colour_hex }
+    if ((!p.mat || !p.mat.length) && Array.isArray(j.details)) p.mat = j.details.map(x => String(x).trim()).filter(Boolean).slice(0, 5);
+    if (!p.care && j.care) p.care = String(j.care).trim();
+    if (p._new && Array.isArray(j.genders) && j.genders.length) p.genders = j.genders.filter(g => ["men", "women", "kids"].includes(g));
+    toast("Done. Check the title, description and details");
+  } catch (e) { toast(e.status === 429 ? "AI is busy, try again in a minute" : "Couldn't read the photos. Try again") }
+  sh.aib = 0; keepSheet();
+}

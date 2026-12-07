@@ -389,3 +389,9 @@ body.pp main{padding-top:8px}
 @media(min-width:900px){.hero{width:min(1600px,calc(100vw - 48px))}}
 
 .sold.pre{color:#8a5a14}
+/* photos are never cropped: shown whole on every screen size */
+.card .ph img,.gal-main img,.gal-thumbs img,.th img,.t img,.slide img,.tile .im img,.tile .art img,.gt img,.story-art img,img.sp{object-fit:contain!important;object-position:center!important}
+.hero-art img{object-fit:contain!important;object-position:center!important}
+.hero-art{background:#1a1411}
+.hero-bg{position:absolute;inset:-40px;background:center/cover no-repeat;filter:blur(30px) brightness(.62) saturate(1.1);transform:scale(1.08)}
+.hero{transition:min-height .6s ease}

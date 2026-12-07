@@ -357,3 +357,15 @@ else if(IS_HOME){
 }
 upd();spy();
 };
+
+/* ---------- banner: show the whole photo, height follows the photo on every device ---------- */
+(function(){var hero=document.querySelector(".hero"),art=document.getElementById("heroArt");if(!hero||!art)return;
+ var bg=document.createElement("div");bg.className="hero-bg";
+ function cur(){return art.querySelector("img.on")||art.querySelector("img")}
+ function fit(){var im=cur();if(!im)return;if(!bg.parentNode)art.insertBefore(bg,art.firstChild);
+  if(!im.complete||!im.naturalWidth){im.addEventListener("load",fit,{once:true});return}
+  bg.style.backgroundImage='url("'+(im.currentSrc||im.src)+'")';
+  var w=hero.clientWidth,h=w*im.naturalHeight/im.naturalWidth,min=innerWidth>=900?540:500,max=Math.min(innerHeight*.92,880);
+  hero.style.minHeight=Math.round(Math.max(min,Math.min(h,max)))+"px"}
+ fit();addEventListener("resize",fit);addEventListener("load",fit);
+ try{new MutationObserver(function(){fit()}).observe(art,{subtree:true,childList:true,attributes:true,attributeFilter:["class"]})}catch(e){}})();

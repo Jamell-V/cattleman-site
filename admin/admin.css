@@ -888,3 +888,16 @@ main{padding-bottom:calc(120px + var(--safe-b) + var(--nav-h,0px))}
 #upbar .ud i:nth-child(2){animation-delay:.12s}#upbar .ud i:nth-child(3){animation-delay:.24s}#upbar .ud i:nth-child(4){animation-delay:.36s}#upbar .ud i:nth-child(5){animation-delay:.48s}
 @keyframes udm{0%,100%{opacity:.15;transform:translateX(0) scale(.7)}50%{opacity:1;transform:translateX(3px) scale(1.15)}}
 #upbar{white-space:nowrap;width:max-content}#upbar b{white-space:nowrap}
+/* AI writer box, busy line, tray loading tiles */
+.aibox{display:flex;align-items:center;gap:14px;margin-top:16px;padding:14px 16px;border-radius:22px;background:linear-gradient(135deg,#f0efff,#e7f6ee);border:1.5px solid #dcd9fb}
+.aibox .aiic{width:46px;height:46px;border-radius:15px;background:linear-gradient(135deg,#6a6cf2,#4f51e0);color:#fff;display:grid;place-items:center;flex:none}.aibox .aiic svg{width:22px;height:22px}
+.aibox .aim{flex:1;min-width:0}.aibox .aim b{display:block;font-size:17px;font-weight:900}.aibox .aim small{display:block;color:#5d667c;font-size:13px;font-weight:600;margin-top:2px;line-height:1.35}
+.aibox .aib{height:46px;padding:0 20px;border-radius:999px;background:#16a34a;color:#fff;font-weight:800;font-size:15px;flex:none;display:flex;align-items:center;justify-content:center;min-width:104px}.aibox .aib[disabled]{background:#9bd5b0}
+.aisug{margin-top:12px}.aisug small{display:block;font-weight:800;color:#5d667c;margin-bottom:8px;font-size:13px}.aisug .chips{padding:0;margin:0;flex-wrap:wrap}
+.ldd.inl{position:static;display:inline-flex;gap:5px}.ldd.inl i{background:#fff;width:8px;height:8px}
+.smbusy{display:flex;align-items:center;gap:10px;font-weight:800;color:#4f51e0;font-size:14px;margin:8px 0}.smbusy .ldd.inl i{background:#5b5ce6}
+.smth.ld{position:relative;background:#f3f5fb;overflow:visible}.smth.ld svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.smth.ld rect{fill:none;stroke:#5b5ce6;stroke-width:2.4;stroke-linecap:round;stroke-dasharray:1 7;vector-effect:non-scaling-stroke;animation:march 1s linear infinite}
+.smth.ld .ldd{gap:3px}.smth.ld .ldd i{width:5px;height:5px;background:#5b5ce6}
+/* app: photos are never cropped */
+.ph,.pc .im,.th,.pmini .th,.cline .th{background-size:contain!important;background-repeat:no-repeat!important;background-position:center!important;background-color:#f1f2f8}
