@@ -434,3 +434,9 @@ html,body{overflow-x:clip;max-width:100%}
 
 /* gallery photos fill their tile completely: no side bars */
 .gt img,.gt.w img{object-fit:cover!important;object-position:center!important}
+
+/* heavier menu */
+nav.main{font-weight:800;letter-spacing:-.005em}
+nav.main a{color:#6e635a}
+nav.main a:hover,nav.main a.on{color:var(--leather)}
+@media(max-width:699px){nav.main{gap:12px}}
