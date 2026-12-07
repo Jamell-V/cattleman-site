@@ -846,3 +846,7 @@ main{padding-bottom:calc(120px + var(--safe-b) + var(--nav-h,0px))}
 .cbar{left:0;right:0;width:fit-content;min-width:250px;max-width:calc(100% - 48px);height:54px;padding:0 22px;gap:14px;font-size:16px}
 .cbar b{font-size:17px;margin-left:10px}
 .cbar span{flex:none}
+.prrow{display:flex;align-items:center;gap:14px;background:#fff;border:1.5px solid var(--line2);border-radius:22px;padding:14px 16px;margin-top:16px}
+.prrow .pri2{width:46px;height:46px;border-radius:15px;background:#e8f1fc;color:#1565c0;display:grid;place-items:center;flex:none}.prrow .pri2 svg{width:22px;height:22px}
+.prrow .m{flex:1;min-width:0}.prrow .m b{display:block;font-size:17px;font-weight:800}.prrow .m small{display:block;color:var(--mute);font-size:13px;margin-top:2px}
+.prrow .switch.on{background:#1565c0}

@@ -727,6 +727,7 @@ function payScreen() {
   <div class="h4">Sale Date</div><label class="pickrow" style="position:relative">${ic("cal")}<span>${new Date(P.date + "T12:00").toLocaleDateString("en-GB")}</span>${ic("chev")}<input type="date" data-pay="date" value="${P.date}" max="${todayStr()}" style="position:absolute;inset:0;opacity:0;width:100%"></label>
   <div class="h4">Payment Method</div><label class="fl sel" style="margin-top:0"><select data-pay="method" style="background:#fff;font-size:19px;color:${P.method ? "var(--ink)" : "#6c758c"}"><option value="">Select payment method</option>${PAYM.map(m => `<option ${P.method === m ? "selected" : ""}>${m}</option>`).join("")}</select></label>
   ${P.method && !P.method.startsWith("Credit") ? `<label class="fl"><span>Amount received</span><input type="number" inputmode="decimal" data-pay="paid" placeholder="${n2(c.total)}" value="${esc(P.paid)}"></label><p class="help">Leave as is if the customer paid in full.</p>` : ""}
+  <div class="prrow"><span class="pri2">${ic("print")}</span><span class="m"><b>Print receipt</b><small>Open a printable receipt after the sale</small></span><button class="switch ${P.print ? "on" : ""}" data-act="paytogprint" aria-label="Print receipt"></button></div>
   <button class="acc" style="margin-top:22px" data-act="paymore">${ic("plus")}Add Extra Details <small>(optional)</small>${ic(P.more ? "chevd" : "chevd")}</button>
   ${P.more ? `<label class="fl"><span>Note</span><input type="text" data-pay="note" value="${esc(P.note)}"></label>${P.delivery === "delivery" ? `<label class="fl"><span>Delivery address</span><input type="text" data-pay="addr" value="${esc(P.addr)}"></label>` : ""}` : ""}
   <div style="height:200px"></div></main>
@@ -756,7 +757,7 @@ function receiptModal(m) {
   const o = m.o;
   return `<div class="grab"></div><div style="text-align:center;margin:6px 0 16px"><div class="av" style="margin:0 auto 10px;width:64px;height:64px;border-radius:50%;background:var(--ok-soft);color:var(--ok)">${ic("check")}</div><h3 style="font-size:24px;font-weight:800">Sale recorded</h3><p style="color:var(--mute)">${esc(o.customer_name)} · ${o.pay.method}</p></div>
   <div class="card">${o.items.map(i => `<div class="kv"><span>${i.qty} × ${esc(i.name)}</span><b>${n2(i.qty * i.price)}</b></div>`).join("")}<div class="kv t"><span>Total</span><b>${n2(o.total)}</b></div><div class="kv"><span>Paid</span><b>${n2(o.pay.paid)}</b></div>${o.pay.paid < o.total ? `<div class="kv"><span>Balance</span><b class="down">${n2(o.total - o.pay.paid)}</b></div>` : ""}</div>
-  <div class="btns"><a class="b-line" target="_blank" rel="noopener" href="${waLink(o.phone, receiptText(o))}">${ic("share")}Share</a><button class="b-main" data-act="mclose">Done</button></div>`;
+  <div class="btns"><a class="b-line" target="_blank" rel="noopener" href="${waLink(o.phone, receiptText(o))}">${ic("share")}Share</a><button class="b-line" data-act="rcprint">${ic("print")}Print</button></div><div class="btns" style="margin-top:12px"><button class="b-main" data-act="mclose">Done</button></div>`;
 }
 function receiptText(o) {
   return `*${BIZ()}™ receipt*\n${new Date(o.created_at).toLocaleDateString("en-GB")}\n\n` + o.items.map(i => `${i.qty} × ${i.name}${i.size && i.size !== "One size" ? " (" + i.size + ")" : ""} — ZMW ${n2(i.qty * i.price)}`).join("\n") + `\n\nTotal: ZMW ${n2(o.total)}\nPaid: ZMW ${n2(o.pay.paid)}${o.pay.paid < o.total ? "\nBalance: ZMW " + n2(o.total - o.pay.paid) : ""}\n\nThank you for shopping with us!`;
@@ -811,6 +812,7 @@ function orderSheet(o) {
   <div class="kv"><span>Subtotal</span><b>${n2(o.subtotal)}</b></div><div class="kv"><span>Delivery</span><b>${o.delivery_fee ? n2(o.delivery_fee) : "Free"}</b></div><div class="kv t"><span>Total</span><b>${n2(o.total)}</b></div></div>
   ${COUNTED.includes(o.status) ? `<div class="card" style="margin-top:12px"><div class="kv" style="padding-top:0"><span>Payment${o.pay?.method ? " · " + esc(o.pay.method) : ""}</span><span class="pill ${ps}">${ps}</span></div><div class="kv"><span>Paid</span><b>${n2(paid)}</b></div><div class="kv"><span>Balance</span><b class="${bal ? "down" : ""}">${n2(bal)}</b></div>
   ${bal ? `<label class="fl"><span>Amount received now</span><input type="number" inputmode="decimal" data-op value="${S.sheet.amt ?? bal}"></label><div class="btns"><button class="b-main b-sm" style="flex:1;height:50px" data-act="recpay" data-id="${o.id}">Record payment</button></div>` : ""}</div>` : ""}
+  <button class="btn line wide" style="margin-top:12px" data-act="rcprint" data-id="${o.id}">${ic("print")} Print receipt</button>
   <p style="color:var(--mute);font-size:13px;margin-top:10px">${o.stock_applied ? "Stock has been taken off for this order." : "Confirming this order will take the items off your stock."}</p>
   </div><div class="foot"><div class="btns">${next.map(([s, l, c]) => `<button class="${c}" data-act="status" data-id="${o.id}" data-v="${s}">${l}</button>`).join("")}</div></div>`;
 }
@@ -1062,19 +1064,21 @@ document.addEventListener("click", async e => {
       case "heldlist": S.modal = { type: "held", pos: 1 }; render(); return;
       case "resume": { const h = S.held.splice(+v, 1)[0]; if (S.cart.length) S.held.unshift({ t: new Date().toISOString(), cart: S.cart }); S.cart = h.cart; persist(); S.modal = null; render(); return }
       case "delheld": S.held.splice(+v, 1); persist(); render(); return;
-      case "checkout": S.pay = { cust: null, delivery: "pickup", fee: S.settings.feeLusaka ?? 50, date: todayStr(), method: "", paid: "", note: "", addr: "", more: false }; S.modal = null; S.stack.push({ id: "pay" }); render(); scrollTo(0, 0); return;
+      case "checkout": S.pay = { print: (() => { try { return localStorage.getItem("cm_prrc") !== "0" } catch (e) { return true } })(), cust: null, delivery: "pickup", fee: S.settings.feeLusaka ?? 50, date: todayStr(), method: "", paid: "", note: "", addr: "", more: false }; S.modal = null; S.stack.push({ id: "pay" }); render(); scrollTo(0, 0); return;
       case "pickcust": S.modal = { type: "cust", q: "", f: "all", tall: 1, pos: 1 }; render(); return;
       case "custf": S.modal.f = v; render(); return;
       case "pickc": S.pay.cust = v ? customers().find(c => c.k === v) : null; S.modal = null; render(); return;
       case "newcust": S.modal = null; S.sheet = { type: "rec", d: { kind: "customer", r: KINDS.customer.blank() } }; render(); return;
       case "deliv": S.pay.delivery = v; render(); return;
+      case "paytogprint": S.pay.print = !S.pay.print; try { localStorage.setItem("cm_prrc", S.pay.print ? "1" : "0") } catch (e) { } render(); return;
+      case "rcprint": rcPrint(id ? S.orders.find(x => x.id === id) : S.modal?.o); return;
       case "paymore": S.pay.more = !S.pay.more; render(); return;
       case "completepay": {
         const P = S.pay, c = payCalc(); if (!P.method) return; b.disabled = true;
         const items = S.cart.map(l => { const p = prodOf(l.id), tot = Math.max(0, l.qty * l.price - (+l.disc || 0)); return { id: p.id, name: p.n, cat: p.cat, ci: +l.ci, colour: p.col[l.ci].n, size: l.size, qty: l.qty, price: tot / l.qty, cost: +p.cost || 0 } });
         const o = { customer_name: P.cust ? P.cust.name : "Walk-in Customer", phone: P.cust?.phone || "", address: P.addr || "", delivery: P.delivery === "delivery" ? "lusaka" : "pickup", delivery_fee: c.fee, subtotal: c.sub, total: c.total, note: P.note || "Recorded in the app", items, pay: { method: P.method, paid: c.paid }, created_at: P.date === todayStr() ? new Date().toISOString() : new Date(P.date + "T12:00").toISOString() };
         try { await api.addSale(o) } catch (er) { b.disabled = false; return toast(/pay/.test(er.message) ? "Run the step 3 SQL in Supabase first" : "Error: " + er.message) }
-        S.cart = []; persist(); await reloadAll(); reset(); S.tab = "orders"; S.sfilter = payStatus(o) === "paid" ? "paid" : payStatus(o); S.period = "today"; S.modal = { type: "receipt", o }; render(); scrollTo(0, 0); return }
+        S.cart = []; persist(); await reloadAll(); reset(); S.tab = "orders"; S.sfilter = payStatus(o) === "paid" ? "paid" : payStatus(o); S.period = "today"; S.modal = { type: "receipt", o }; render(); scrollTo(0, 0); if (P.print) setTimeout(() => rcPrint(o), 600); return }
       /* ---- stock ---- */
       case "addstock": { const p = prodOf(id), [ci, size] = [0, p.sz[0]]; S.modal = { type: "addstock", pid: id, ci, size, qty: "", cost: p.cost || "", date: todayStr(), supplier: "" }; render(); return }
       case "savestock": {
