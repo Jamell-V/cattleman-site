@@ -818,3 +818,7 @@ html.nun .qa span{border-radius:16px;box-shadow:0 6px 12px -6px rgba(36,44,110,.
 #app.swl>*:not(.tb):not(nav),#app.swr>*:not(.tb):not(nav),#app.swl>main,#app.swr>main,#app.swl>.hhead,#app.swr>.hhead,#app.swl>.bar,#app.swr>.bar{animation:swl .22s ease-out;will-change:opacity}
 html.nun .today .big{font-size:34px;line-height:1.05;font-weight:900;text-align:center;letter-spacing:-.03em;margin:6px 0 18px}
 #smnin{height:48px;border:1.5px solid #e3e6f3;border-radius:16px;padding:0 14px;font:inherit;font-weight:700;font-size:15px;background:#f6f7fc;color:inherit;outline:0}#smnin:focus{border-color:var(--pri)}
+.smdock .smchips{padding:0 20px 10px;gap:10px;scroll-padding:0 20px;scroll-snap-type:x mandatory}
+.smdock .smchips button{flex:0 0 calc((100% - 10px)/2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;scroll-snap-align:start;padding:11px 10px}
+.smdock .smchips::after{content:"";flex:0 0 1px}
+.smdock .smchips{padding-left:0;padding-right:0;margin:0 20px;scroll-padding:0}

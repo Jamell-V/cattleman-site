@@ -1,7 +1,7 @@
 /* ===== Smart Analysis: chat that reads the app's real data ===== */
 const SM = { msgs: [], busy: false };
 /* ---- chat history + memory (kept on this phone) ---- */
-const SMC = () => { try { return JSON.parse(localStorage.getItem("cm_smchats") || "[]") } catch (e) { return [] } };
+const SMC = () => { try { return JSON.parse(localStorage.getItem("cm_smchats") || "[]").filter(c => Date.now() - c.at < 864e5) } catch (e) { return [] } };
 const smcPut = a => { try { localStorage.setItem("cm_smchats", JSON.stringify(a.slice(0, 25))) } catch (e) { try { localStorage.setItem("cm_smchats", JSON.stringify(a.slice(0, 8))) } catch (e2) { } } };
 const smPlain = h => String(h).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 function smSave() {
@@ -267,7 +267,7 @@ const smBubble = m => m.r === "u" ? `<div class="smu">${m.img ? `<span class="sm
 function smartPage() {
   if (typeof aiKey === "function") aiKey();
   smInit(); if (!SM.msgs.length) SM.msgs.push({ r: "a", t: smWelcome(), w: 1 });
-  return `<div class="smtop"><button class="sq" data-act="back" aria-label="Back">${ic("back")}</button><div class="smhd"><span class="smlogo">${ic("spark")}</span><div><h1>Smart Analysis</h1><small>Knows your shop</small></div></div><button class="smspk" data-smhist="1" aria-label="Memory and history">${ic("clock")}</button><button class="smspk" data-smspk="1" aria-label="Read answers aloud">${ic("sound")}</button><button class="smai${AI.key ? " on" : ""}" data-smai="1" aria-label="AI settings"><i></i>AI</button></div>
+  return `<div class="smtop"><button class="sq" data-act="back" aria-label="Back">${ic("back")}</button><div class="smhd"><span class="smlogo">${ic("spark")}</span><div><h1>Smart Analysis</h1><small>Knows your shop</small></div></div><button class="smspk" data-smspk="1" aria-label="Read answers aloud">${ic("sound")}</button><button class="smai${AI.key ? " on" : ""}" data-smai="1" aria-label="AI settings"><i></i>AI</button></div>
   <main class="smain"><div id="smmsgs">${SM.msgs.map(smBubble).join("")}</div></main>
   <div class="smdock"><div class="smchips">${SMQ.map(q => `<button data-sq="${esc(q)}">${esc(q)}</button>`).join("")}</div>
   <div id="smatt" class="smatt${SM.atts?.length ? " on" : ""}">${smAttHTML()}</div>
