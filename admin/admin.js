@@ -757,7 +757,7 @@ function receiptModal(m) {
   const o = m.o;
   return `<div class="grab"></div><div style="text-align:center;margin:6px 0 16px"><div class="av" style="margin:0 auto 10px;width:64px;height:64px;border-radius:50%;background:var(--ok-soft);color:var(--ok)">${ic("check")}</div><h3 style="font-size:24px;font-weight:800">Sale recorded</h3><p style="color:var(--mute)">${esc(o.customer_name)} · ${o.pay.method}</p></div>
   <div class="card">${o.items.map(i => `<div class="kv"><span>${i.qty} × ${esc(i.name)}</span><b>${n2(i.qty * i.price)}</b></div>`).join("")}<div class="kv t"><span>Total</span><b>${n2(o.total)}</b></div><div class="kv"><span>Paid</span><b>${n2(o.pay.paid)}</b></div>${o.pay.paid < o.total ? `<div class="kv"><span>Balance</span><b class="down">${n2(o.total - o.pay.paid)}</b></div>` : ""}</div>
-  <div class="btns"><a class="b-line" target="_blank" rel="noopener" href="${waLink(o.phone, receiptText(o))}">${ic("share")}Share</a><button class="b-line" data-act="rcprint">${ic("print")}Print</button></div><div class="btns" style="margin-top:12px"><button class="b-main" data-act="mclose">Done</button></div>`;
+  <div class="btns"><button class="b-line" data-act="rcshare">${ic("share")}Share PDF</button><button class="b-line" data-act="rcprint">${ic("print")}Print</button></div><div class="btns" style="margin-top:12px"><button class="b-main" data-act="mclose">Done</button></div>`;
 }
 function receiptText(o) {
   return `*${BIZ()}™ receipt*\n${new Date(o.created_at).toLocaleDateString("en-GB")}\n\n` + o.items.map(i => `${i.qty} × ${i.name}${i.size && i.size !== "One size" ? " (" + i.size + ")" : ""} — ZMW ${n2(i.qty * i.price)}`).join("\n") + `\n\nTotal: ZMW ${n2(o.total)}\nPaid: ZMW ${n2(o.pay.paid)}${o.pay.paid < o.total ? "\nBalance: ZMW " + n2(o.total - o.pay.paid) : ""}\n\nThank you for shopping with us!`;
@@ -812,7 +812,7 @@ function orderSheet(o) {
   <div class="kv"><span>Subtotal</span><b>${n2(o.subtotal)}</b></div><div class="kv"><span>Delivery</span><b>${o.delivery_fee ? n2(o.delivery_fee) : "Free"}</b></div><div class="kv t"><span>Total</span><b>${n2(o.total)}</b></div></div>
   ${COUNTED.includes(o.status) ? `<div class="card" style="margin-top:12px"><div class="kv" style="padding-top:0"><span>Payment${o.pay?.method ? " · " + esc(o.pay.method) : ""}</span><span class="pill ${ps}">${ps}</span></div><div class="kv"><span>Paid</span><b>${n2(paid)}</b></div><div class="kv"><span>Balance</span><b class="${bal ? "down" : ""}">${n2(bal)}</b></div>
   ${bal ? `<label class="fl"><span>Amount received now</span><input type="number" inputmode="decimal" data-op value="${S.sheet.amt ?? bal}"></label><div class="btns"><button class="b-main b-sm" style="flex:1;height:50px" data-act="recpay" data-id="${o.id}">Record payment</button></div>` : ""}</div>` : ""}
-  <button class="btn line wide" style="margin-top:12px" data-act="rcprint" data-id="${o.id}">${ic("print")} Print receipt</button>
+  <div class="two" style="margin-top:12px"><button class="btn line" data-act="rcshare" data-id="${o.id}">${ic("share")} Share PDF</button><button class="btn line" data-act="rcprint" data-id="${o.id}">${ic("print")} Print</button></div>
   <p style="color:var(--mute);font-size:13px;margin-top:10px">${o.stock_applied ? "Stock has been taken off for this order." : "Confirming this order will take the items off your stock."}</p>
   </div><div class="foot"><div class="btns">${next.map(([s, l, c]) => `<button class="${c}" data-act="status" data-id="${o.id}" data-v="${s}">${l}</button>`).join("")}</div></div>`;
 }
@@ -1071,6 +1071,7 @@ document.addEventListener("click", async e => {
       case "newcust": S.modal = null; S.sheet = { type: "rec", d: { kind: "customer", r: KINDS.customer.blank() } }; render(); return;
       case "deliv": S.pay.delivery = v; render(); return;
       case "paytogprint": S.pay.print = !S.pay.print; try { localStorage.setItem("cm_prrc", S.pay.print ? "1" : "0") } catch (e) { } render(); return;
+      case "rcshare": rcShare(id ? S.orders.find(x => x.id === id) : S.modal?.o); return;
       case "rcprint": rcPrint(id ? S.orders.find(x => x.id === id) : S.modal?.o); return;
       case "paymore": S.pay.more = !S.pay.more; render(); return;
       case "completepay": {

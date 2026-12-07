@@ -1,21 +1,21 @@
 /* ===== Printable receipt: modern ticket, opens the phone's print / save-as-PDF sheet ===== */
-function rcHTML(o) {
+function rcHTML(o, mode) {
   const paid = paidOf(o), total = +o.total || 0, bal = Math.max(0, total - paid), st = bal <= 0 ? "paid" : paid > 0 ? "part" : "due";
   const no = "#" + String(o.id || o.created_at).replace(/[^a-z0-9]/gi, "").slice(-6).toUpperCase();
   const d = new Date(o.created_at), dt = d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }), tm = d.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" });
   const wa = (S.settings.wa || "260766127803").replace(/\D/g, ""), waShow = "+" + wa.replace(/^(\d{3})(\d{3})(\d{3})(\d{3})$/, "$1 $2 $3 $4");
-  const logo = S.settings.logo ? `<img class="lg" src="${esc(S.settings.logo)}" alt="">` : "";
+  const lsrc = (mode && mode.logo) || S.settings.logo || S.settings.avatar || "", logo = lsrc ? `<img class="lg" src="${esc(lsrc)}" alt="">` : `<div class="lg lgs">${LOGO}</div>`;
   const qty = o.items.reduce((s, i) => s + (+i.qty || 0), 0), sub = +o.subtotal || o.items.reduce((s, i) => s + i.qty * i.price, 0), fee = +o.delivery_fee || 0;
   const rows = o.items.map(i => { const meta = [i.colour, i.size && i.size !== "One size" ? "Size " + i.size : ""].filter(Boolean).join(" · "); return `<div class="it"><div class="n"><b>${esc(i.name)}</b>${meta ? `<small>${esc(meta)}</small>` : ""}<small>${i.qty} × ${n2(i.price)}</small></div><div class="a">${n2(i.qty * i.price)}</div></div>` }).join("");
   return `<!doctype html><html><head><meta charset="utf-8"><title>Receipt ${no}</title><meta name="viewport" content="width=device-width,initial-scale=1">
-<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">
+${mode && mode.pdf ? "" : '<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">'}
 <style>
 @page{margin:8mm}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:Nunito,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#1b2033;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{font-family:Nunito,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,Helvetica,"Liberation Sans",sans-serif;color:#1b2033;background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
 .rc{width:80mm;max-width:100%;margin:0 auto;background:#fff}
 .hd{text-align:center;padding:16px 10px 14px;position:relative}
-.lg{width:58px;height:58px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 8px;border:2px solid #f0e3e5}
+.lg{width:84px;height:84px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 10px;border:3px solid #f3e6e8;box-shadow:0 8px 18px -10px rgba(200,16,46,.5)}.lgs svg{width:100%;height:100%;display:block}
 .br{font-weight:900;font-size:26px;letter-spacing:.14em;line-height:1}.br sup{font-size:10px;letter-spacing:0;vertical-align:top;margin-left:2px}
 .tg{font-size:9.5px;font-weight:800;letter-spacing:.32em;color:#c8102e;margin-top:6px}
 .bar{height:5px;border-radius:5px;background:linear-gradient(90deg,#c8102e,#e5484d);margin:12px auto 0;width:46px}
@@ -31,6 +31,8 @@ body{font-family:Nunito,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-ser
 .stamp.part{border-color:#e08a00;color:#e08a00}.stamp.due{border-color:#c8102e;color:#c8102e}
 .ft{text-align:center;padding:14px 8px 8px}.ft b{font-size:14px;font-weight:900;display:block}.ft p{font-size:11px;color:#6b7390;font-weight:700;margin-top:4px;line-height:1.5}
 .zz{height:10px;margin-top:10px;background:linear-gradient(135deg,#fff 5px,transparent 0) 0 0/10px 10px,linear-gradient(225deg,#fff 5px,transparent 0) 0 0/10px 10px;background-color:#e9ebf3;border-radius:0}
+@media print{.rc{zoom:1.75;width:84mm;margin:0 auto}}
+${mode && mode.pdf ? ".rc{zoom:1.9;width:302px}body{background:#fff}" : ""}
 @media screen{body{background:#eef0f6;padding:20px}.rc{padding:14px 16px;border-radius:22px;box-shadow:0 20px 40px -20px rgba(27,32,51,.35)}}
 </style></head><body><div class="rc">
 <div class="hd">${logo}<div class="br">${esc(BIZ()).toUpperCase()}<sup>™</sup></div><div class="tg">WESTERN WEAR</div><div class="bar"></div></div>
@@ -53,4 +55,41 @@ function rcPrint(o) {
   document.body.appendChild(f); const w = f.contentWindow; w.document.open(); w.document.write(rcHTML(o)); w.document.close();
   let done = 0; const go = () => { if (done) return; done = 1; try { w.focus(); w.print() } catch (e) { toast("Could not open the print window") } setTimeout(() => f.remove(), 60000) };
   const imgs = [...w.document.images]; if (!imgs.length) setTimeout(go, 500); else { let n = imgs.length; const one = () => { if (--n <= 0) setTimeout(go, 250) }; imgs.forEach(i => i.complete ? one() : (i.onload = i.onerror = one)); setTimeout(go, 2500) }
+}
+
+/* ---- PDF: receipt -> image -> one-page PDF, shared through the phone's share sheet ---- */
+async function rcDataUrl(u) { try { const r = await fetch(u, { mode: "cors" }), b = await r.blob(); return await new Promise(ok => { const f = new FileReader(); f.onload = () => ok(f.result); f.onerror = () => ok(""); f.readAsDataURL(b) }) } catch (e) { return "" } }
+async function rcPdfBlob(o) {
+  const src = S.settings.logo || S.settings.avatar || "", logo = src ? (src.startsWith("data:") ? src : await rcDataUrl(src)) : "";
+  const html = rcHTML(o, { pdf: 1, logo: logo || "" }).replace(/<img class="lg" src="" alt="">/, '<div class="lg lgs">' + LOGO + "</div>");
+  const f = document.createElement("iframe"); f.style.cssText = "position:fixed;left:-9999px;top:0;width:640px;height:1200px;border:0"; document.body.appendChild(f);
+  const d = f.contentDocument; d.open(); d.write(html); d.close(); await new Promise(r => setTimeout(r, 250));
+  const rc = d.querySelector(".rc"), W = Math.ceil(rc.getBoundingClientRect().width), H = Math.ceil(rc.getBoundingClientRect().height) + 4;
+  const st = d.querySelector("style").textContent.replace(/@media screen\{[^]*?\}\}/, ""), body = new XMLSerializer().serializeToString(rc);
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml"><style>${st}</style>${body}</div></foreignObject></svg>`;
+  f.remove();
+  const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => no(new Error("render")); i.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg) });
+  const K = 2, c = document.createElement("canvas"); c.width = W * K; c.height = H * K; const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height);
+  const jpg = new Uint8Array(await (await new Promise(r => c.toBlob(r, "image/jpeg", .93))).arrayBuffer());
+  return rcMakePdf(jpg, c.width, c.height);
+}
+function rcMakePdf(jpg, pw, ph) {
+  const PW = 595, PH = 842, M = 40; let w = PW - 2 * M, h = w * ph / pw; if (h > PH - 2 * M) { h = PH - 2 * M; w = h * pw / ph }
+  const x = (PW - w) / 2, y = PH - M - h, enc = new TextEncoder(), parts = [], off = []; let len = 0;
+  const put = b => { const u = typeof b === "string" ? enc.encode(b) : b; parts.push(u); len += u.length };
+  const obj = (n, body) => { off[n] = len; put(`${n} 0 obj\n${body}\nendobj\n`) };
+  put("%PDF-1.4\n"); obj(1, "<< /Type /Catalog /Pages 2 0 R >>"); obj(2, "<< /Type /Pages /Kids [3 0 R] /Count 1 >>");
+  obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PW} ${PH}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
+  off[4] = len; put(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${pw} /Height ${ph} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n`); put(jpg); put("\nendstream\nendobj\n");
+  const cs = `q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${x.toFixed(2)} ${y.toFixed(2)} cm /Im0 Do Q`; obj(5, `<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`);
+  const xr = len; put(`xref\n0 6\n0000000000 65535 f \n` + [1, 2, 3, 4, 5].map(n => String(off[n]).padStart(10, "0") + " 00000 n \n").join("") + `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);
+  return new Blob(parts, { type: "application/pdf" });
+}
+async function rcShare(o) {
+  if (!o) return; toast("Preparing PDF…");
+  try {
+    const blob = await rcPdfBlob(o), no = String(o.id || o.created_at).replace(/[^a-z0-9]/gi, "").slice(-6).toUpperCase(), name = "Receipt-" + no + ".pdf", file = new File([blob], name, { type: "application/pdf" });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: BIZ() + " receipt", text: "Receipt from " + BIZ() }); return } catch (e) { if (e && e.name === "AbortError") return } }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove() }, 2000); toast("Receipt PDF saved to your downloads");
+  } catch (e) { toast("Could not make the PDF. Sharing the text instead."); window.open(waLink(o.phone, receiptText(o)), "_blank") }
 }
