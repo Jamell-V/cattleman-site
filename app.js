@@ -1,7 +1,7 @@
-(function(){
+window.startStore=function(){
 "use strict";
 /* Page context: home page by default; product pages set window.BASE ("../") and window.PRODUCT_ID before this script. */
-var BASE=window.BASE||"",PRODUCT_ID=window.PRODUCT_ID||"",CATEGORY=window.CATEGORY||"",IS_HOME=!PRODUCT_ID&&!CATEGORY,HAS_SHOP=!PRODUCT_ID,GEN=!!(CATEGORY&&{men:1,women:1,kids:1}[CATEGORY]),IS_CAT_PAGE=!!CATEGORY&&!GEN;
+var BASE=window.BASE||"",PRODUCT_ID=window.PRODUCT_ID||(window.PRODUCT_FROM_URL?decodeURIComponent((location.pathname.split("/").pop()||"").replace(/\.html$/,"")):""),CATEGORY=window.CATEGORY||"",IS_HOME=!PRODUCT_ID&&!CATEGORY,HAS_SHOP=!PRODUCT_ID,GEN=!!(CATEGORY&&{men:1,women:1,kids:1}[CATEGORY]),IS_CAT_PAGE=!!CATEGORY&&!GEN;
 /* ---------- CONFIG: edit these ---------- */
 var CONFIG={
   wa:"260766127803",                     /* WhatsApp number, country code first, no + or spaces */
@@ -124,7 +124,8 @@ function art(type,c,a,o){o=o||{};var u="g"+(++UID),sh=shade(c,-22),hl=shade(c,20
   return head+s+"</svg>";
 }
 
-function pArt(p,ci,v){var col=p.col[ci||0];if(col.img)return '<img src="'+BASE+col.img[0]+'" alt="'+p.n+', '+col.n+'" loading="lazy" decoding="async">';return art(p.ty,col.c,col.a,{plaid:p.plaid,tooled:p.tooled,card:p.card})}
+function IMG(s){return /^(https?:)?\/\//.test(s)||s.indexOf("data:")===0?s:BASE+s}
+function pArt(p,ci,v){var col=p.col[ci||0];if(col.img)return '<img src="'+IMG(col.img[0])+'" alt="'+p.n+', '+col.n+'" loading="lazy" decoding="async">';return art(p.ty,col.c,col.a,{plaid:p.plaid,tooled:p.tooled,card:p.card})}
 var inStock=function(p){return p.sz.some(function(s){return p.out.indexOf(s)<0})};
 
 /* ---------- state ---------- */
@@ -160,7 +161,7 @@ $("#gal").innerHTML=GAL.map(function(g){return '<div class="gt'+(g.w?" w":"")+'"
 /* ---------- shop render ---------- */
 function filtered(){var q=S.q.trim().toLowerCase();
  var r=P.filter(function(p){
-  if(S.g&&GENDER[S.g].indexOf(p.id)<0)return false;
+  if(S.g&&(p.genders||[]).indexOf(S.g)<0)return false;
   if(S.cat!=="all"&&p.cat!==S.cat)return false;
   if(p.price>S.max)return false;
   if(S.color&&!p.col.some(function(c){return c.f===S.color}))return false;
@@ -213,8 +214,8 @@ var HOME=BASE+"index.html";
 function catUrl(id){return BASE+"collections/"+id+".html"}
 function pageUrl(id){return BASE+"products/"+id+".html"}
 function views(p,ci){var c=p.col[ci];
- if(c.img){var v=c.img.map(function(src){return{img:BASE+src,bg:"#efebe4"}});
-  if(v.length<3)v.push({img:BASE+c.img[0],bg:"#efebe4",zoom:1.9,o:p.cat==="boots"?"55% 24%":"50% 52%"});return v}
+ if(c.img){var v=c.img.map(function(src){return{img:IMG(src),bg:"#efebe4"}});
+  if(v.length<3)v.push({img:IMG(c.img[0]),bg:"#efebe4",zoom:1.9,o:p.cat==="boots"?"55% 24%":"50% 52%"});return v}
  var pr=pArt(p,ci);
  return [{bg:p.tone,html:pr,s:1},{bg:"#d8c9b2",html:pr,s:1.75,o:p.ty==="boot"?"70% 80%":p.ty==="hat"?"50% 45%":p.ty==="shirt"?"50% 30%":"30% 50%"},{bg:"#2b2623",html:pr,s:.82}]}
 function slideHTML(s){return s.img?'<img src="'+s.img+'" alt="" style="transform:scale('+(s.zoom||1)+');transform-origin:'+(s.o||"50% 50%")+'">':s.html.replace("<svg",'<svg style="transform:scale('+s.s+');transform-origin:'+(s.o||"50% 50%")+'"')}
@@ -257,7 +258,7 @@ $("#pdpPage").addEventListener("click",function(e){var t=e.target,b;if(!D)return
  if(b=t.closest("[data-act]")){if(needSize())return;
   if(b.dataset.act==="add")addToCart(D.p.id,D.ci,D.size,D.qty);
   else{addToCart(D.p.id,D.ci,D.size,D.qty,true);view="checkout";renderCart();openOv("#cart")}return}
- if(t.closest("[data-wa]")){if(needSize())e.preventDefault()}});
+ if(t.closest("[data-wa]")){if(needSize())e.preventDefault();else if(window.saveOrder)window.saveOrder({note:"Product page WhatsApp order",delivery:"",items:[{id:D.p.id,ci:D.ci,size:D.size,qty:D.qty}]})}});
 (function(){var x0=null,el=$("#pdpPage");el.addEventListener("touchstart",function(e){x0=e.target.closest("#gm")?e.touches[0].clientX:null},{passive:true});el.addEventListener("touchend",function(e){if(x0==null||!D)return;var dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>40)galStep(dx<0?1:-1);x0=null})})();
 
 /* ---------- cart ---------- */
@@ -301,7 +302,7 @@ $("#cartSheet").addEventListener("click",function(e){var t=e.target,b;
  if(t.closest("[data-checkout]")){view="checkout";renderCart();$("#cartSheet .dbody").scrollTop=0;return}
  if(b=t.closest("[data-lq]")){var a=b.dataset.lq.split(":"),l=cart[+a[0]];l.qty+= +a[1];if(l.qty<1)cart.splice(+a[0],1);if(l.qty>10)l.qty=10;save();upd();return}
  if(b=t.closest("[data-rm]")){cart.splice(+b.dataset.rm,1);save();upd();return}
- if(t.closest("#waAll")){if(!validate()){e.preventDefault();var f=$("#cartSheet .fld.bad input,#cartSheet .fld.bad textarea");f&&f.focus();toast("Please complete the highlighted fields")}else{toast("Opening WhatsApp. Send the message to place your order.")}return}
+ if(t.closest("#waAll")){if(!validate()){e.preventDefault();var f=$("#cartSheet .fld.bad input,#cartSheet .fld.bad textarea");f&&f.focus();toast("Please complete the highlighted fields")}else{if(window.saveOrder)window.saveOrder({name:form.name,phone:form.phone,address:form.addr,note:form.note,delivery:delivery,items:cart.map(function(l){return{id:l.id,ci:l.ci,size:l.size,qty:l.qty}})});toast("Opening WhatsApp. Send the message to place your order.")}return}
  if(t.closest("#copyO")){var txt=orderText();try{navigator.clipboard.writeText(txt).then(function(){toast("Order copied. Paste it into WhatsApp.")},function(){toast("Copy not available here. Use the WhatsApp button.")})}catch(err){toast("Copy not available here. Use the WhatsApp button.")}}});
 $("#hCart").onclick=openCart;
 
@@ -348,7 +349,8 @@ else if(IS_HOME){
  if(qs.get("search"))setTimeout(function(){$("#q").focus()},350);
 }else{
  var pp=byId[PRODUCT_ID];
- if(pp){D={p:pp,ci:0,size:pp.sz.length===1&&pp.out.indexOf(pp.sz[0])<0?pp.sz[0]:"",qty:1,img:0};document.body.classList.add("pp");renderPDP()}
+ if(pp){D={p:pp,ci:0,size:pp.sz.length===1&&pp.out.indexOf(pp.sz[0])<0?pp.sz[0]:"",qty:1,img:0};document.body.classList.add("pp");document.title=pp.n+" | CATTLEMAN™ Zambia";renderPDP()}
+ else if(PRODUCT_ID){document.body.classList.add("pp");$("#pdpPage").innerHTML='<div class="empty" style="padding:80px 0;text-align:center"><b>This product is no longer available</b><br><br><a class="btn btn-dark" href="'+HOME+'#shop">Back to the shop</a></div>'}
 }
 upd();spy();
-})();
+};

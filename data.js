@@ -53,3 +53,5 @@ var GENDER={
  men:["silverbelly-felt-hat","rancher-felt-hat","ranch-straw-hat","crease-straw-hat","two-tone-western-boot","classic-black-western-boot","eye-stitch-western-boot","roper-boot","ankle-ranch-boot","square-toe-work-boot","pearl-snap-shirt","ranch-plaid-shirt","denim-western-shirt","short-sleeve-plaid-shirt","hand-tooled-belt","black-belt-silver-buckle","braided-leather-belt","antique-silver-buckle","longhorn-belt-buckle","leather-bifold-wallet","money-clip-wallet","western-bandana-set","turquoise-bolo-tie","leather-bolo-tie"],
  kids:[]
 };
+
+P.forEach(function(p){p.genders=["men","women","kids"].filter(function(g){return GENDER[g].indexOf(p.id)>-1})});
