@@ -291,7 +291,7 @@ function editorAct(a, v, b) {
   else if (a === "delph") { const [ci, k] = v.split(":").map(Number); p.col[ci].img.splice(k, 1); keep() }
   else if (a === "size") { p.sz = p.sz.includes(v) ? p.sz.filter(s => s !== v) : SIZE_ORDER(p, [...p.sz, v]); keep() }
   else if (a === "addsize") { const t = $("#newsz").value.trim(); if (t && !p.sz.includes(t)) p.sz.push(t); keep() }
-  else if (a === "delp") { if (confirm("Delete " + p.n + "? This removes it from the website.")) api.deleteProduct(p.id).then(async () => { S.products = await api.products(); S.sheet = null; if (S.stack.at(-1)?.id === "product") S.stack.pop(); toast("Product deleted"); render() }).catch(er => toast("Error: " + er.message)) }
+  else if (a === "delp") { askConfirm("Delete " + p.n + "? This removes it from the website.").then(ok => { if (ok) api.deleteProduct(p.id).then(async () => { S.products = await api.products(); S.sheet = null; if (S.stack.at(-1)?.id === "product") S.stack.pop(); toast("Product deleted"); render() }).catch(er => toast("Error: " + er.message)) }) }
   else if (a === "savep") saveProduct(b);
 }
 const SIZE_ORDER = (p, arr) => { const all = [...new Set([...SIZESETS[p.cat], ...arr])]; return all.filter(s => arr.includes(s)) };
@@ -1025,7 +1025,7 @@ document.addEventListener("click", async e => {
       case "newpre": { const p = blankProduct("hats"); p.preorder = 1; p.isNew = 0; S.sheet = { type: "edit", p }; render(); return }
       case "editp": S.sheet = { type: "edit", p: structuredClone(prodOf(id)) }; render(); return;
       case "arrived": { const p = structuredClone(prodOf(id)); p.preorder = 0; p.eta = ""; p.isNew = 1; p.col.forEach((c, ci) => p.sz.forEach(s => { p.stock[ci + "|" + s] = p.stock[ci + "|" + s] || 0 })); await api.saveProduct(p); await reloadAll(); S.sheet = { type: "edit", p: structuredClone(prodOf(p.id)) }; toast("Moved to stock. Set how many you received."); render(); return }
-      case "delprod": { const p = prodOf(id); if (confirm("Delete " + p.n + "? This removes it from the website.")) { await api.deleteProduct(id); await reloadAll(); S.stack.pop(); toast("Product deleted"); render() } return }
+      case "delprod": { const p = prodOf(id); if (await askConfirm("Delete " + p.n + "? This removes it from the website.")) { await api.deleteProduct(id); await reloadAll(); S.stack.pop(); toast("Product deleted"); render() } return }
       /* ---- orders ---- */
       case "order": S.sheet = { type: "order", id }; render(); return;
       case "status": b.disabled = true; await api.setStatus(id, v); await reloadAll(); S.sheet = null; toast("Order " + v); render(); return;
@@ -1035,7 +1035,7 @@ document.addEventListener("click", async e => {
       case "editrec": S.sheet = { type: "rec", d: { kind: b.dataset.k, r: structuredClone(S.rec[b.dataset.k].find(x => x.id === id)) } }; render(); return;
       case "saverec": { const d = sh.d, er = KINDS[d.kind].ok(d.r); if (er) return toast(er); if (d.kind === "expense" || d.kind === "bill") d.r.amount = Math.round(+d.r.amount * 100) / 100; b.disabled = true; await api.saveRecord(d.kind, d.r); await reloadRec(d.kind);
         if (d.kind === "customer" && S.pay) { const c = customers().find(x => x.name === d.r.name); if (c) S.pay.cust = c } S.sheet = null; toast("Saved"); render(); return }
-      case "delrec": if (confirm("Delete this?")) { const d = sh.d; await api.deleteRecord(d.r.id); await reloadRec(d.kind); S.sheet = null; toast("Deleted"); render() } return;
+      case "delrec": if (await askConfirm("Delete this?")) { const d = sh.d; await api.deleteRecord(d.r.id); await reloadRec(d.kind); S.sheet = null; toast("Deleted"); render() } return;
       case "paybill": { const d = sh.d; d.r.paid = true; d.r.paidOn = todayStr(); await api.saveRecord("bill", d.r); await api.saveRecord("expense", { amount: d.r.amount, cat: "Bills", date: todayStr(), note: d.r.payee }); await reloadRec("bill"); await reloadRec("expense"); S.sheet = null; toast("Bill paid and added to expenses"); render(); return }
       case "cust": S.sheet = { type: "cust", id: v }; render(); return;
       /* ---- quotes ---- */
@@ -1061,7 +1061,7 @@ document.addEventListener("click", async e => {
       case "qadd": { const p = S.products.find(x => x.active && !x.preorder); sh.d.lines.push({ id: p.id, ci: 0, size: p.sz[0], qty: 1, price: p.price }); keepSheet(); return }
       case "qdel": sh.d.lines.splice(+v, 1); keepSheet(); return;
       case "qsave": { const d = sh.d; d.total = sum(d.lines, l => l.qty * l.price); d.status = d.status || "sent"; await api.saveRecord("quote", d); await reloadRec("quote"); S.sheet = null; toast("Quotation saved"); render(); return }
-      case "qdelete": if (confirm("Delete this quotation?")) { await api.deleteRecord(sh.d.id); await reloadRec("quote"); S.sheet = null; render() } return;
+      case "qdelete": if (await askConfirm("Delete this quotation?")) { await api.deleteRecord(sh.d.id); await reloadRec("quote"); S.sheet = null; render() } return;
       case "qconvert": { const d = sh.d; S.cart = d.lines.map(l => ({ id: l.id, ci: +l.ci, size: l.size, qty: +l.qty, price: +l.price, disc: 0 })); persist(); d.status = "converted"; d.total = sum(d.lines, l => l.qty * l.price); await api.saveRecord("quote", d); await reloadRec("quote"); const cu = customers().find(c => d.customer && c.name === d.customer);
         S.pay = { cust: cu || (d.customer ? { k: "q", name: d.customer, phone: d.phone } : null), delivery: "pickup", fee: S.settings.feeLusaka ?? 50, date: todayStr(), method: "", paid: "", note: "", addr: "", more: false }; S.sheet = null; S.stack = [{ id: "pos" }, { id: "pay" }]; render(); scrollTo(0, 0); return }
     }
