@@ -587,3 +587,8 @@ nav.main a:hover,nav.main a.on{color:var(--leather)}
 .story-art img.sp{opacity:0;transition:opacity .9s ease}.story-art img.sp.on{opacity:1}
 .co-wrap{padding-bottom:120px!important}
 @media(min-width:900px){.co-bar{display:flex!important;justify-content:center;gap:28px}.co-bar .btn{flex:0 1 420px}.co-bar>div{grid-auto-flow:column;align-items:baseline;gap:10px}}
+
+/* product page: phones show qty + Buy now (Add to bag is in the bottom bar) */
+.buyrow [data-act=add]{display:none}
+@media(min-width:900px){.buyrow{flex-wrap:wrap}.buyrow [data-act=add]{display:inline-flex}.buyrow .buynow{flex:1 1 100%}}
+.buyrow .buynow{background:var(--leather);border-color:var(--leather);color:#fff}
