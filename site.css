@@ -613,3 +613,21 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .cat{cursor:pointer;pointer-events:auto;touch-action:manipulation;transition:transform .12s ease,background-color .15s ease}
 .cat:active{transform:scale(.94)}
 .cat[aria-pressed=false]:active{background-color:rgba(31,27,24,.1)}
+
+/* touch = turns black, like the category tiles */
+.card .nm a,.heart,.cat{transition:background-color .12s ease,color .12s ease,transform .12s ease,border-color .12s ease}
+html #shop .card:active .nm a,html #shop .card .nm a:active,html #shop .card .nm a:hover{background:#111!important;color:#fff!important;border-color:#111!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.heart:active{background:#111!important;color:#fff!important;transform:scale(.9)}
+.cat:active,.cat[aria-pressed=false]:active{background:#111!important;color:#fff!important;border-color:#111!important;transform:scale(.96)}
+.cat:active .c{color:#fff}
+.tile:active .lab b{background:#111;color:#fff}
+
+/* smooth, near-invisible page changes */
+@view-transition{navigation:auto}
+::view-transition-old(root){animation:vtOut .12s ease both}
+::view-transition-new(root){animation:vtIn .16s ease both}
+@keyframes vtOut{to{opacity:0}}@keyframes vtIn{from{opacity:0}}
+html{background:var(--paper,#faf7f2)}
+body{animation:pgIn .18s ease both}
+@keyframes pgIn{from{opacity:.001}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){body{animation:none}}
