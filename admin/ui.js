@@ -51,3 +51,44 @@
     leaving = true; history.back();
   });
 })();
+
+/* ===== Colour picker: swatch square + hue slider + hex code + common colours ===== */
+(function () {
+  const COMMON = [["Black", "#1c1917"], ["White", "#ffffff"], ["Brown", "#7a4a2b"], ["Tan", "#c19a6b"], ["Cream", "#f3e9d2"], ["Beige", "#d9c3a0"], ["Red", "#d62828"], ["Burgundy", "#6d1a2a"], ["Pink", "#f4a6c0"], ["Orange", "#f77f00"], ["Yellow", "#f6d845"], ["Gold", "#d4a017"], ["Green", "#2e7d32"], ["Olive", "#6b705c"], ["Turquoise", "#14b8a6"], ["Blue", "#2563eb"], ["Navy", "#1b2a4a"], ["Purple", "#7e3ff2"], ["Grey", "#8d8d8d"], ["Silver", "#c0c0c0"]];
+  const hex2rgb = h => { h = h.replace("#", ""); if (h.length === 3) h = h.split("").map(x => x + x).join(""); const n = parseInt(h, 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255] };
+  const rgb2hex = (r, g, b) => "#" + [r, g, b].map(x => Math.round(x).toString(16).padStart(2, "0")).join("");
+  function rgb2hsv(r, g, b) { r /= 255; g /= 255; b /= 255; const m = Math.max(r, g, b), d = m - Math.min(r, g, b); let h = 0; if (d) { h = m === r ? ((g - b) / d) % 6 : m === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360 } return [h, m ? d / m : 0, m] }
+  function hsv2rgb(h, s, v) { const f = n => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)) }; return [f(5) * 255, f(3) * 255, f(1) * 255] }
+  const valid = h => /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.test(h.trim());
+  window.pickColour = (start, cb) => {
+    const old = document.querySelector(".cpk"); if (old) old.remove();
+    let [h, s, v] = rgb2hsv(...hex2rgb(valid(start || "") ? start : "#1c1917"));
+    const w = document.createElement("div"); w.className = "pk cpk";
+    w.innerHTML = `<div class="pkscrim"></div><div class="pksheet cps" role="dialog" aria-label="Pick a colour"><div class="pkgrab"></div><div class="pkh">Pick a colour</div>
+<div class="cpsv"><div class="cpk-h"></div></div>
+<div class="cphue"><div class="cpk-t"></div></div>
+<div class="cprow"><span class="cpprev"></span><label class="cphex"><em>#</em><input type="text" maxlength="7" autocapitalize="characters" spellcheck="false" aria-label="Colour code"></label></div>
+<div class="cph3">Common colours</div><div class="cpgrid">${COMMON.map(([n, c]) => `<button type="button" class="cpd" data-hx="${c}" style="--c:${c}" aria-label="${n}"><i></i><span>${n}</span></button>`).join("")}</div>
+<div class="cpb"><button type="button" class="pkc">Cancel</button><button type="button" class="pkok">Use this colour</button></div></div>`;
+    document.body.appendChild(w); requestAnimationFrame(() => w.classList.add("in"));
+    const q = x => w.querySelector(x), sv = q(".cpsv"), hue = q(".cphue"), inp = q(".cphex input");
+    const cur = () => rgb2hex(...hsv2rgb(h, s, v));
+    function paint(skip) {
+      const c = cur(); sv.style.background = `linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(${h},100%,50%))`;
+      q(".cpk-h").style.cssText = `left:${s * 100}%;top:${(1 - v) * 100}%;background:${c}`; q(".cpk-t").style.cssText = `left:${h / 360 * 100}%;background:hsl(${h},100%,50%)`;
+      q(".cpprev").style.background = c; if (!skip) inp.value = c.slice(1).toUpperCase();
+      w.querySelectorAll(".cpd").forEach(b => b.classList.toggle("on", b.dataset.hx === c));
+    }
+    function drag(el, fn) { const mv = e => { const r = el.getBoundingClientRect(); fn(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))); paint() }; el.addEventListener("pointerdown", e => { e.preventDefault(); el.setPointerCapture(e.pointerId); mv(e); el.onpointermove = mv; el.onpointerup = el.onpointercancel = () => { el.onpointermove = null } }) }
+    drag(sv, (x, y) => { s = x; v = 1 - y }); drag(hue, x => { h = x * 359.99 });
+    inp.addEventListener("input", () => { const t = "#" + inp.value.replace(/[^0-9a-f]/gi, ""); if (valid(t) && t.length !== 3 + 1 && t.length !== 5) { [h, s, v] = rgb2hsv(...hex2rgb(t)); paint(true) } });
+    w.querySelector(".cpgrid").onclick = e => { const b = e.target.closest(".cpd"); if (!b) return; try { navigator.vibrate && navigator.vibrate(8) } catch (x) { } [h, s, v] = rgb2hsv(...hex2rgb(b.dataset.hx)); paint() };
+    const out = ok => { w.classList.add("out"); setTimeout(() => w.remove(), 190); if (ok) cb(cur()) };
+    q(".pkscrim").onclick = q(".pkc").onclick = () => out(false); q(".pkok").onclick = () => out(true);
+    paint();
+  };
+  document.addEventListener("click", e => {
+    const b = e.target.closest("[data-cpick]"); if (!b || typeof S === "undefined" || !S.sheet?.p) return;
+    const i = +b.dataset.cpick, c = S.sheet.p.col[i]; pickColour(c.c, hx => { c.c = hx; b.style.setProperty("--c", hx) });
+  });
+})();
