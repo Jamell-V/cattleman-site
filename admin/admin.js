@@ -625,7 +625,7 @@ function moreTab() {
   ${grp("Business", [["search", "Search", "Find products, customers, orders and pages", "page", "gsearch", "t-p"], ["report", "Currency & calculator", "Live rates to Kwacha, converter, calculators", "page", "fx", "t-g"], ["store", "Pre-order", S.products.filter(p => p.preorder).length + " items open for pre-order", "page", "preorder", "t-o"], ["users", "Customers", "Everyone who buys from you", "page", "customers", "t-p"], ["truck", "Suppliers", "Who you buy stock from", "page", "suppliers", "t-v"], ["quote", "Quotations", "Price quotes for customers", "page", "quotes", "t-g"], ["bill", "Bills", "Money you owe", "page", "bills", "t-b"]])}
   ${grp("Stock & Sales", [["sales", "Transactions", "Every sale and order", "gosales", "", "t-g"], ["reorder", "Reorder suggestions", "Products running low", "gostock", "low", "t-r"], ["daycl", "Close the day", "Today's takings and expenses", "page", "close", "t-t"], ["report", "Reports", "Profit, sales and payments", "page", "reports", "t-s"], ["dl", "Export Data", "Orders as a spreadsheet", "csv", "", "t-t"]])}
   ${grp("Website", [["web", "Website Editor", "Banner, categories, words, colours, font, menu", "page", "webedit", "t-p"], ["sliders", "Store settings", "Delivery fees, WhatsApp, social links", "page", "settings", "t-o"], ["bell", "Notifications", notifCount() + " things need attention", "page", "notifs", "t-r"]])}
-  ${grp("App", [["sliders", "Appearance", "Normal, frosted or glass look", "page", "look", "t-v"], ["phone", "Install on your phone", "Add to home screen", "page", "install", "t-s"], ["out", REMOTE ? "Log out" : "Reset demo data", REMOTE ? "Sign out of this device" : "Clear practice data", REMOTE ? "logout" : "resetdemo", "", "t-r"]])}</main>`;
+  ${grp("App", [["sliders", "Appearance", "Normal, frosted or glass look", "page", "look", "t-v"], ["dl", "Backup & restore", "Save all your settings to a file", "page", "backup", "t-s"], ["out", REMOTE ? "Log out" : "Reset demo data", REMOTE ? "Sign out of this device" : "Clear practice data", REMOTE ? "logout" : "resetdemo", "", "t-r"]])}</main>`;
 }
 const TABS = { home: homeTab, orders: salesTab, products: stockTab, exp: expensesTab, more: moreTab };
 
@@ -957,6 +957,17 @@ function notifsPage() {
   ${p.length || l.length || b.length ? "" : emptyBox("bell", "All caught up", "<p>Nothing needs your attention.</p>")}</main>`;
 }
 const installPage = () => pageBar("Install app") + '<main style="padding-top:16px"><div class="card"><b>Install on your phone</b><p style="color:var(--mute);margin-top:6px">Android Chrome: menu ⋮ then <i>Add to Home screen</i> or <i>Install app</i>.<br><br>iPhone Safari: Share then <i>Add to Home Screen</i>.</p></div></main>';
+const BKKEYS = ["cm_look", "cm_fx", "cm_vlang", "cm_hide", "cm_smnotes", "cm_gmodel"];
+const bkMake = () => { const prefs = {}; BKKEYS.forEach(k => { try { const v = localStorage.getItem(k); if (v !== null) prefs[k] = v } catch (e) { } }); return { app: "CATTLEMAN", kind: "settings-backup", v: 1, at: new Date().toISOString(), site: S.settings || {}, prefs } };
+const bkLast = () => { try { return localStorage.getItem("cm_bkat") || "" } catch (e) { return "" } };
+const backupPage = () => { const last = bkLast(), n = Object.keys(S.settings || {}).length;
+  return pageBar("Backup & restore") + `<main style="padding-top:16px">
+  <div class="card"><b style="font-size:19px">Back up your settings</b><p style="color:var(--mute);margin:6px 0 14px">Saves your website settings, colours, banners, words, delivery fees, social links and app preferences into one file on this phone.</p>
+  <button class="btn" data-act="bkdl" style="width:100%">${ic("dl")} Back up now</button>
+  <p style="color:var(--mute);margin-top:10px;font-size:13.5px">${last ? "Last backup: " + esc(new Date(last).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })) : "No backup made on this phone yet."}</p></div>
+  <div class="card" style="margin-top:12px"><b style="font-size:19px">Restore from a backup</b><p style="color:var(--mute);margin:6px 0 14px">Pick a backup file. Your current settings are replaced by the ones in the file.</p>
+  <label class="btn line" style="width:100%;cursor:pointer">Choose backup file<input type="file" accept=".json,application/json" data-bkrestore hidden></label></div>
+  <div class="card" style="margin-top:12px"><b>What is included</b><p style="color:var(--mute);margin-top:6px">${n} website setting${n === 1 ? "" : "s"}, appearance, currency choices and AI notes.<br>Not included: products, orders and photos (they stay safe online), your login, and your Gemini key, for your safety.</p></div></main>` };
 const settingsPage = () => pageBar("Website settings") + `<main style="padding-top:16px">${settings()}</main>`;
 function profilePage() {
   const s = S.settings;
@@ -970,7 +981,7 @@ function profilePage() {
   <a class="btn line wide" style="margin-top:16px" href="../index.html" target="_blank" rel="noopener">${ic("web")} View website</a>
   ${REMOTE ? '<button class="btn bad wide" style="margin-top:12px" data-act="logout">Log out</button>' : '<button class="btn bad wide" style="margin-top:12px" data-act="resetdemo">Reset demo data</button>'}</main>`;
 }
-const SCREENS = { gsearch: gsPage, fx: fxPage, look: lookPage, smart: smartPage, profile: profilePage, pickq: pickqScreen, webedit: webeditPage, pos: posScreen, pay: payScreen, product: productScreen, preorder: preorderPage, customers: customersPage, suppliers: suppliersPage, bills: billsPage, quotes: quotesPage, close: closePage, reports: reportsPage, notifs: notifsPage, install: installPage, settings: settingsPage };
+const SCREENS = { gsearch: gsPage, fx: fxPage, look: lookPage, smart: smartPage, profile: profilePage, pickq: pickqScreen, webedit: webeditPage, pos: posScreen, pay: payScreen, product: productScreen, preorder: preorderPage, customers: customersPage, suppliers: suppliersPage, bills: billsPage, quotes: quotesPage, close: closePage, reports: reportsPage, notifs: notifsPage, install: installPage, backup: backupPage, settings: settingsPage };
 /* ---------------- events ---------------- */
 const push = s => { (S.scrAt ||= {})[S.stack.length] = scrollY; S.stack.push(s); S.sheet = null; S.modal = null; render(); scrollTo(0, 0); window.cmSlide && cmSlide(1) };
 const reset = () => { S.scrAt = {}; S.stack = []; S.sheet = null; S.modal = null };
@@ -985,6 +996,7 @@ document.addEventListener("click", async e => {
       case "scrim": case "mclose": S.modal = null; render(); return;
       case "login": { const em = $("#le").value.trim(), pw = $("#lp").value; if (!em || !pw) { $("#lerr").textContent = "Enter your email and password."; return } b.disabled = true; try { await api.login(em, pw); S.err = ""; await load() } catch (er) { S.err = er.message; render() } return }
       case "logout": api.logout(); S.products = []; S.orders = []; reset(); render(); return;
+      case "bkdl": { const b = bkMake(), d = new Date(), nm = "CATTLEMAN-backup-" + d.toISOString().slice(0, 10) + ".json"; const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(b, null, 2)], { type: "application/json" })); a.download = nm; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove() }, 1500); try { localStorage.setItem("cm_bkat", b.at) } catch (e) { } toast("Backup saved: " + nm); rr(); break }
       case "resetdemo": localStorage.removeItem("cm_demo"); localStorage.removeItem("cm_cart"); localStorage.removeItem("cm_held"); location.reload(); return;
       case "reload": await load(); return;
       case "seed": { b.disabled = true; toast("Loading products… please wait"); let i = 0; for (const p of P) { const { i: _i, out, ...d } = p; const stock = {}; p.col.forEach((c, ci) => p.sz.forEach(s => { stock[ci + "|" + s] = out.includes(s) ? 0 : 10 })); await api.saveProduct({ ...d, id: p.id, active: true, genders: p.genders || [], stock, sort: i++ }) } S.products = await api.products(); toast("Done. " + S.products.length + " products loaded"); render(); return }
@@ -1155,6 +1167,14 @@ document.addEventListener("input", e => {
 const firstSizeFor = (p, ci) => p.sz.find(s => varStock(p, ci, s) > 0) || p.sz[0];
 document.addEventListener("change", async e => {
   const t = e.target;
+  if (t.dataset.bkrestore !== undefined) {
+    const f = t.files[0]; t.value = ""; if (!f) return;
+    let b; try { b = JSON.parse(await f.text()) } catch (er) { return toast("That file is not a backup") }
+    if (!b || b.kind !== "settings-backup" || typeof b.site !== "object") return toast("That file is not a CATTLEMAN backup");
+    if (!(await askConfirm("Replace your current settings with this backup from " + new Date(b.at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }) + "?", "Restore", false))) return;
+    try { S.settings = b.site; await api.saveSettings(S.settings); BKKEYS.forEach(k => { if (b.prefs && typeof b.prefs[k] === "string") localStorage.setItem(k, b.prefs[k]) }); saveCache(); toast("Settings restored"); setTimeout(() => location.reload(), 700) } catch (er) { toast("Restore failed: " + er.message) }
+    return;
+  }
   if (t.dataset.upb !== undefined) {
     const files = [...t.files]; if (!files.length) return; toast("Uploading…");
     try { for (const f of files) { const url = await api.upload(await resize(f, 1800)); (S.settings.banners ||= []).push(url) } toast("Photos added. Press Save to publish.") } catch (er) { toast("Upload failed: " + er.message) }
