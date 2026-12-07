@@ -587,13 +587,14 @@ function stockTab() {
 
 /* ---------------- EXPENSES ---------------- */
 function expensesTab() {
-  const mo = stats("month"), all = [...S.rec.expense].sort((a, b) => b.date.localeCompare(a.date));
-  const by = {}; mo.ex.forEach(x => by[x.cat] = (by[x.cat] || 0) + (+x.amount)); const cats = Object.entries(by).sort((a, b) => b[1] - a[1]), cm = cats[0]?.[1] || 1;
+  const X = S.xper ||= { per: "month" }, [a0, b0] = xpRange(X), all = [...S.rec.expense].sort((a, b) => b.date.localeCompare(a.date));
+  const cur = all.filter(x => { const t = +new Date(x.date + "T12:00:00"); return t >= a0 && t < b0 }), tot = sum(cur, x => +x.amount), lbl = (XPER.find(p => p[0] === X.per) || [0, "This month"])[1] + (X.per === "custom" ? "" : "");
+  const by = {}; cur.forEach(x => by[x.cat] = (by[x.cat] || 0) + (+x.amount)); const cats = Object.entries(by).sort((a, b) => b[1] - a[1]), cm = cats[0]?.[1] || 1;
   return `<div class="bar"><h1>Expenses</h1><button class="sq" data-act="exportx" aria-label="Download expenses">${ic("dl")}</button><button class="pbtn" data-act="newrec" data-v="expense">${ic("plus")}Expense</button></div>
-  <main>${S.recErr ? needSql() : `<div class="hero"><div class="lbl">This month ${eye()}</div><div class="big">${mk(mo.exp)}</div><div class="stats" style="grid-template-columns:1fr 1fr"><div>${ic("exp")}<b>${mo.ex.length}</b><small>Expenses</small></div><div>${ic("wallet")}<b>${mk(sum(all, x => +x.amount))}</b><small>All time</small></div></div></div>
+  <main>${S.recErr ? needSql() : `<div class="hero"><div class="lbl"><button class="perpill" data-act="expper" aria-label="Choose period">${X.per === "custom" ? esc(xpPerName(X)) : lbl}${ic("chevd")}</button>${eye()}</div><div class="big">${mk(tot)}</div><div class="stats" style="grid-template-columns:1fr 1fr"><div>${ic("exp")}<b>${cur.length}</b><small>Expenses</small></div><div>${ic("wallet")}<b>${mk(sum(all, x => +x.amount))}</b><small>All time</small></div></div></div>
   ${cats.length ? `<div class="card" style="margin-top:16px">${cats.map(([c, v]) => `<div class="hbar"><span>${esc(c)}</span><span class="t"><i style="width:${v / cm * 100}%"></i></span><b>${n2(v)}</b></div>`).join("")}</div>` : ""}
-  <div class="sech"><h2>All expenses</h2></div>
-  <div class="card flush">${all.map(x => `<button class="row" data-act="editrec" data-k="expense" data-id="${esc(x.id)}"><span class="av t-r" style="background:var(--bad-soft);color:var(--bad)">${ic("exp")}</span><span class="m"><b>${esc(x.cat)}${x.note ? " · " + esc(x.note) : ""}</b><small>${new Date(x.date + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</small></span><span class="r"><b class="neg">−${n2(x.amount)}</b></span></button>`).join("") || emptyBox("exp", "No expenses yet", "<p>Tap + Expense to add one.</p>")}</div>`}</main>`;
+  <div class="sech"><h2>Expenses</h2></div>
+  <div class="card flush">${cur.map(x => `<button class="row" data-act="editrec" data-k="expense" data-id="${esc(x.id)}"><span class="av t-r" style="background:var(--bad-soft);color:var(--bad)">${ic("exp")}</span><span class="m"><b>${esc(x.cat)}${x.note ? " · " + esc(x.note) : ""}</b><small>${new Date(x.date + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</small></span><span class="r"><b class="neg">−${n2(x.amount)}</b></span></button>`).join("") || (all.length ? emptyBox("exp", "Nothing in this period", "<p>Tap the period at the top to look further back.</p>") : emptyBox("exp", "No expenses yet", "<p>Tap + Expense to add one.</p>"))}</div>`}</main>`;
 }
 const needSql = () => '<div class="card"><b>One more setup step</b><p style="color:var(--mute);margin-top:6px">This needs a small database update. Run <b>step 3</b> of the setup SQL in Supabase (SQL Editor), then press Refresh.</p><button class="btn sm" style="margin-top:12px" data-act="reload">Refresh</button></div>';
 
@@ -601,14 +602,15 @@ const needSql = () => '<div class="card"><b>One more setup step</b><p style="col
 /* ---- MORE ---- */
 function moreTab() {
   const grp = (t, items) => `<div class="mg"><h3>${t}</h3><div class="card flush">${items.map(([i, l, s, act, v, tone]) => `<button class="mrow" data-act="${act}" data-v="${v}"><span class="mi ${tone}">${ic(i)}</span><span class="m"><b>${l}</b><small>${s}</small></span>${ic("chev")}</button>`).join("")}</div></div>`;
-  return `<div class="bar"><h1>More</h1></div><main><div class="bizcard">${topo()}<div class="bc-in"><label class="bav" aria-label="Change profile picture"><span class="logo">${AV()}</span><span class="cam">${ic("camera")}</span><input type="file" accept="image/*" data-upav="1"></label>
+  return `<div class="bar"><h1>More</h1></div><main><button class="gsb" data-act="page" data-v="gsearch">${ic("search")}<span>Search products, customers, orders, pages…</span></button>
+  <button class="fxb" data-act="page" data-v="fx"><span class="fxbi">${ic("report")}</span><span class="m"><b>Currency & calculator</b><small>${typeof FX !== "undefined" && FX.rates ? `1 USD = K ${(FX.rates.ZMW).toFixed(2)} · 1 EUR = K ${(FX.rates.ZMW / FX.rates.EUR).toFixed(2)} · 1 GBP = K ${(FX.rates.ZMW / FX.rates.GBP).toFixed(2)}` : "Live rates to Kwacha, converter, business calculators"}</small></span>${ic("chev")}</button><div class="bizcard">${topo()}<div class="bc-in"><label class="bav" aria-label="Change profile picture"><span class="logo">${AV()}</span><span class="cam">${ic("camera")}</span><input type="file" accept="image/*" data-upav="1"></label>
   <div class="bc-t"><b>${esc(BIZ())}</b><small>${ic("pickup")}${esc(S.settings.loc || "Lusaka, Zambia")}</small><span class="own">Owner</span></div></div>
   <div class="bc-f"><span>${esc(OWNER())}</span><small>${REMOTE ? esc(api.email() || "") : "Demo mode"}</small></div></div>
   <button class="smcard" data-act="page" data-v="smart"><span class="smic">${ic("spark")}</span><span class="m"><b>Smart Analysis</b><small>Add products by photo, log expenses, get long reports</small></span>${ic("chev")}</button>
-  ${grp("Business", [["search", "Quick Search", "Find a product fast", "tab", "products", "t-p"], ["store", "Pre-order", S.products.filter(p => p.preorder).length + " items open for pre-order", "page", "preorder", "t-o"], ["users", "Customers", "Everyone who buys from you", "page", "customers", "t-p"], ["truck", "Suppliers", "Who you buy stock from", "page", "suppliers", "t-v"], ["quote", "Quotations", "Price quotes for customers", "page", "quotes", "t-g"], ["bill", "Bills", "Money you owe", "page", "bills", "t-b"]])}
+  ${grp("Business", [["store", "Pre-order", S.products.filter(p => p.preorder).length + " items open for pre-order", "page", "preorder", "t-o"], ["users", "Customers", "Everyone who buys from you", "page", "customers", "t-p"], ["truck", "Suppliers", "Who you buy stock from", "page", "suppliers", "t-v"], ["quote", "Quotations", "Price quotes for customers", "page", "quotes", "t-g"], ["bill", "Bills", "Money you owe", "page", "bills", "t-b"]])}
   ${grp("Stock & Sales", [["sales", "Transactions", "Every sale and order", "gosales", "", "t-g"], ["reorder", "Reorder suggestions", "Products running low", "gostock", "low", "t-r"], ["daycl", "Close the day", "Today's takings and expenses", "page", "close", "t-t"], ["report", "Reports", "Profit, sales and payments", "page", "reports", "t-s"], ["dl", "Export Data", "Orders as a spreadsheet", "csv", "", "t-t"]])}
   ${grp("Website", [["web", "Website Editor", "Banner, categories, words, colours, font, menu", "page", "webedit", "t-p"], ["sliders", "Store settings", "Delivery fees, WhatsApp, social links", "page", "settings", "t-o"], ["bell", "Notifications", notifCount() + " things need attention", "page", "notifs", "t-r"]])}
-  ${grp("App", [["report", "Currency & calculator", "Live rates to Kwacha, converter, business calculators", "page", "fx", "t-g"], ["sliders", "Appearance", "Normal, frosted or glass look", "page", "look", "t-v"], ["phone", "Install on your phone", "Add to home screen", "page", "install", "t-s"], ["out", REMOTE ? "Log out" : "Reset demo data", REMOTE ? "Sign out of this device" : "Clear practice data", REMOTE ? "logout" : "resetdemo", "", "t-r"]])}</main>`;
+  ${grp("App", [["sliders", "Appearance", "Normal, frosted or glass look", "page", "look", "t-v"], ["phone", "Install on your phone", "Add to home screen", "page", "install", "t-s"], ["out", REMOTE ? "Log out" : "Reset demo data", REMOTE ? "Sign out of this device" : "Clear practice data", REMOTE ? "logout" : "resetdemo", "", "t-r"]])}</main>`;
 }
 const TABS = { home: homeTab, orders: salesTab, products: stockTab, exp: expensesTab, more: moreTab };
 
@@ -664,7 +666,7 @@ const cartSub = () => sum(S.cart, l => Math.max(0, l.qty * l.price - (+l.disc ||
 const varStock = (p, ci, s) => tracked(p) ? +(p.stock[ci + "|" + s] || 0) : Infinity;
 function modalHTML() {
   const m = S.modal; if (!m) return "";
-  const body = { addcart: addCartModal, cart: cartModal, held: heldModal, cust: custPickModal, receipt: receiptModal, addstock: addStockModal, period: periodModal, export: exportModal, xp: xpModal, cash: cashModal, hper: hperModal }[m.type](m);
+  const body = { addcart: addCartModal, cart: cartModal, held: heldModal, cust: custPickModal, receipt: receiptModal, addstock: addStockModal, period: periodModal, export: exportModal, xp: xpModal, eper: eperModal, cash: cashModal, hper: hperModal }[m.type](m);
   return `<div class="scrim" data-act="scrim"><div class="modal ${m.tall ? "tall" : ""} ${m.pos ? "pos" : ""}" role="dialog">${body}</div></div>`;
 }
 const mhead = (t, extra = "") => `<div class="grab"></div><div class="mhead"><h3>${t}</h3>${extra}<button class="x" data-act="mclose" aria-label="Close">${ic("x")}</button></div>`;
@@ -689,6 +691,10 @@ function heldModal() {
 function hperModal(m) {
   return mhead("Choose period") + Object.entries(HPER).filter(([k]) => k !== "custom").map(([k, l]) => `<button class="pick ${hp() === k ? "on" : ""}" data-act="sethp" data-v="${k}"><span class="av">${ic(k === "today" || k === "yesterday" ? "clock" : "cal")}</span><span class="m"><b>${l}</b></span>${hp() === k ? `<span class="ck">${ic("check")}</span>` : ""}</button>`).join("") +
   `<div class="h4">Custom range</div><div class="two"><label class="f" style="margin:0"><span>From</span><input type="date" data-m="from" value="${esc(m.from || "")}"></label><label class="f" style="margin:0"><span>To</span><input type="date" data-m="to" value="${esc(m.to || "")}"></label></div><button class="b-main bfull" style="margin-top:18px" data-act="hcustom">Apply range</button>`;
+}
+function eperModal(m) {
+  const X = S.xper || { per: "month" };
+  return mhead("Show expenses for") + XPER.map(([k, l]) => `<button class="pick ${X.per === k ? "on" : ""}" data-act="seper" data-v="${k}"><span class="m"><b>${l}</b></span>${X.per === k ? `<span class="ck">${ic("check")}</span>` : ""}</button>`).join("") + (X.per === "custom" ? `<div class="two xpdates" style="margin-top:12px"><label class="f"><span>From</span><input type="date" data-xed="from" value="${esc(X.from || "")}"></label><label class="f"><span>To</span><input type="date" data-xed="to" value="${esc(X.to || "")}"></label></div><div class="btns"><button class="b-main" data-act="mclose">Show these dates</button></div>` : "");
 }
 function periodModal() {
   return mhead("Show sales for") + Object.entries(PERIODS).map(([k, l]) => `<button class="pick ${S.period === k ? "on" : ""}" data-act="setperiod" data-v="${k}"><span class="m"><b>${l}</b></span>${S.period === k ? `<span class="ck">${ic("check")}</span>` : ""}</button>`).join("");
@@ -948,7 +954,7 @@ function profilePage() {
   <a class="btn line wide" style="margin-top:16px" href="../index.html" target="_blank" rel="noopener">${ic("web")} View website</a>
   ${REMOTE ? '<button class="btn bad wide" style="margin-top:12px" data-act="logout">Log out</button>' : '<button class="btn bad wide" style="margin-top:12px" data-act="resetdemo">Reset demo data</button>'}</main>`;
 }
-const SCREENS = { fx: fxPage, look: lookPage, smart: smartPage, profile: profilePage, pickq: pickqScreen, webedit: webeditPage, pos: posScreen, pay: payScreen, product: productScreen, preorder: preorderPage, customers: customersPage, suppliers: suppliersPage, bills: billsPage, quotes: quotesPage, close: closePage, reports: reportsPage, notifs: notifsPage, install: installPage, settings: settingsPage };
+const SCREENS = { gsearch: gsPage, fx: fxPage, look: lookPage, smart: smartPage, profile: profilePage, pickq: pickqScreen, webedit: webeditPage, pos: posScreen, pay: payScreen, product: productScreen, preorder: preorderPage, customers: customersPage, suppliers: suppliersPage, bills: billsPage, quotes: quotesPage, close: closePage, reports: reportsPage, notifs: notifsPage, install: installPage, settings: settingsPage };
 /* ---------------- events ---------------- */
 const push = s => { S.stack.push(s); S.sheet = null; S.modal = null; render(); scrollTo(0, 0) };
 const reset = () => { S.stack = []; S.sheet = null; S.modal = null };
@@ -977,6 +983,8 @@ document.addEventListener("click", async e => {
       case "sethp": S.hp = v; S.modal = null; render(); return;
       case "hcustom": { const m = S.modal; if (!m.from) return toast("Pick the start date"); let f = m.from, t = m.to || m.from; if (t < f) [f, t] = [t, f]; S.hcustom = { from: f, to: t }; S.hp = "custom"; S.modal = null; render(); return }
       case "periodpick": S.modal = { type: "period" }; render(); return;
+      case "expper": S.modal = { type: "eper" }; render(); return;
+      case "seper": (S.xper ||= {}).per = v; if (v === "custom") render(); else { S.modal = null; render() } return;
       case "setperiod": S.period = v; S.modal = null; render(); return;
       case "stab": S.stab = v; render(); return;
       case "sfilter": S.sfilter = v; render(); return;
@@ -1098,6 +1106,7 @@ document.addEventListener("click", async e => {
 document.addEventListener("input", e => {
   const t = e.target, sh = S.sheet, d = t.dataset;
   if (d.set) { setPath(S.settings, d.set, t.value); return }
+  if (d.xed !== undefined) { (S.xper ||= {})[d.xed] = t.value; return }
   if (d.galcap !== undefined) { const g = S.settings.gal = Array.isArray(S.settings.gal) && S.settings.gal.length ? S.settings.gal : galEff(); g[+d.galcap].cap = t.value; return }
   if (d.cat !== undefined) { const [i, k] = d.cat.split(":"); (S.settings.cats ||= catsEff())[+i][k] = t.value; return }
   if (t.id && t.id.startsWith("s_")) { (S.sx ||= {})[t.id] = t.value; render(); refocus(t.id); return }
