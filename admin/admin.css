@@ -870,3 +870,21 @@ main{padding-bottom:calc(120px + var(--safe-b) + var(--nav-h,0px))}
 .modal .card .kv{font-size:18px;padding:9px 0}.modal .card .kv b{font-size:19px;font-weight:800}.modal .card .kv.t{font-size:21px;font-weight:900}
 .modal .help+.fl{margin-top:30px}
 .modal .b-line{border-color:#1565c0;color:#1565c0}
+/* photo tiles fill the whole row */
+.photos:not(.big){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.photos:not(.big) .ph,.photos:not(.big) .add-ph{width:auto;height:auto;aspect-ratio:3/4;min-width:0;border-radius:18px}
+.photos:not(.big) .ph button{top:-8px;right:-8px}
+/* uploading: marching dotted tile + floating dots */
+.ph.ld{background:#f3f5fb;overflow:visible}
+.ph.ld svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.ph.ld rect{fill:none;stroke:var(--pri,#5b5ce6);stroke-width:3;stroke-linecap:round;stroke-dasharray:1 9;vector-effect:non-scaling-stroke;animation:march 1s linear infinite}
+@keyframes march{to{stroke-dashoffset:-20}}
+.ldd{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:7px}
+.ldd i{width:9px;height:9px;border-radius:50%;background:var(--pri,#5b5ce6);animation:ldp 1s ease-in-out infinite}.ldd i:nth-child(2){animation-delay:.15s}.ldd i:nth-child(3){animation-delay:.3s}
+@keyframes ldp{0%,100%{opacity:.2;transform:scale(.7)}50%{opacity:1;transform:scale(1.1)}}
+#upbar{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top,0px));transform:translate(-50%,-30px);opacity:0;z-index:99998;display:flex;align-items:center;gap:12px;padding:12px 20px;border-radius:999px;background:#fff;color:#1b2033;box-shadow:0 14px 30px -12px rgba(21,27,46,.45);font-weight:800;font-size:15px;transition:transform .3s cubic-bezier(.2,.9,.3,1.2),opacity .25s;pointer-events:none}
+#upbar.on{transform:translate(-50%,0);opacity:1}
+#upbar .ud{display:flex;gap:6px}#upbar .ud i{width:8px;height:8px;border-radius:50%;background:#5b5ce6;animation:udm 1.1s ease-in-out infinite}
+#upbar .ud i:nth-child(2){animation-delay:.12s}#upbar .ud i:nth-child(3){animation-delay:.24s}#upbar .ud i:nth-child(4){animation-delay:.36s}#upbar .ud i:nth-child(5){animation-delay:.48s}
+@keyframes udm{0%,100%{opacity:.15;transform:translateX(0) scale(.7)}50%{opacity:1;transform:translateX(3px) scale(1.15)}}
+#upbar{white-space:nowrap;width:max-content}#upbar b{white-space:nowrap}

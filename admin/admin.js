@@ -170,6 +170,9 @@ const paidOf = o => o.pay && o.pay.paid !== undefined ? +o.pay.paid : (o.status 
 const payStatus = o => { const p = paidOf(o); return +o.total > 0 && p >= +o.total ? "paid" : p > 0 ? "partial" : "unpaid" };
 const thumb = p => { const c = p.col?.[0]; const u = c?.img?.[0]; return u ? `background-image:url('${/^(https?:|data:)/.test(u) ? u : "../" + u}')` : `background:${c?.c || "#e8dccb"}` };
 const AV = () => S.settings.avatar ? `<img src="${esc(S.settings.avatar)}" alt="">` : LOGO;
+const LDTILE = '<div class="ph ld"><svg viewBox="0 0 100 130" preserveAspectRatio="none"><rect x="2" y="2" width="96" height="126" rx="12"/></svg><span class="ldd"><i></i><i></i><i></i></span></div>';
+/* floating upload indicator with moving dots */
+const upBar = (txt) => { let b = document.getElementById("upbar"); if (!txt) { b && b.classList.remove("on"); return } if (!b) { b = document.createElement("div"); b.id = "upbar"; b.innerHTML = '<span class="ud"><i></i><i></i><i></i><i></i><i></i></span><b></b>'; document.body.appendChild(b) } b.querySelector("b").textContent = txt; requestAnimationFrame(() => b.classList.add("on")) };
 const OWNER = () => S.settings.owner || "Vernon Nsofwa";
 const BIZ = () => S.settings.biz || "CATTLEMAN";
 const greet = () => { const h = new Date().getHours(); return h < 12 ? "Good Morning" : h < 17 ? "Good Afternoon" : "Good Evening" };
@@ -260,7 +263,7 @@ function editor(p) {
   <div class="row" style="margin-top:0"><span class="m"><b>Visible on website</b><small>Turn off to hide it without deleting.</small></span><button class="switch ${p.active ? "on" : ""}" data-act="toggle" data-v="active" aria-label="Visible"></button></div>
   <div class="sec"><h2>${p.preorder ? "Colours and photos" : "Colours, photos and stock"}</h2>
   ${p.col.map((c, ci) => `<div class="cc"><div class="two" style="grid-template-columns:1fr 58px 1fr"><label class="f" style="margin:0"><span>Colour name</span><input type="text" data-cf="${ci}:n" value="${esc(c.n)}"></label><label class="f" style="margin:0"><span>Swatch</span><button type="button" class="sw2" data-cpick="${ci}" style="--c:${c.c}" aria-label="Choose colour"><i></i></button></label><label class="f" style="margin:0"><span>Filter group</span><select data-cf="${ci}:f">${FAMILIES.map(f => `<option ${c.f === f ? "selected" : ""}>${f}</option>`).join("")}</select></label></div>
-   <div class="photos">${(c.img || []).map((u, k) => `<div class="ph" style="background-image:url('${/^(https?:|data:)/.test(u) ? u : "../" + u}')"><button data-act="delph" data-v="${ci}:${k}" aria-label="Remove photo">×</button></div>`).join("")}<label class="add-ph" aria-label="Add photos">＋<input type="file" accept="image/*" multiple data-up="${ci}"></label></div>
+   <div class="photos">${(c.img || []).map((u, k) => `<div class="ph" style="background-image:url('${/^(https?:|data:)/.test(u) ? u : "../" + u}')"><button data-act="delph" data-v="${ci}:${k}" aria-label="Remove photo">×</button></div>`).join("")}${S.upn && +S.upci === ci ? Array.from({ length: S.upn }, () => LDTILE).join("") : ""}<label class="add-ph" aria-label="Add photos">＋<input type="file" accept="image/*" multiple data-up="${ci}"></label></div>
    <div style="margin-top:12px;font-size:13px;font-weight:700;color:var(--mute);${p.preorder ? "display:none" : ""}">Stock per size</div><div class="stk" style="${p.preorder ? "display:none" : ""}">${p.sz.map(s => `<label>${esc(s)}<input type="number" inputmode="numeric" min="0" data-st="${ci}|${esc(s)}" value="${p.stock[ci + "|" + s] ?? 0}"></label>`).join("")}</div>
    ${p.col.length > 1 ? `<button class="btn bad sm" style="margin-top:12px" data-act="delcol" data-v="${ci}">Remove this colour</button>` : ""}</div>`).join("")}
   <button class="btn line wide" style="margin-top:12px" data-act="addcol">＋ Add another colour</button></div>
@@ -1184,11 +1187,11 @@ document.addEventListener("change", async e => {
     return;
   }
   if (t.dataset.upb !== undefined) {
-    const files = [...t.files]; if (!files.length) return; toast("Uploading…");
-    try { for (const f of files) { const url = await api.upload(await resize(f, 1800)); (S.settings.banners ||= []).push(url) } toast("Photos added. Press Save to publish.") } catch (er) { toast("Upload failed: " + er.message) }
+    const files = [...t.files]; if (!files.length) return; let n = 0;
+    try { for (const f of files) { upBar("Uploading " + (++n) + " of " + files.length + "…"); const url = await api.upload(await resize(f, 1800)); (S.settings.banners ||= []).push(url) } upBar(""); toast("Photos added. Press Save to publish.") } catch (er) { upBar(""); toast("Upload failed: " + er.message) }
     render(); return;
   }
-  const one = async (key, big, after) => { const f = t.files[0]; if (!f) return; toast("Uploading…"); try { const url = await api.upload(await resize(f, big)); after(url); if (key === "av") await api.saveSettings(S.settings); toast(key === "av" ? "Profile picture updated" : "Photo added. Press Save & publish.") } catch (er) { toast("Upload failed: " + er.message) } rr() };
+  const one = async (key, big, after) => { const f = t.files[0]; if (!f) return; upBar("Uploading photo…"); try { const url = await api.upload(await resize(f, big)); after(url); if (key === "av") await api.saveSettings(S.settings); upBar(""); toast(key === "av" ? "Profile picture updated" : "Photo added. Press Save & publish.") } catch (er) { upBar(""); toast("Upload failed: " + er.message) } rr() };
   if (t.dataset.upav !== undefined) { await one("av", 600, u => S.settings.avatar = u); return }
   if (t.dataset.upl !== undefined) { await one("logo", 600, u => S.settings.logo = u); return }
   if (t.dataset.upx !== undefined) { const k = t.dataset.upx; await one("x", 1400, u => { if (k === "story") S.settings.storyImg = u; else if (k.startsWith("gal:")) { const g = S.settings.gal = structuredClone(galEff()); g[+k.slice(4)].img = u } }); return }
@@ -1196,9 +1199,9 @@ document.addEventListener("change", async e => {
   if (t.dataset.upr !== undefined && S.sheet?.type === "rec") { await one("rc", 1200, u => S.sheet.d.r.receipt = u); return }
   if (t.dataset.up !== undefined && S.sheet?.type === "edit") {
     const p = S.sheet.p, ci = +t.dataset.up, files = [...t.files]; if (!files.length) return;
-    toast("Uploading " + files.length + " photo" + (files.length > 1 ? "s" : "") + "…");
-    try { for (const f of files) { const url = await api.upload(await resize(f)); (p.col[ci].img ||= []).push(url) } toast("Photos added") } catch (er) { toast("Upload failed: " + er.message) }
-    keepSheet();
+    S.upn = files.length; S.upci = ci; keepSheet(); let n = 0;
+    try { for (const f of files) { upBar("Uploading " + (++n) + " of " + files.length + "…"); const url = await api.upload(await resize(f)); (p.col[ci].img ||= []).push(url); S.upn--; keepSheet() } upBar(""); toast("Photos added") } catch (er) { upBar(""); toast("Upload failed: " + er.message) }
+    S.upn = 0; keepSheet();
   }
 });
 document.addEventListener("scroll", e => { const c = e.target; if (c.id === "car") { const k = Math.round(c.scrollLeft / (c.clientWidth * .9)); $$("#dots i").forEach((d, i) => d.classList.toggle("on", i === k)) } }, true);
