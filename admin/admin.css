@@ -652,3 +652,4 @@ html[data-ui="frosted"] .bar,html[data-ui="glass"] .bar,html[data-ui="frosted"] 
 /* compact scale: everything a little smaller, less zoomed-in */
 :root{--z:.99}html{zoom:var(--z)}
 .dsh,.dsh+main,.hgrad{zoom:.9}
+.modal>:not(.grab){zoom:.9}
