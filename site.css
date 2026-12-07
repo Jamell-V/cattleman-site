@@ -471,3 +471,9 @@ nav.main a:hover,nav.main a.on{color:var(--leather)}
 .card .meta .sold{display:block;text-align:center;margin-top:4px}
 .card .nm a{font-size:14.5px;padding:0 12px;letter-spacing:-.01em}
 .card .meta .ct{width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+
+/* banner: normal fixed size, never changes size when the page loads or refreshes */
+.hero,.hero.tallimg{min-height:500px;height:auto}
+@media(min-width:900px){.hero,.hero.tallimg{min-height:540px}}
+.hero .hero-bg{display:none!important}
+.hero-art img,.hero.tallimg .hero-art img{object-fit:cover!important;object-position:50% 30%}
