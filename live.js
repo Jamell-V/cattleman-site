@@ -20,7 +20,7 @@ Promise.all([get("products?select=*&active=eq.true&order=sort.asc"),get("setting
  if(st&&st[0])applySettings(st[0].value);
  if(!rows||!rows.length)return;
  var list=rows.map(function(r,i){var p=r.data;p.id=r.id;p.i=i;p.genders=r.genders||[];p.tone=p.tone||TONES[i%TONES.length];
-  var s=r.stock;if(s&&Object.keys(s).length){p.out=p.sz.filter(function(z){return p.col.every(function(c,ci){return !(Number(s[ci+"|"+z])>0)})})}else p.out=p.out||[];
+  var s=r.stock;if(s&&Object.keys(s).length){p.out=p.sz.filter(function(z){return p.col.every(function(c,ci){return !(Number(s[ci+"|"+z])>0)})})}else p.out=p.out||[];if(p.preorder)p.out=[];
   p.stock=s;return p});
  P.length=0;list.forEach(function(p){P.push(p)});Object.keys(byId).forEach(function(k){delete byId[k]});P.forEach(function(p){byId[p.id]=p});
 }).catch(function(){}).then(function(){clearTimeout(timer);go()});

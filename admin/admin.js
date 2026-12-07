@@ -62,6 +62,9 @@ const api = REMOTE ? (() => {
     async settings() { const r = await req("/rest/v1/settings?select=value&key=eq.site"); return r[0]?.value || {} },
     async saveSettings(v) { await req("/rest/v1/settings", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, json: { key: "site", value: v, updated_at: new Date().toISOString() } }) },
     async orders() { return req("/rest/v1/orders?select=*&order=created_at.desc&limit=2000") },
+    async records(kind) { return (await req("/rest/v1/records?select=*&kind=eq." + kind + "&order=created_at.desc&limit=2000")).map(r => ({ ...r.data, id: r.id, created_at: r.created_at })) },
+    async saveRecord(kind, r) { const { id, created_at, ...data } = r; if (id) await req("/rest/v1/records?id=eq." + id, { method: "PATCH", headers: { Prefer: "return=minimal" }, json: { data } }); else await req("/rest/v1/records", { method: "POST", headers: { Prefer: "return=minimal" }, json: { kind, data } }) },
+    async deleteRecord(id) { await req("/rest/v1/records?id=eq." + id, { method: "DELETE" }) },
     async setStatus(id, status) { await req("/rest/v1/rpc/set_order_status", { method: "POST", json: { oid: id, new_status: status } }) },
     async addSale(o) {
       const r = await req("/rest/v1/orders", { method: "POST", headers: { Prefer: "return=representation" }, json: { ...o, status: "pending", source: "manual" } });
@@ -86,7 +89,11 @@ const api = REMOTE ? (() => {
       const st = d < 2 && rnd() < .5 ? "pending" : rnd() < .08 ? "cancelled" : d > 3 ? "delivered" : "confirmed";
       orders.push({ id: "d" + orders.length, created_at: t.toISOString(), status: st, source: rnd() < .7 ? "website" : "manual", customer_name: names[Math.floor(rnd() * names.length)], phone: "+260 97" + Math.floor(1000000 + rnd() * 8999999), address: "Lusaka", delivery: "lusaka", delivery_fee: 50, subtotal: sub, total: sub + 50, note: "", items, stock_applied: false });
     } }
-    db = { products, orders };
+    const today = Date.now(), dd = n => day(today - n * 864e5);
+    const records = [["expense", 1200, "Rent", "Shop rent", 3], ["expense", 450, "Transport", "Courier to Kitwe", 6], ["expense", 300, "Marketing", "Facebook ads", 9], ["expense", 180, "Packaging", "Boxes and tape", 12], ["expense", 900, "Stock", "Restock belts", 20], ["supplier", "Lusaka Leather Works", "+260 97 1234567", "Belts, wallets", 0]].map((r, i) => r[0] === "expense" ? { id: "r" + i, kind: "expense", amount: r[1], cat: r[2], note: r[3], date: dd(r[4]), created_at: new Date(today - r[4] * 864e5).toISOString() } : { id: "r" + i, kind: "supplier", name: r[1], phone: r[2], note: r[3], created_at: new Date().toISOString() });
+    products.slice(0, 2).forEach((p, k) => { p.preorder = 1; p.eta = "Jan 2027"; p.cost = Math.round(p.price * .55); p.stock = {} });
+    products.slice(2).forEach(p => p.cost = Math.round(p.price * .55));
+    db = { products, orders, records };
   }
   const save = () => { try { localStorage.setItem("cm_demo", JSON.stringify(db)) } catch (e) { toast("Browser storage is full. Delete some demo photos.") } };
   const adj = (o, dir) => o.items.forEach(it => { const p = db.products.find(x => x.id === it.id), k = (it.ci || 0) + "|" + it.size; if (p && k in p.stock) p.stock[k] = Math.max(0, p.stock[k] - dir * it.qty) });
@@ -97,6 +104,9 @@ const api = REMOTE ? (() => {
     async deleteProduct(id) { db.products = db.products.filter(p => p.id !== id); save() },
     async settings() { return structuredClone(db.settings || {}) },
     async saveSettings(v) { db.settings = structuredClone(v); save() },
+    async records(kind) { return structuredClone((db.records || []).filter(r => r.kind === kind)).sort((a, b) => b.created_at.localeCompare(a.created_at)) },
+    async saveRecord(kind, r) { db.records ||= []; const c = structuredClone(r); if (c.id) { const i = db.records.findIndex(x => x.id === c.id); db.records[i] = { ...db.records[i], ...c } } else db.records.push({ ...c, id: "r" + Date.now(), kind, created_at: new Date().toISOString() }); save() },
+    async deleteRecord(id) { db.records = (db.records || []).filter(r => r.id !== id); save() },
     async orders() { return structuredClone(db.orders).sort((a, b) => b.created_at.localeCompare(a.created_at)) },
     async setStatus(id, status) { const o = db.orders.find(x => x.id === id); if (COUNTED.includes(status) && !o.stock_applied) { adj(o, 1); o.stock_applied = true } else if (!COUNTED.includes(status) && o.stock_applied) { adj(o, -1); o.stock_applied = false } o.status = status; save() },
     async addSale(o) { const r = { ...o, id: "m" + Date.now(), created_at: new Date().toISOString(), status: "pending", source: "manual", stock_applied: false }; db.orders.push(r); save(); await this.setStatus(r.id, "confirmed") },
@@ -105,19 +115,21 @@ const api = REMOTE ? (() => {
 })();
 
 /* ---------------- state ---------------- */
-const S = { settings: {}, tab: "dash", range: 30, products: [], orders: [], pq: "", pcat: "all", ost: "pending", sheet: null, loading: true, err: "" };
+const S = { rec: { expense: [], supplier: [] }, recErr: false, page: null, settings: {}, tab: "dash", range: 30, products: [], orders: [], pq: "", cq: "", pcat: "all", ost: "pending", sheet: null, loading: true, err: "" };
 const stockTotal = p => Object.values(p.stock || {}).reduce((s, n) => s + (+n || 0), 0);
 const tracked = p => p.stock && Object.keys(p.stock).length > 0;
 async function load() {
   S.loading = true; render();
-  try { [S.products, S.orders] = await Promise.all([api.products(), api.orders()]); S.settings = await api.settings().catch(() => S.settings); S.err = "" }
+  try { [S.products, S.orders] = await Promise.all([api.products(), api.orders()]); S.settings = await api.settings().catch(() => S.settings); S.err = "";
+    try { S.rec.expense = await api.records("expense"); S.rec.supplier = await api.records("supplier"); S.recErr = false } catch (e) { S.recErr = true } }
   catch (e) { if (e.message === "login") { api.logout(); } else S.err = "Could not load: " + e.message }
   S.loading = false; render();
 }
 
 /* ---------------- icons ---------------- */
 const IC = {
-  dash: '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>', box: '<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>', bag: '<path d="M5 8h14l-1 12H6zM9 8a3 3 0 016 0"/>', cog: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'
+  dash: '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>', box: '<path d="M3 7l9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4M12 11v10"/>', bag: '<path d="M5 8h14l-1 12H6zM9 8a3 3 0 016 0"/>', home: '<path d="M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10"/>', cart: '<path d="M3 4h2l2.4 11h10.2L20 8H6.2"/><circle cx="9" cy="19" r="1.4"/><circle cx="17" cy="19" r="1.4"/>', wallet: '<path d="M3 7a2 2 0 012-2h13v4M3 7v11a2 2 0 002 2h15V9H5a2 2 0 01-2-2z"/><circle cx="16.5" cy="14.5" r="1.2"/>', grid: '<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>', clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', users: '<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M16 5a3 3 0 010 6M18 14c2 .6 3 2.4 3 5"/>', truck: '<path d="M2 6h11v10H2zM13 9h4l3 3v4h-7"/><circle cx="6" cy="18" r="1.6"/><circle cx="16.5" cy="18" r="1.6"/>', report: '<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/>', plus: '<path d="M12 5v14M5 12h14"/>', sync: '<path d="M20 11a8 8 0 00-14-4L4 9M4 4v5h5M4 13a8 8 0 0014 4l2-2M20 20v-5h-5"/>', out: '<path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>', dl: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>', phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/>', web: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>', chev: '<path d="M9 5l7 7-7 7"/>', back: '<path d="M15 5l-7 7 7 7"/>', tag: '<path d="M3 12V4h8l10 10-8 8zM7.5 8.5h.01"/>',
+  cog: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>'
 };
 const ic = n => `<svg viewBox="0 0 24 24">${IC[n]}</svg>`;
 
@@ -134,10 +146,16 @@ function lineChart(vals, labels) {
 
 /* ---------------- dashboard ---------------- */
 function inRange(o, from, to) { const t = +new Date(o.created_at); return t >= from && t < to }
+function quick() {
+  const q = [["newsale", "cart", "New sale"], ["newp", "plus", "Add product"], ["newrec:expense", "wallet", "Expense"], ["page:preorder", "clock", "Pre-order"], ["page:customers", "users", "Customers"], ["page:reports", "report", "Reports"]];
+  return `<div class="quick">${q.map(([k, i, l]) => { const [ac, v] = k.split(":"); return `<button data-act="${ac}" ${v ? `data-v="${v}"` : ""}><span>${ic(i)}</span>${l}</button>` }).join("")}</div>`;
+}
 function dashboard() {
   const R = S.range, now = new Date(); now.setHours(23, 59, 59, 999); const end = +now + 1, start = end - R * 864e5, pstart = start - R * 864e5;
   const cur = S.orders.filter(o => COUNTED.includes(o.status) && inRange(o, start, end)), prev = S.orders.filter(o => COUNTED.includes(o.status) && inRange(o, pstart, start));
   const rev = a => a.reduce((s, o) => s + +o.total, 0), units = a => a.reduce((s, o) => s + o.items.reduce((q, i) => q + i.qty, 0), 0);
+  const exp = S.rec.expense.filter(x => { const t = +new Date(x.date + "T12:00"); return t >= start && t < end }), expT = exp.reduce((s, x) => s + (+x.amount || 0), 0);
+  const cogs = cur.reduce((s, o) => s + o.items.reduce((q, i) => q + i.qty * (+(S.products.find(p => p.id === i.id)?.cost) || 0), 0), 0), profit = rev(cur) - cogs - expT;
   const r1 = rev(cur), r0 = rev(prev), pending = S.orders.filter(o => o.status === "pending");
   const delta = (a, b) => b ? `<i class="${a >= b ? "up" : "down"}">${a >= b ? "▲" : "▼"} ${Math.abs(Math.round((a - b) / b * 100))}% vs previous</i>` : `<i style="color:var(--mute)">no earlier data</i>`;
   const days = [], map = {}; for (let i = R - 1; i >= 0; i--) { const d = day(end - (i + 1) * 864e5 + 1); days.push(d); map[d] = 0 }
@@ -148,48 +166,58 @@ function dashboard() {
   const byP = {}; cur.forEach(o => o.items.forEach(i => { (byP[i.id] ||= { n: i.name, q: 0, r: 0 }); byP[i.id].q += i.qty; byP[i.id].r += i.qty * i.price }));
   const top = Object.entries(byP).sort((a, b) => b[1].q - a[1].q).slice(0, 5);
   const low = S.products.filter(p => tracked(p) && p.active).map(p => ({ p, t: stockTotal(p) })).filter(x => x.t <= 5).sort((a, b) => a.t - b.t).slice(0, 6);
-  return `<div class="seg" role="tablist">${[7, 30, 90].map(n => `<button data-act="range" data-v="${n}" class="${R === n ? "on" : ""}">${n} days</button>`).join("")}</div>
+  const lowPre = 0;
+  return quick() + `<div class="seg" role="tablist">${[7, 30, 90].map(n => `<button data-act="range" data-v="${n}" class="${R === n ? "on" : ""}">${n} days</button>`).join("")}</div>
   <div class="grid2" style="margin-top:14px">
-    <div class="card kpi"><small>Revenue</small><b>${money(r1)}</b>${delta(r1, r0)}</div>
+    <div class="card kpi hero2"><small>Sales</small><b>${money(r1)}</b>${delta(r1, r0)}</div>
+    <div class="card kpi hero2 pf"><small>Profit</small><b>${money(profit)}</b><i>after costs and expenses</i></div>
+    <div class="card kpi" data-act="goto" data-v="exp"><small>Expenses</small><b>${money(expT)}</b><i style="color:var(--leather)">${exp.length} recorded →</i></div>
     <div class="card kpi"><small>Orders</small><b>${cur.length}</b>${delta(cur.length, prev.length)}</div>
     <div class="card kpi"><small>Items sold</small><b>${units(cur)}</b>${delta(units(cur), units(prev))}</div>
-    <div class="card kpi" data-act="goto" data-v="orders"><small>Waiting for you</small><b>${pending.length}</b><i style="color:var(--leather)">${pending.length ? "Pending orders →" : "All caught up"}</i></div>
+    <div class="card kpi" data-act="goto" data-v="orders"><small>Pending orders for you</small><b>${pending.length}</b><i style="color:var(--leather)">${pending.length ? "Needs your reply →" : "All caught up"}</i></div>
   </div>
   <div class="sec"><h2>Sales over time</h2><div class="card">${r1 || cur.length ? lineChart(vals, labs) : '<div class="empty">No confirmed sales in this period yet.</div>'}<div class="kv t" style="border:0;margin:0;padding-top:6px"><span>Average order</span><span>${cur.length ? money(r1 / cur.length) : "-"}</span></div></div></div>
   <div class="sec"><h2>Sales by category</h2><div class="card">${cats.length ? cats.map(([c, v]) => `<div class="hbar"><span>${esc(catName(c))}</span><span class="t"><i style="width:${v / cmax * 100}%"></i></span><b>${money(v)}</b></div>`).join("") : '<div class="empty">Nothing yet.</div>'}</div></div>
   <div class="sec"><h2>Best sellers</h2><div class="card">${top.length ? top.map(([id, x], i) => `<div class="kv"><span>${i + 1}. ${esc(x.n)}</span><span><b>${x.q}</b> sold · ${money(x.r)}</span></div>`).join("") : '<div class="empty">Nothing yet.</div>'}</div></div>
-  <div class="sec"><h2>Low stock <button data-act="goto" data-v="products">All products</button></h2><div class="card">${low.length ? low.map(x => `<button class="row" data-act="editp" data-id="${esc(x.p.id)}"><span class="th" style="${thumb(x.p)}"></span><span class="m"><b>${esc(x.p.n)}</b><small>${esc(catName(x.p.cat))}</small></span><span class="pill ${x.t ? "low" : "out"}">${x.t ? x.t + " left" : "Sold out"}</span></button>`).join("") : '<div class="empty">Nothing running low.</div>'}</div></div>
+  <div class="sec"><h2>Low stock <button data-act="goto" data-v="products">All stock</button></h2><div class="card">${low.length ? low.map(x => `<button class="row" data-act="editp" data-id="${esc(x.p.id)}"><span class="th" style="${thumb(x.p)}"></span><span class="m"><b>${esc(x.p.n)}</b><small>${esc(catName(x.p.cat))}</small></span><span class="pill ${x.t ? "low" : "out"}">${x.t ? x.t + " left" : "Sold out"}</span></button>`).join("") : '<div class="empty">Nothing running low.</div>'}</div></div>
   <div class="sec"><h2>Latest orders <button data-act="goto" data-v="orders">See all</button></h2><div class="card">${S.orders.slice(0, 5).map(orderRow).join("") || '<div class="empty">No orders yet.</div>'}</div></div>`;
 }
 function thumb(p) { const c = p.col?.[0]; const u = c?.img?.[0]; return u ? `background-image:url('${/^(https?:|data:)/.test(u) ? u : "../" + u}')` : `background:${c?.c || "#e8dccb"}` }
 
 /* ---------------- products ---------------- */
 function products() {
-  const q = S.pq.trim().toLowerCase(), list = S.products.filter(p => (S.pcat === "all" || p.cat === S.pcat) && (!q || (p.n + " " + catName(p.cat)).toLowerCase().includes(q)));
-  return `<input type="search" id="pq" placeholder="Search products…" value="${esc(S.pq)}">
-  <div class="chips" style="margin-top:10px"><button class="chip ${S.pcat === "all" ? "on" : ""}" data-act="pcat" data-v="all">All (${S.products.length})</button>${CATLIST.map(c => `<button class="chip ${S.pcat === c.id ? "on" : ""}" data-act="pcat" data-v="${c.id}">${esc(c.n)}</button>`).join("")}</div>
+  const q = S.pq.trim().toLowerCase(), list = S.products.filter(p => !p.preorder && (S.pcat === "all" || p.cat === S.pcat) && (!q || (p.n + " " + catName(p.cat)).toLowerCase().includes(q)));
+  const tr = S.products.filter(p => !p.preorder && tracked(p)), units = tr.reduce((s, p) => s + stockTotal(p), 0), val = tr.reduce((s, p) => s + stockTotal(p) * (+p.cost || 0), 0), retail = tr.reduce((s, p) => s + stockTotal(p) * (+p.price || 0), 0), lowN = tr.filter(p => stockTotal(p) <= (+p.reorder || 5)).length;
+  return `<div class="grid2" style="margin-bottom:12px"><div class="card kpi"><small>Items in stock</small><b>${units}</b><i style="color:var(--mute)">${S.products.filter(p => !p.preorder).length} products</i></div><div class="card kpi"><small>Stock value (cost)</small><b>${money(val)}</b><i style="color:var(--mute)">Retail ${money(retail)}</i></div></div>
+  ${lowN ? `<div class="alert">${lowN} product${lowN > 1 ? "s are" : " is"} running low</div>` : ""}
+  <input type="search" id="pq" placeholder="Search products…" value="${esc(S.pq)}">
+  <div class="chips" style="margin-top:10px"><button class="chip ${S.pcat === "all" ? "on" : ""}" data-act="pcat" data-v="all">All (${S.products.filter(p => !p.preorder).length})</button>${CATLIST.map(c => `<button class="chip ${S.pcat === c.id ? "on" : ""}" data-act="pcat" data-v="${c.id}">${esc(c.n)}</button>`).join("")}</div>
   <div class="card" style="margin-top:12px;padding:6px 16px">${list.map(p => { const t = stockTotal(p); return `<div class="row" data-act="editp" data-id="${esc(p.id)}" role="button" tabindex="0"><span class="th" style="${thumb(p)}"></span><span class="m"><b>${esc(p.n)}</b><small>${money(p.price)} · ${esc(catName(p.cat))}</small><small>${tracked(p) ? (t ? t + " in stock" : "") : "Stock not tracked"} ${!p.active ? '<span class="pill hid">Hidden</span>' : tracked(p) && t === 0 ? '<span class="pill out">Sold out</span>' : tracked(p) && t <= 5 ? '<span class="pill low">Low</span>' : ""}</small></span><span>›</span></div>` }).join("") || '<div class="empty">No products found.</div>'}</div>
   <button class="fab" data-act="newp">＋ Add product</button>`;
 }
 function blankProduct(cat = "hats") {
-  return { id: "", n: "", cat, price: 0, ty: TYPE[cat], isNew: 1, d: "", col: [{ n: "Black", f: "Black", c: "#262320", a: "#a98b5c", img: [] }], sz: [...SIZESETS[cat]], mat: [], care: "", tone: "#e8dccb", active: true, genders: ["men"], stock: {}, _new: true };
+  return { id: "", n: "", cat, price: 0, ty: TYPE[cat], isNew: 1, d: "", col: [{ n: "Black", f: "Black", c: "#262320", a: "#a98b5c", img: [] }], sz: [...SIZESETS[cat]], mat: [], care: "", tone: "#e8dccb", active: true, genders: ["men"], stock: {}, cost: 0, reorder: 5, preorder: 0, eta: "", _new: true };
 }
 function editor(p) {
   const sizeSet = [...new Set([...SIZESETS[p.cat], ...p.sz])];
-  return `<div class="bar"><button class="x" data-act="close" aria-label="Close">‹</button><h2>${p._new ? "Add product" : "Edit product"}</h2></div><div class="in">
+  return `<div class="bar"><button class="x" data-act="close" aria-label="Close">‹</button><h2>${p._new ? (p.preorder ? "Add pre-order item" : "Add product") : "Edit product"}</h2></div><div class="in">
   <label class="f"><span>Product name</span><input type="text" data-f="n" value="${esc(p.n)}" placeholder="e.g. Rancher Felt Hat"></label>
   <div class="two"><label class="f"><span>Category</span><select data-f="cat">${CATLIST.map(c => `<option value="${c.id}" ${p.cat === c.id ? "selected" : ""}>${esc(c.n)}</option>`).join("")}</select></label>
-  <label class="f"><span>Price (ZMW)</span><input type="number" inputmode="numeric" min="0" data-f="price" value="${p.price || ""}"></label></div>
+  <label class="f"><span>Selling price (ZMW)</span><input type="number" inputmode="numeric" min="0" data-f="price" value="${p.price || ""}"></label></div>
+  <div class="two"><label class="f"><span>Cost price (ZMW)</span><input type="number" inputmode="numeric" min="0" data-f="cost" value="${p.cost || ""}" placeholder="What you paid"></label>
+  <label class="f"><span>Low-stock alert at</span><input type="number" inputmode="numeric" min="0" data-f="reorder" value="${p.reorder ?? 5}"></label></div>
+  <div class="row" style="margin-top:10px"><span class="m"><b>Pre-order item</b><small>Not in stock yet. Customers can reserve it on the website.</small></span><button class="switch ${p.preorder ? "on" : ""}" data-act="toggle" data-v="preorder" aria-label="Pre-order"></button></div>
+  ${p.preorder ? `<label class="f"><span>Expected arrival (shown on the website)</span><input type="text" data-f="eta" value="${esc(p.eta || "")}" placeholder="e.g. Late January"></label>` : ""}
   <label class="f"><span>Description</span><textarea data-f="d" placeholder="What makes this piece special?">${esc(p.d)}</textarea></label>
   <label class="f"><span>Details (one per line)</span><textarea data-f="mat" placeholder="Felt crown and brim&#10;Leather band">${esc((p.mat || []).join("\n"))}</textarea></label>
   <label class="f"><span>Care</span><input type="text" data-f="care" value="${esc(p.care)}" placeholder="Wipe clean with a damp cloth."></label>
   <div class="f" style="margin-top:14px"><span style="display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bottom:6px">Shows under</span><div class="chips">${["men", "women", "kids"].map(g => `<button class="chip ${p.genders.includes(g) ? "on" : ""}" data-act="gender" data-v="${g}">${g[0].toUpperCase() + g.slice(1)}</button>`).join("")}</div></div>
   <div class="row" style="margin-top:6px"><span class="m"><b>Show "New" badge</b></span><button class="switch ${p.isNew ? "on" : ""}" data-act="toggle" data-v="isNew" aria-label="New badge"></button></div>
   <div class="row" style="margin-top:0"><span class="m"><b>Visible on website</b><small>Turn off to hide it without deleting.</small></span><button class="switch ${p.active ? "on" : ""}" data-act="toggle" data-v="active" aria-label="Visible"></button></div>
-  <div class="sec"><h2>Colours, photos and stock</h2>
+  <div class="sec"><h2>${p.preorder ? "Colours and photos" : "Colours, photos and stock"}</h2>
   ${p.col.map((c, ci) => `<div class="cc"><div class="two" style="grid-template-columns:1fr 58px 1fr"><label class="f" style="margin:0"><span>Colour name</span><input type="text" data-cf="${ci}:n" value="${esc(c.n)}"></label><label class="f" style="margin:0"><span>Swatch</span><input class="sw" type="color" data-cf="${ci}:c" value="${c.c}"></label><label class="f" style="margin:0"><span>Filter group</span><select data-cf="${ci}:f">${FAMILIES.map(f => `<option ${c.f === f ? "selected" : ""}>${f}</option>`).join("")}</select></label></div>
    <div class="photos">${(c.img || []).map((u, k) => `<div class="ph" style="background-image:url('${/^(https?:|data:)/.test(u) ? u : "../" + u}')"><button data-act="delph" data-v="${ci}:${k}" aria-label="Remove photo">×</button></div>`).join("")}<label class="add-ph" aria-label="Add photos">＋<input type="file" accept="image/*" multiple data-up="${ci}"></label></div>
-   <div style="margin-top:12px;font-size:13px;font-weight:700;color:var(--mute)">Stock per size</div><div class="stk">${p.sz.map(s => `<label>${esc(s)}<input type="number" inputmode="numeric" min="0" data-st="${ci}|${esc(s)}" value="${p.stock[ci + "|" + s] ?? 0}"></label>`).join("")}</div>
+   <div style="margin-top:12px;font-size:13px;font-weight:700;color:var(--mute);${p.preorder ? "display:none" : ""}">Stock per size</div><div class="stk" style="${p.preorder ? "display:none" : ""}">${p.sz.map(s => `<label>${esc(s)}<input type="number" inputmode="numeric" min="0" data-st="${ci}|${esc(s)}" value="${p.stock[ci + "|" + s] ?? 0}"></label>`).join("")}</div>
    ${p.col.length > 1 ? `<button class="btn bad sm" style="margin-top:12px" data-act="delcol" data-v="${ci}">Remove this colour</button>` : ""}</div>`).join("")}
   <button class="btn line wide" style="margin-top:12px" data-act="addcol">＋ Add another colour</button></div>
   <div class="sec"><h2>Sizes</h2><div class="sizes">${sizeSet.map(s => `<button class="chip ${p.sz.includes(s) ? "on" : ""}" data-act="size" data-v="${esc(s)}">${esc(s)}</button>`).join("")}</div>
@@ -257,6 +285,97 @@ function settings() {
   <p style="text-align:center;color:var(--mute);font-size:13px;margin-top:18px"><a href="../index.html" style="color:var(--leather)">Open the website</a></p>`;
 }
 
+/* ---------------- pre-order ---------------- */
+const preItems = () => S.products.filter(p => p.preorder);
+const reserved = id => S.orders.filter(o => o.status !== "cancelled").reduce((s, o) => s + o.items.filter(i => i.id === id).reduce((q, i) => q + i.qty, 0), 0);
+function preorderPage() {
+  const list = preItems(), pre = S.orders.filter(o => o.items.some(i => i.pre || list.some(p => p.id === i.id)));
+  const resTotal = list.reduce((s, p) => s + reserved(p.id), 0);
+  return `<div class="grid2"><div class="card kpi"><small>Pre-order items</small><b>${list.length}</b><i style="color:var(--mute)">${list.filter(p => p.active).length} visible online</i></div><div class="card kpi"><small>Reserved by customers</small><b>${resTotal}</b><i style="color:var(--mute)">${pre.length} order${pre.length === 1 ? "" : "s"}</i></div></div>
+  <p class="hint">Items here show on your website under <b>Pre-order</b> with a "Pre-order" tag, so customers can reserve them before they arrive.</p>
+  <div class="sec"><h2>Pre-order items</h2><div class="card" style="padding:6px 16px">${list.map(p => `<div class="row" data-act="editp" data-id="${esc(p.id)}" role="button" tabindex="0"><span class="th" style="${thumb(p)}"></span><span class="m"><b>${esc(p.n)}</b><small>${money(p.price)} · ${esc(catName(p.cat))}</small><small>${p.eta ? "Arriving " + esc(p.eta) : "No arrival date"} · ${reserved(p.id)} reserved ${!p.active ? '<span class="pill hid">Hidden</span>' : ""}</small></span><span>›</span></div>`).join("") || '<div class="empty">No pre-order items yet.<br>Tap "Add pre-order item" below.</div>'}</div></div>
+  ${list.length ? `<div class="sec"><h2>Item arrived?</h2><div class="card">${list.map(p => `<div class="kv"><span>${esc(p.n)}</span><button class="btn sm ok" data-act="arrived" data-id="${esc(p.id)}">Move to stock</button></div>`).join("")}</div></div>` : ""}
+  <div class="sec"><h2>Customer pre-orders</h2><div class="card" style="padding:6px 16px">${pre.map(orderRow).join("") || '<div class="empty">No customer pre-orders yet.</div>'}</div></div>
+  <button class="fab" data-act="newpre">＋ Add pre-order item</button>`;
+}
+/* ---------------- customers ---------------- */
+function customers() {
+  const m = {};
+  S.orders.forEach(o => { const k = (o.phone || "").replace(/\D/g, "") || (o.customer_name || "").toLowerCase(); if (!k) return; const c = (m[k] ||= { name: o.customer_name || "Customer", phone: o.phone || "", n: 0, spent: 0, last: o.created_at, ids: [] }); c.ids.push(o.id); if (COUNTED.includes(o.status)) { c.n++; c.spent += +o.total } if (o.created_at > c.last) c.last = o.created_at });
+  return Object.entries(m).map(([k, c]) => ({ k, ...c })).sort((a, b) => b.spent - a.spent);
+}
+function customersPage() {
+  const q = S.cq.trim().toLowerCase(), all = customers(), list = all.filter(c => !q || (c.name + c.phone).toLowerCase().includes(q));
+  return `<div class="grid2"><div class="card kpi"><small>Customers</small><b>${all.length}</b></div><div class="card kpi"><small>Repeat buyers</small><b>${all.filter(c => c.n > 1).length}</b></div></div>
+  <input type="search" id="cq" placeholder="Search customers…" value="${esc(S.cq)}" style="margin-top:12px">
+  <div class="card" style="margin-top:12px;padding:6px 16px">${list.map(c => `<button class="row" data-act="cust" data-v="${esc(c.k)}"><span class="av">${esc((c.name[0] || "?").toUpperCase())}</span><span class="m"><b>${esc(c.name)}</b><small>${esc(c.phone || "No phone")} · ${c.ids.length} order${c.ids.length > 1 ? "s" : ""}</small></span><span><b>${money(c.spent)}</b></span></button>`).join("") || '<div class="empty">Customers appear here when orders come in.</div>'}</div>`;
+}
+function custSheet(k) {
+  const c = customers().find(x => x.k === k); if (!c) return "";
+  const wa = c.phone.replace(/\D/g, "");
+  return `<div class="bar"><button class="x" data-act="close" aria-label="Close">${ic("back")}</button><h2>${esc(c.name)}</h2></div><div class="in">
+  <div class="card" style="margin-top:14px"><div class="kv"><span>Total spent</span><b>${money(c.spent)}</b></div><div class="kv"><span>Orders</span><b>${c.ids.length}</b></div><div class="kv"><span>Last order</span><b>${fmtDT(c.last)}</b></div>${c.phone ? `<div class="two" style="margin-top:12px"><a class="btn line sm" href="tel:${esc(c.phone)}">Call</a>${wa ? `<a class="btn ok sm" target="_blank" rel="noopener" href="https://wa.me/${wa}">WhatsApp</a>` : ""}</div>` : ""}</div>
+  <div class="sec"><h2>Orders</h2><div class="card" style="padding:6px 16px">${c.ids.map(id => S.orders.find(o => o.id === id)).map(orderRow).join("")}</div></div></div>`;
+}
+/* ---------------- records: expenses & suppliers ---------------- */
+const EXPCATS = ["Stock", "Rent", "Transport", "Marketing", "Packaging", "Salaries", "Utilities", "Other"];
+const KINDS = {
+  expense: { title: "Expense", blank: () => ({ amount: "", cat: "Stock", date: day(Date.now()), note: "" }), fields: [["amount", "Amount (ZMW)", "number"], ["cat", "Category", "select", EXPCATS], ["date", "Date", "date"], ["note", "Note (optional)", "text"]], ok: r => +r.amount > 0 ? "" : "Enter the amount" },
+  supplier: { title: "Supplier", blank: () => ({ name: "", phone: "", note: "" }), fields: [["name", "Supplier name", "text"], ["phone", "Phone", "tel"], ["note", "What they supply", "text"]], ok: r => (r.name || "").trim() ? "" : "Enter the supplier name" }
+};
+function expensesPage() {
+  if (S.recErr) return needSql();
+  const all = S.rec.expense, now = new Date(), ms = +new Date(now.getFullYear(), now.getMonth(), 1);
+  const month = all.filter(x => +new Date(x.date + "T12:00") >= ms), tot = a => a.reduce((s, x) => s + (+x.amount || 0), 0);
+  const by = {}; month.forEach(x => by[x.cat] = (by[x.cat] || 0) + (+x.amount || 0)); const cats = Object.entries(by).sort((a, b) => b[1] - a[1]), cmax = cats[0]?.[1] || 1;
+  const list = [...all].sort((a, b) => b.date.localeCompare(a.date));
+  return `<div class="grid2"><div class="card kpi hero2"><small>This month</small><b>${money(tot(month))}</b><i>${month.length} expenses</i></div><div class="card kpi"><small>All time</small><b>${money(tot(all))}</b><i style="color:var(--mute)">${all.length} recorded</i></div></div>
+  <div class="sec"><h2>This month by category</h2><div class="card">${cats.length ? cats.map(([c, v]) => `<div class="hbar"><span>${esc(c)}</span><span class="t"><i style="width:${v / cmax * 100}%"></i></span><b>${money(v)}</b></div>`).join("") : '<div class="empty">Nothing this month.</div>'}</div></div>
+  <div class="sec"><h2>All expenses</h2><div class="card" style="padding:6px 16px">${list.map(x => `<button class="row" data-act="editrec" data-k="expense" data-id="${esc(x.id)}"><span class="m"><b>${esc(x.cat)}${x.note ? " · " + esc(x.note) : ""}</b><small>${new Date(x.date + "T12:00").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</small></span><b class="neg">−${money(x.amount)}</b></button>`).join("") || '<div class="empty">No expenses yet.</div>'}</div></div>
+  <button class="fab" data-act="newrec" data-v="expense">＋ Add expense</button>`;
+}
+function suppliersPage() {
+  if (S.recErr) return needSql();
+  const list = S.rec.supplier;
+  return `<div class="card" style="padding:6px 16px">${list.map(x => `<button class="row" data-act="editrec" data-k="supplier" data-id="${esc(x.id)}"><span class="av">${esc((x.name[0] || "?").toUpperCase())}</span><span class="m"><b>${esc(x.name)}</b><small>${esc(x.note || "")} ${x.phone ? "· " + esc(x.phone) : ""}</small></span><span>›</span></button>`).join("") || '<div class="empty">Add the people you buy stock from.</div>'}</div>
+  <button class="fab" data-act="newrec" data-v="supplier">＋ Add supplier</button>`;
+}
+const needSql = () => '<div class="card"><b>One more setup step</b><p style="color:var(--mute);margin-top:6px">Expenses and suppliers need a small database table. Run <b>step 3</b> of the setup SQL in Supabase (SQL Editor), then press Refresh.</p></div>';
+function recSheet(d) {
+  const K = KINDS[d.kind], r = d.r;
+  return `<div class="bar"><button class="x" data-act="close" aria-label="Close">${ic("back")}</button><h2>${r.id ? "Edit " : "Add "}${K.title.toLowerCase()}</h2></div><div class="in">
+  ${K.fields.map(([k, l, t, o]) => `<label class="f"><span>${l}</span>${t === "select" ? `<select data-rf="${k}">${o.map(x => `<option ${r[k] === x ? "selected" : ""}>${x}</option>`).join("")}</select>` : `<input type="${t}" ${t === "number" ? 'inputmode="numeric" min="0"' : ""} data-rf="${k}" value="${esc(r[k] ?? "")}">`}</label>`).join("")}
+  ${r.id ? `<button class="btn bad wide" style="margin-top:26px" data-act="delrec">Delete</button>` : ""}
+  </div><div class="foot"><button class="btn line" data-act="close">Cancel</button><button class="btn" data-act="saverec">Save</button></div>`;
+}
+/* ---------------- reports ---------------- */
+function reportsPage() {
+  const R = S.range, end = +new Date(new Date().setHours(23, 59, 59, 999)) + 1, start = end - R * 864e5;
+  const cur = S.orders.filter(o => COUNTED.includes(o.status) && inRange(o, start, end)), sum = (a, f) => a.reduce((s, x) => s + f(x), 0);
+  const sales = sum(cur, o => +o.total), cogs = sum(cur, o => sum(o.items, i => i.qty * (+(S.products.find(p => p.id === i.id)?.cost) || 0)));
+  const exp = S.rec.expense.filter(x => { const t = +new Date(x.date + "T12:00"); return t >= start && t < end }), expT = sum(exp, x => +x.amount || 0);
+  const web = sum(cur.filter(o => o.source !== "manual"), o => +o.total), man = sales - web;
+  const by = {}; exp.forEach(x => by[x.cat] = (by[x.cat] || 0) + (+x.amount || 0));
+  return `<div class="seg">${[7, 30, 90].map(n => `<button data-act="range" data-v="${n}" class="${R === n ? "on" : ""}">${n} days</button>`).join("")}</div>
+  <div class="card" style="margin-top:14px"><b>Profit and loss</b>
+  <div class="kv"><span>Sales (${cur.length} orders)</span><span>${money(sales)}</span></div><div class="kv"><span>Cost of goods</span><span>−${money(cogs)}</span></div><div class="kv t"><span>Gross profit</span><span>${money(sales - cogs)}</span></div>
+  <div class="kv"><span>Expenses</span><span>−${money(expT)}</span></div><div class="kv t"><span>Net profit</span><span class="${sales - cogs - expT >= 0 ? "up" : "down"}">${money(sales - cogs - expT)}</span></div>
+  ${cogs ? "" : '<p class="hint" style="margin:8px 0 0">Add a cost price to your products to see accurate profit.</p>'}</div>
+  <div class="card" style="margin-top:12px"><b>Where sales came from</b><div class="kv"><span>Website orders</span><span>${money(web)}</span></div><div class="kv"><span>Recorded in the app</span><span>${money(man)}</span></div></div>
+  <div class="card" style="margin-top:12px"><b>Expenses by category</b>${Object.entries(by).sort((a, b) => b[1] - a[1]).map(([c, v]) => `<div class="kv"><span>${esc(c)}</span><span>${money(v)}</span></div>`).join("") || '<p class="hint" style="margin:6px 0 0">No expenses in this period.</p>'}</div>
+  <div class="card" style="margin-top:12px"><b>Download</b><div class="two" style="margin-top:10px"><button class="btn line sm" data-act="csv">Orders (CSV)</button><button class="btn line sm" data-act="csvexp">Expenses (CSV)</button></div></div>`;
+}
+/* ---------------- more menu ---------------- */
+function morePage() {
+  const pend = preItems().length;
+  const grp = (t, items) => `<div class="mg"><h3>${t}</h3><div class="card" style="padding:0 16px">${items.map(([i, l, s, act, v]) => `<button class="mrow" data-act="${act}" data-v="${v}"><span class="mi">${ic(i)}</span><span class="m"><b>${l}</b><small>${s}</small></span>${ic("chev")}</button>`).join("")}</div></div>`;
+  return `<div class="profile"><span class="av big">C</span><div><b>CATTLEMAN™</b><small>${REMOTE ? esc(api.email() || "") : "Demo mode"}</small></div></div>
+  ${grp("Business", [["clock", "Pre-order", pend + " item" + (pend === 1 ? "" : "s") + " open for pre-order", "page", "preorder"], ["users", "Customers", "Everyone who bought from you", "page", "customers"], ["truck", "Suppliers", "Who you buy stock from", "page", "suppliers"], ["report", "Reports", "Profit, expenses and sales", "page", "reports"]])}
+  ${grp("Store", [["box", "Stock and products", "Add, edit and photos", "goto", "products"], ["cart", "Sales and orders", "Website and in-person", "goto", "orders"], ["wallet", "Expenses", "Rent, transport, ads", "goto", "exp"], ["web", "Website settings", "Banner, delivery, contact", "page", "settings"]])}
+  ${grp("App", [["phone", "Install on your phone", "Add to home screen", "page", "install"], ["dl", "Export data", "Orders and expenses as CSV", "page", "reports"], ["out", REMOTE ? "Log out" : "Reset demo data", REMOTE ? "Sign out of this device" : "Clear practice data", REMOTE ? "logout" : "resetdemo", ""]])}`;
+}
+const PAGES = { preorder: ["Pre-order", preorderPage], customers: ["Customers", customersPage], suppliers: ["Suppliers", suppliersPage], reports: ["Reports", reportsPage], settings: ["Website settings", settings], install: ["Install app", () => '<div class="card"><b>Install on your phone</b><p style="color:var(--mute);margin-top:6px">Android Chrome: menu ⋮ then <i>Add to Home screen</i> or <i>Install app</i>.<br><br>iPhone Safari: Share then <i>Add to Home Screen</i>.</p></div>'] };
+
 /* ---------------- shell ---------------- */
 function loginView() {
   return `<div class="login"><div class="mono">C</div><h1>CATTLEMAN Manager</h1><p class="s">Sign in to manage your store.</p>
@@ -264,15 +383,21 @@ function loginView() {
   <label class="f"><span>Password</span><input type="password" id="lp" autocomplete="current-password"></label>
   <button class="btn wide" style="margin-top:20px" data-act="login">Sign in</button><div class="err" id="lerr">${esc(S.err)}</div></div>`;
 }
-const TITLES = { dash: "Dashboard", products: "Products", orders: "Orders", more: "Settings" };
+const TITLES = { dash: "Home", products: "Stock", orders: "Sales", exp: "Expenses", more: "More" };
+function sheetHTML() {
+  const s = S.sheet; if (!s) return "";
+  const h = s.type === "edit" ? editor(s.p) : s.type === "order" ? orderSheet(S.orders.find(o => o.id === s.id)) : s.type === "rec" ? recSheet(s.d) : s.type === "cust" ? custSheet(s.id) : saleSheet(s.d);
+  return `<div class="sheet" id="sheet">${h}</div>`;
+}
 function render() {
   const app = $("#app");
   if (!api.has()) { app.innerHTML = loginView(); return }
-  const sheet = S.sheet ? `<div class="sheet" id="sheet">${S.sheet.type === "edit" ? editor(S.sheet.p) : S.sheet.type === "order" ? orderSheet(S.orders.find(o => o.id === S.sheet.id)) : saleSheet(S.sheet.d)}</div>` : "";
-  const body = S.loading && !S.products.length ? '<div class="empty">Loading…</div>' : S.err ? `<div class="empty">${esc(S.err)}<br><br><button class="btn sm" data-act="reload">Try again</button></div>` : { dash: dashboard, products, orders, more: settings }[S.tab]();
+  const pg = S.page && PAGES[S.page];
+  const body = S.loading && !S.products.length ? '<div class="empty">Loading…</div>' : S.err ? `<div class="empty">${esc(S.err)}<br><br><button class="btn sm" data-act="reload">Try again</button></div>` : pg ? pg[1]() : { dash: dashboard, products, orders, exp: expensesPage, more: morePage }[S.tab]();
   const pend = S.orders.filter(o => o.status === "pending").length;
-  app.innerHTML = `${api.demo ? '<div class="demo">Demo mode: practice data on this phone only</div>' : ""}<div class="top"><h1>${TITLES[S.tab]}</h1><button class="btn sm line" data-act="reload" aria-label="Refresh">Refresh</button></div><main>${body}</main>
-  <nav class="tabs">${[["dash", "dash", "Dashboard"], ["products", "box", "Products"], ["orders", "bag", "Orders" + (pend ? " (" + pend + ")" : "")], ["more", "cog", "Settings"]].map(t => `<button class="${S.tab === t[0] ? "on" : ""}" data-act="tab" data-v="${t[0]}">${ic(t[1])}${t[2]}</button>`).join("")}</nav>${sheet}`;
+  const head = pg ? `<button class="hb" data-act="back" aria-label="Back">${ic("back")}</button><h1>${pg[0]}</h1>` : S.tab === "dash" ? `<span class="av">C</span><div class="ttl"><h1>CATTLEMAN™</h1><small>${new Date().toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</small></div>` : `<h1>${TITLES[S.tab]}</h1>`;
+  app.innerHTML = `${api.demo ? '<div class="demo">Demo mode: practice data on this phone only</div>' : ""}<div class="top">${head}<button class="hb" data-act="reload" aria-label="Refresh">${ic("sync")}</button></div><main>${body}</main>
+  <nav class="tabs">${[["dash", "home", "Home"], ["orders", "cart", "Sales" + (pend ? " (" + pend + ")" : "")], ["products", "box", "Stock"], ["exp", "wallet", "Expenses"], ["more", "grid", "More"]].map(t => `<button class="${S.tab === t[0] && !pg ? "on" : ""}" data-act="tab" data-v="${t[0]}">${ic(t[1])}${t[2]}</button>`).join("")}</nav>${sheetHTML()}`;
   document.body.style.overflow = S.sheet ? "hidden" : "";
 }
 
@@ -293,8 +418,18 @@ document.addEventListener("click", async e => {
     if (a === "logout") { api.logout(); S.products = []; S.orders = []; render(); return }
     if (a === "seed") { b.disabled = true; toast("Loading products… please wait"); let i = 0; for (const p of P) { const { i: _i, out, ...d } = p; const stock = {}; p.col.forEach((c, ci) => p.sz.forEach(s => { stock[ci + "|" + s] = out.includes(s) ? 0 : 10 })); await api.saveProduct({ ...d, id: p.id, active: true, genders: p.genders || [], stock, sort: i++ }) } S.products = await api.products(); toast("Done. " + S.products.length + " products loaded"); render(); return }
     if (a === "resetdemo") { localStorage.removeItem("cm_demo"); location.reload(); return }
-    if (a === "tab") { S.tab = v; S.sheet = null; render(); scrollTo(0, 0) }
-    else if (a === "goto") { S.tab = v; render(); scrollTo(0, 0) }
+    if (a === "tab") { S.tab = v; S.page = null; S.sheet = null; render(); scrollTo(0, 0) }
+    else if (a === "page") { S.page = v; S.sheet = null; render(); scrollTo(0, 0) }
+    else if (a === "back") { S.page = null; render(); scrollTo(0, 0) }
+    else if (a === "newpre") { const p = blankProduct("hats"); p.preorder = 1; p.isNew = 0; S.sheet = { type: "edit", p }; render() }
+    else if (a === "arrived") { const p = structuredClone(S.products.find(x => x.id === b.dataset.id)); p.preorder = 0; p.eta = ""; p.isNew = 1; p.col.forEach((c, ci) => p.sz.forEach(s => { p.stock[ci + "|" + s] = p.stock[ci + "|" + s] || 0 })); await api.saveProduct(p); S.products = await api.products(); S.sheet = { type: "edit", p: structuredClone(S.products.find(x => x.id === p.id)) }; toast("Moved to stock. Set how many you received."); render() }
+    else if (a === "cust") { S.sheet = { type: "cust", id: v }; render() }
+    else if (a === "newrec") { S.sheet = { type: "rec", d: { kind: v, r: KINDS[v].blank() } }; render() }
+    else if (a === "editrec") { S.sheet = { type: "rec", d: { kind: b.dataset.k, r: structuredClone(S.rec[b.dataset.k].find(x => x.id === b.dataset.id)) } }; render() }
+    else if (a === "saverec") { const d = S.sheet.d, er = KINDS[d.kind].ok(d.r); if (er) return toast(er); if (d.kind === "expense") d.r.amount = Math.round(+d.r.amount); b.disabled = true; await api.saveRecord(d.kind, d.r); S.rec[d.kind] = await api.records(d.kind); S.sheet = null; toast("Saved"); render() }
+    else if (a === "delrec") { if (confirm("Delete this?")) { const d = S.sheet.d; await api.deleteRecord(d.r.id); S.rec[d.kind] = await api.records(d.kind); S.sheet = null; toast("Deleted"); render() } }
+    else if (a === "csvexp") csvexp()
+    else if (a === "goto") { S.tab = v; S.page = null; S.sheet = null; render(); scrollTo(0, 0) }
     else if (a === "reload") await load();
     else if (a === "delbanner") { S.settings.banners.splice(+v, 1); render() }
     else if (a === "saveset") { const s = S.settings; ["freeOver", "feeLusaka", "feeNation"].forEach(k => { if (s[k] !== undefined && s[k] !== "") s[k] = Math.max(0, Math.round(+s[k])); else delete s[k] }); if (s.wa) s.wa = String(s.wa).replace(/\D/g, ""); if (s.wa) s.waShow = "+" + s.wa.replace(/^(\d{3})(\d{2})(\d{3})(\d{4})$/, "$1 $2 $3 $4"); b.disabled = true; await api.saveSettings(s); toast(REMOTE ? "Saved. Website updated." : "Saved (demo)"); render() }
@@ -352,10 +487,12 @@ async function saleAct(a, v) {
 document.addEventListener("input", e => {
   const t = e.target, sh = S.sheet;
   if (t.dataset.set) { S.settings[t.dataset.set] = t.value; return }
+  if (t.id === "cq") { S.cq = t.value; const pos = t.selectionStart; render(); const n = $("#cq"); n.focus(); n.setSelectionRange(pos, pos); return }
+  if (sh?.type === "rec" && t.dataset.rf) { sh.d.r[t.dataset.rf] = t.value; return }
   if (t.id === "pq") { S.pq = t.value; const pos = t.selectionStart; render(); const n = $("#pq"); n.focus(); n.setSelectionRange(pos, pos); return }
   if (sh?.type === "edit") {
     const p = sh.p;
-    if (t.dataset.f) { const f = t.dataset.f; if (f === "mat") p.mat = t.value.split("\n").map(x => x.trim()).filter(Boolean); else if (f === "price") p.price = +t.value; else p[f] = t.value; if (f === "cat" && t.tagName === "SELECT") { p.ty = TYPE[p.cat]; if (p._new) p.sz = [...SIZESETS[p.cat]]; p.stock = {}; const y = $("#sheet").scrollTop; render(); $("#sheet").scrollTop = y } }
+    if (t.dataset.f) { const f = t.dataset.f; if (f === "mat") p.mat = t.value.split("\n").map(x => x.trim()).filter(Boolean); else if (f === "price" || f === "cost" || f === "reorder") p[f] = +t.value; else p[f] = t.value; if (f === "cat" && t.tagName === "SELECT") { p.ty = TYPE[p.cat]; if (p._new) p.sz = [...SIZESETS[p.cat]]; p.stock = {}; const y = $("#sheet").scrollTop; render(); $("#sheet").scrollTop = y } }
     else if (t.dataset.cf) { const [ci, k] = t.dataset.cf.split(":"); p.col[+ci][k] = t.value }
     else if (t.dataset.st) p.stock[t.dataset.st] = Math.max(0, Math.floor(+t.value || 0));
   }
@@ -380,6 +517,11 @@ document.addEventListener("change", async e => {
   }
 });
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "lp") $('[data-act="login"]').click(); if (e.key === "Enter" && e.target.dataset?.act) e.target.click() });
+function csvexp() {
+  const rows = [["Date", "Category", "Note", "Amount"]]; S.rec.expense.forEach(x => rows.push([x.date, x.cat, x.note, x.amount]));
+  const txt = rows.map(r => r.map(c => '"' + String(c ?? "").replace(/"/g, '""') + '"').join(",")).join("\n");
+  const l = document.createElement("a"); l.href = URL.createObjectURL(new Blob([txt], { type: "text/csv" })); l.download = "cattleman-expenses-" + day(Date.now()) + ".csv"; l.click();
+}
 function csv() {
   const rows = [["Date", "Status", "Source", "Customer", "Phone", "Address", "Items", "Subtotal", "Delivery", "Total"]];
   S.orders.forEach(o => rows.push([new Date(o.created_at).toISOString(), o.status, o.source, o.customer_name, o.phone, o.address, o.items.map(i => `${i.qty}x ${i.name} (${i.colour}${i.size ? ", " + i.size : ""})`).join("; "), o.subtotal, o.delivery_fee, o.total]));

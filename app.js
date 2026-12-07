@@ -127,10 +127,10 @@ function art(type,c,a,o){o=o||{};var u="g"+(++UID),sh=shade(c,-22),hl=shade(c,20
 
 function IMG(s){return /^(https?:)?\/\//.test(s)||s.indexOf("data:")===0?s:BASE+s}
 function pArt(p,ci,v){var col=p.col[ci||0];if(col.img)return '<img src="'+IMG(col.img[0])+'" alt="'+p.n+', '+col.n+'" loading="lazy" decoding="async">';return art(p.ty,col.c,col.a,{plaid:p.plaid,tooled:p.tooled,card:p.card})}
-var inStock=function(p){return p.sz.some(function(s){return p.out.indexOf(s)<0})};
+var inStock=function(p){return p.preorder||p.sz.some(function(s){return p.out.indexOf(s)<0})};
 
 /* ---------- state ---------- */
-var S={g:"",q:"",cat:"all",sort:"feat",max:3500,color:"",stock:false};
+var S={pre:false,g:"",q:"",cat:"all",sort:"feat",max:3500,color:"",stock:false};
 var cart=[],wish=[];
 try{cart=JSON.parse(localStorage.getItem("cm_cart")||"[]")||[];wish=JSON.parse(localStorage.getItem("cm_wish")||"[]")||[]}catch(e){}
 cart=cart.filter(function(l){return byId[l.id]});
@@ -141,7 +141,8 @@ $("#hSearch").innerHTML=ic("search");$("#hCart").insertAdjacentHTML("afterbegin"
 $("#fbtn").innerHTML=ic("filter");
 $("#fwa").href="https://wa.me/"+CONFIG.wa;$("#fwa").textContent="WhatsApp: "+CONFIG.waShow;
 $("#soc").innerHTML=CONFIG.social.map(function(s,i){return '<a href="'+s[1]+'" target="_blank" rel="noopener" aria-label="'+s[0]+'">'+ic(["ig","fb","tt"][i])+'</a>'}).join("")+'<a href="https://wa.me/'+CONFIG.wa+'" target="_blank" rel="noopener" aria-label="WhatsApp">'+ic("wa")+'</a>';
-$("#fshop").innerHTML=CATS.map(function(c){return '<li><a href="'+catUrl(c.id)+'" data-cat="'+c.id+'">'+c.n+'</a></li>'}).join("");
+(function(){var n=P.filter(function(p){return p.preorder}).length,c=document.getElementById("categories");if(IS_HOME&&n&&c&&!document.getElementById("preStrip")){var s=document.createElement("section");s.id="preStrip";s.innerHTML='<div class="prestrip"><div><span class="eyebrow">Coming soon</span><h2 style="margin:6px 0 4px">Pre-order now</h2><p class="lead" style="margin:0">'+n+' new piece'+(n>1?'s':'')+' on the way. Reserve yours before they land.</p></div><a class="btn btn-dark" href="'+catUrl("preorder")+'">See pre-orders</a></div>';c.parentNode.insertBefore(s,c)}})();
+$("#fshop").innerHTML=CATS.map(function(c){return '<li><a href="'+catUrl(c.id)+'" data-cat="'+c.id+'">'+c.n+'</a></li>'}).join("")+(P.some(function(p){return p.preorder})?'<li><a href="'+catUrl("preorder")+'">Pre-order</a></li>':"");
 $("#whyGrid").innerHTML=[["shield","Quality you can feel","Real leather, solid stitching and fabrics that hold their shape season after season."],["star","Carefully selected","Every product is chosen by hand. If we would not wear it ourselves, it does not make the store."],["chat","Real people, on WhatsApp","Ask about fit, colour or stock and get an answer from a person, not a chatbot."],["truck","Shopping made easy","Order in minutes, collect in Lusaka or have it delivered anywhere in Zambia."]].map(function(w){return '<div class="wcard"><span class="circ">'+ic(w[0])+'</span><div><h3>'+w[1]+'</h3><p>'+w[2]+'</p></div></div>'}).join("");
 $("#storyArt").insertAdjacentHTML("afterbegin",'<div class="a1">'+art("hat","#bdb5a8","#5b3d28")+'</div><div class="a2">'+art("boot","#b07a48","#f0d9b0")+'</div>');
 (function(){var f=P[0];$("#heroCard").innerHTML='<span class="t">'+pArt(f)+'</span><span><small>Featured</small><b>'+f.n+'</b><small>'+money(f.price)+'</small></span>';$("#heroCard").onclick=function(){location.href=pageUrl(f.id)}})();
@@ -162,6 +163,7 @@ $("#gal").innerHTML=GAL.map(function(g){return '<div class="gt'+(g.w?" w":"")+'"
 /* ---------- shop render ---------- */
 function filtered(){var q=S.q.trim().toLowerCase();
  var r=P.filter(function(p){
+  if(S.pre&&!p.preorder)return false;
   if(S.g&&(p.genders||[]).indexOf(S.g)<0)return false;
   if(S.cat!=="all"&&p.cat!==S.cat)return false;
   if(p.price>S.max)return false;
@@ -175,10 +177,10 @@ function filtered(){var q=S.q.trim().toLowerCase();
  return r}
 function cardHTML(p){var liked=wish.indexOf(p.id)>-1;
  return '<article class="card" data-id="'+p.id+'" tabindex="0" role="link" aria-label="'+p.n+', '+money(p.price)+'"><div class="ph'+(p.col[0].img?" photo":"")+'" style="--t:'+p.tone+'"><span class="art">'+pArt(p)+'</span>'+
- (p.isNew?'<span class="tag glass">New</span>':'')+
+ (p.preorder?'<span class="tag glass">Pre-order</span>':(p.isNew?'<span class="tag glass">New</span>':''))+
  '<button class="heart glass" data-heart="'+p.id+'" aria-pressed="'+liked+'" aria-label="Save '+p.n+'">'+ic("heart")+'</button>'+
  '</div>'+
- '<div class="meta"><p class="nm"><a href="'+pageUrl(p.id)+'">'+p.n+'</a></p><p class="ct">'+catById[p.cat].n+' · '+p.col.length+' colour'+(p.col.length>1?'s':'')+'</p><span class="price">'+money(p.price)+'</span>'+(inStock(p)?'':'<span class="sold">Sold out</span>')+'</div></article>'}
+ '<div class="meta"><p class="nm"><a href="'+pageUrl(p.id)+'">'+p.n+'</a></p><p class="ct">'+catById[p.cat].n+' · '+p.col.length+' colour'+(p.col.length>1?'s':'')+'</p><span class="price">'+money(p.price)+'</span>'+(p.preorder?'<span class="sold pre">'+(p.eta?'Ready '+p.eta:'Pre-order')+'</span>':(inStock(p)?'':'<span class="sold">Sold out</span>'))+'</div></article>'}
 function render(){var r=filtered();
  $("#grid").innerHTML=r.length?r.map(cardHTML).join(""):(S.g==="kids"?'<div class="empty"><b>Kids range coming soon</b>We are adding Western wear for little cowboys and cowgirls. Ask us on WhatsApp for what is available.<br><br><a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/'+CONFIG.wa+'?text='+encodeURIComponent("Hello CATTLEMAN™! Do you have anything for kids?")+'">Ask on WhatsApp</a></div>':'<div class="empty"><b>No pieces match</b>Try a different search or clear the filters.<br><br><button class="btn btn-line" id="clr">Clear filters</button></div>');
  $("#count").textContent=r.length+" piece"+(r.length===1?"":"s")+(S.cat!=="all"?" in "+catById[S.cat].n:"");
@@ -228,15 +230,15 @@ function renderPDP(){var p=D.p,col=p.col[D.ci],v=views(p,D.ci);D.n=v.length;if(D
   v.map(function(s,i){return '<div class="slide" style="opacity:'+(i===D.img?1:0)+';background:'+s.bg+'" aria-hidden="'+(i!==D.img)+'">'+slideHTML(s)+'</div>'}).join("")+
   '<button class="arrow l glass" data-gs="-1" aria-label="Previous image">'+ic("back")+'</button><button class="arrow r glass" data-gs="1" aria-label="Next image">'+ic("chev")+'</button></div>'+
   '<div class="gal-thumbs">'+v.map(function(s,i){return '<button data-gi="'+i+'" style="--t:'+s.bg+'" aria-label="View image '+(i+1)+'" aria-current="'+(i===D.img)+'">'+(s.img?'<img src="'+s.img+'" alt="">':s.html)+'</button>'}).join("")+'</div></div>'+
- '<div class="pinfo"><span class="eyebrow">'+catById[p.cat].n+'</span><h1>'+p.n+'</h1><div class="price" id="pp">'+money(p.price)+'</div>'+
+ '<div class="pinfo"><span class="eyebrow">'+catById[p.cat].n+(p.preorder?' · Pre-order':'')+'</span><h1>'+p.n+'</h1><div class="price" id="pp">'+money(p.price)+'</div>'+
   '<p class="desc">'+p.d+'</p>'+
   '<div class="opt"><div class="row"><b>Colour</b><span id="cn">'+col.n+'</span></div><div class="sw">'+p.col.map(function(c,i){return '<button data-ci="'+i+'" aria-pressed="'+(i===D.ci)+'" aria-label="'+c.n+'"><i style="background:'+c.c+'"></i></button>'}).join("")+'</div></div>'+
   '<div class="opt"><div class="row"><b>'+(p.cat==="boots"?"Size (EU)":p.cat==="hats"?"Hat size":p.cat==="belts"?"Waist (in)":"Size")+'</b>'+(p.sz.length>1?'<button data-info="sizes">Size guide</button>':'')+'</div><div class="sz" id="szs">'+
    p.sz.map(function(s){var o=p.out.indexOf(s)>-1;return '<button data-sz="'+s+'" aria-pressed="'+(D.size===s)+'"'+(o?' disabled title="Sold out"':'')+'>'+s+'</button>'}).join("")+'</div><div class="errmsg" id="szerr">Please choose a size first.</div></div>'+
   '<div class="buy"><div class="buyrow"><div class="qty"><button data-q="-1" aria-label="Decrease quantity">'+ic("minus")+'</button><output data-qv aria-live="polite">'+D.qty+'</output><button data-q="1" aria-label="Increase quantity">'+ic("plus")+'</button></div>'+
-   '<button class="btn btn-dark" data-act="add">Add to bag<span class="hp"> · <span data-total>'+money(p.price)+'</span></span></button></div>'+
-   '<button class="btn btn-line wide" data-act="buy">Buy now</button>'+
-   '<a class="btn btn-wa wide" data-wa target="_blank" rel="noopener">'+ic("wa")+' Order on WhatsApp</a></div>'+
+   '<button class="btn btn-dark" data-act="add">'+(p.preorder?"Pre-order":"Add to bag")+'<span class="hp"> · <span data-total>'+money(p.price)+'</span></span></button></div>'+
+   '<button class="btn btn-line wide" data-act="buy">'+(p.preorder?"Pre-order now":"Buy now")+'</button>'+
+   '<a class="btn btn-wa wide" data-wa target="_blank" rel="noopener">'+ic("wa")+' '+(p.preorder?"Pre-order on WhatsApp":"Order on WhatsApp")+'</a></div>'+
   '<div class="perks"><div>'+ic("truck")+'<span>Free Lusaka delivery over '+money(CONFIG.freeOver)+'</span></div><div>'+ic("chat")+'<span>Every order is confirmed with you on WhatsApp</span></div><div>'+ic("shield")+'<span>Size exchanges within 7 days</span></div></div>'+
   '<div class="det"><details open><summary>Product details</summary><ul>'+p.mat.map(function(m){return '<li>'+m+'</li>'}).join("")+'<li>Category: '+catById[p.cat].n+'</li></ul></details><details><summary>Care</summary><p>'+p.care+'</p></details><details><summary>Delivery and payment</summary><p>Collect in Lusaka for free, or get delivery in 1 to 5 days. Pay by mobile money, bank transfer or cash on delivery once we have confirmed your order. <button style="color:var(--leather);text-decoration:underline;font-weight:700" data-info="delivery">Delivery details</button></p></details></div></div></div>'+
  '<section class="rel"><h2>You may also like</h2><div class="relrow">'+rel.map(cardHTML).join("")+'</div></section>'+
@@ -244,7 +246,7 @@ function renderPDP(){var p=D.p,col=p.col[D.ci],v=views(p,D.ci);D.n=v.length;if(D
  $("#pdpPage").innerHTML=h;updPDP();window.scrollTo(0,y)}
 function updPDP(){var p=D.p,col=p.col[D.ci],tot=money(p.price*D.qty);
  $$("[data-qv]").forEach(function(o){o.textContent=D.qty});$$("[data-total]").forEach(function(o){o.textContent=tot});
- var href="https://wa.me/"+CONFIG.wa+"?text="+encodeURIComponent("Hello CATTLEMAN™! I'd like to order:\n"+p.n+" — "+col.n+(D.size?", "+D.size:"")+" × "+D.qty+" — "+tot+"\n\nPlease confirm availability and delivery.");
+ var href="https://wa.me/"+CONFIG.wa+"?text="+encodeURIComponent("Hello CATTLEMAN™! I'd like to "+(p.preorder?"pre-order"+(p.eta?" (ready "+p.eta+")":"")+":":"order:")+"\n"+p.n+" — "+col.n+(D.size?", "+D.size:"")+" × "+D.qty+" — "+tot+"\n\nPlease confirm availability and delivery.");
  $$("[data-wa]").forEach(function(a){a.href=href})}
 function galStep(d){var n=D.n;D.img=(D.img+d+n)%n;setImg()}
 function setImg(){$$("#gm .slide").forEach(function(s,i){s.style.opacity=i===D.img?1:0;s.setAttribute("aria-hidden",i!==D.img)});$$(".gal-thumbs button").forEach(function(b,i){b.setAttribute("aria-current",i===D.img)})}
@@ -271,7 +273,7 @@ function dfee(){var d=CONFIG.delivery.find(function(x){return x.id===delivery});
 function upd(){var n=count();$$(".badge").forEach(function(b){var was=b.dataset.n;b.dataset.n=n;b.textContent=n;if(was!=String(n)){b.classList.remove("bump");void b.offsetWidth;b.classList.add("bump")}});if($("#cart").classList.contains("open"))renderCart()}
 function openCart(){view="cart";renderCart();openOv("#cart")}
 function lineHTML(l,i){var p=byId[l.id],c=p.col[l.ci];return '<div class="line"><div class="th" style="--t:'+p.tone+'">'+pArt(p,l.ci)+'</div><div><h4>'+p.n+'</h4><div class="v">'+c.n+(l.size&&l.size!=="One size"?" · "+l.size:"")+'</div><div class="bt"><div class="qty"><button data-lq="'+i+':-1" aria-label="Decrease quantity">'+ic("minus")+'</button><output>'+l.qty+'</output><button data-lq="'+i+':1" aria-label="Increase quantity">'+ic("plus")+'</button></div><span class="price">'+money(p.price*l.qty)+'</span></div><button class="rm" data-rm="'+i+'">Remove</button></div></div>'}
-function orderText(){var t="Hello CATTLEMAN™! I'd like to order:\n\n"+cart.map(function(l,i){var p=byId[l.id],c=p.col[l.ci];return (i+1)+". "+p.n+" — "+c.n+(l.size&&l.size!=="One size"?", "+l.size:"")+" × "+l.qty+" — "+money(p.price*l.qty)}).join("\n");
+function orderText(){var t="Hello CATTLEMAN™! I'd like to "+(cart.some(function(l){return byId[l.id].preorder})?"order (includes pre-order items):":"order:")+"\n\n"+cart.map(function(l,i){var p=byId[l.id],c=p.col[l.ci];return (i+1)+". "+(p.preorder?"[PRE-ORDER"+(p.eta?" · ready "+p.eta:"")+"] ":"")+p.n+" — "+c.n+(l.size&&l.size!=="One size"?", "+l.size:"")+" × "+l.qty+" — "+money(p.price*l.qty)}).join("\n");
  var d=CONFIG.delivery.find(function(x){return x.id===delivery});
  t+="\n\nSubtotal: "+money(sub())+"\nDelivery: "+d.n+" — "+(dfee()?money(dfee()):"Free")+"\nTotal: "+money(sub()+dfee());
  t+="\n\nName: "+(form.name||"-")+"\nPhone: "+(form.phone||"-")+"\nAddress / town: "+(form.addr||"-")+(form.note?"\nNotes: "+form.note:"");return t}
@@ -289,7 +291,7 @@ function renderCart(){var el=$("#cartSheet"),s=sub();
   '<div class="fld" id="f-addr"><label for="fa">Address / town</label><textarea id="fa" rows="2" autocomplete="street-address">'+esc(form.addr)+'</textarea><small>Add your address or the town for courier.</small></div>'+
   '<div class="fld"><label for="fo">Notes (optional)</label><input id="fo" placeholder="Size questions, gift note…" value="'+esc(form.note)+'"></div>'+
   '<div class="note">Tapping the button opens WhatsApp with your order ready to send. We confirm stock and total with you there, then you pay by mobile money, bank transfer or cash on delivery.</div></div></div>'+
-  '<div class="dfoot"><div class="tot"><span>Subtotal</span><span>'+money(s)+'</span></div><div class="tot"><span>Delivery</span><span id="dfv">'+(dfee()?money(dfee()):"Free")+'</span></div><div class="tot big"><span>Total</span><span id="ttl">'+money(s+dfee())+'</span></div><div class="two"><a class="btn btn-wa" id="waAll" target="_blank" rel="noopener">'+ic("wa")+' Order on WhatsApp</a><button class="btn btn-line" id="copyO">Copy order</button></div></div>';
+  '<div class="dfoot"><div class="tot"><span>Subtotal</span><span>'+money(s)+'</span></div><div class="tot"><span>Delivery</span><span id="dfv">'+(dfee()?money(dfee()):"Free")+'</span></div><div class="tot big"><span>Total</span><span id="ttl">'+money(s+dfee())+'</span></div><div class="two"><a class="btn btn-wa" id="waAll" target="_blank" rel="noopener">'+ic("wa")+' '+(p.preorder?"Pre-order on WhatsApp":"Order on WhatsApp")+'</a><button class="btn btn-line" id="copyO">Copy order</button></div></div>';
  setWA()}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function setWA(){var a=$("#waAll");if(a)a.href="https://wa.me/"+CONFIG.wa+"?text="+encodeURIComponent(orderText())}
@@ -342,7 +344,7 @@ var tk=false;window.addEventListener("scroll",function(){if(!tk){tk=true;request
 
 /* ---------- start ---------- */
 var qs=new URLSearchParams(location.search);
-if(CATEGORY){if(GEN)S.g=CATEGORY;else S.cat=CATEGORY;render();$$("nav.main a").forEach(function(a){a.classList.toggle("on",(a.getAttribute("href")||"").split("/").pop()===location.pathname.split("/").pop())});if(qs.get("search"))setTimeout(function(){$("#q").focus()},350)}
+if(CATEGORY==='preorder'){S.pre=true}else if(CATEGORY){if(GEN)S.g=CATEGORY;else S.cat=CATEGORY;render();$$("nav.main a").forEach(function(a){a.classList.toggle("on",(a.getAttribute("href")||"").split("/").pop()===location.pathname.split("/").pop())});if(qs.get("search"))setTimeout(function(){$("#q").focus()},350)}
 else if(IS_HOME){
  var qc=qs.get("cat");if(qc&&catById[qc])S.cat=qc;
  render();
