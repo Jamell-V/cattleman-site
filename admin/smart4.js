@@ -105,6 +105,7 @@ function smAiCard() {
   <div class="smact"><button class="smbtn pri" data-aisave="1">Save and test</button>${AI.key ? '<button class="smbtn" data-aidel="1">Remove key</button>' : ""}</div>
   <p class="hint">The key is stored in your private database, readable only when you are logged in. It is never in the website files. Free Gemini plans may let Google use what is sent to improve its products, so I only send totals and product facts, never phone numbers or addresses.</p></div>`;
 }
+const aiClean = t => { const m = String(t || "").replace(/[\s\u200b-\u200f\u2060\ufeff"'`]/g, "").match(/AIza[\w-]{25,}/); return m ? m[0] : "" };
 async function aiConnect(k) {
   AI.models = null; AI.key = k; AI.loaded = true;
   try { await aiModels(k); await aiCall("Reply with the single word: ready", [{ role: "user", parts: [{ text: "ping" }] }], { max: 20 }); const how = await aiSave(k); return { ok: 1, how } }
@@ -114,7 +115,7 @@ document.addEventListener("click", async e => {
   if (e.target.closest("[data-smai]")) { await aiKey(); const el = document.getElementById("smmsgs"); const m = { r: "a", t: smAiCard() }; SM.msgs.push(m); el?.insertAdjacentHTML("beforeend", smBubble(m)); scrollTo({ top: document.body.scrollHeight, behavior: "smooth" }); return }
   const sv = e.target.closest("[data-aisave]");
   if (sv) {
-    const inp = document.getElementById("aikey"), k = (inp?.value || "").trim(); if (!/^AIza[\w-]{20,}$/.test(k)) return toast("That doesn't look like a Gemini key. It starts with AIza.");
+    const inp = document.getElementById("aikey"), raw = inp?.value || "", k = aiClean(raw); if (!k) return toast(raw.trim() ? `I see ${raw.trim().length} characters starting "${raw.trim().slice(0, 4)}". A Gemini key starts with AIza. Copy it again.` : "Paste your key first.");
     sv.disabled = true; sv.textContent = "Testing…"; AI.models = null;
     try { const key0 = AI.key; AI.key = k; AI.loaded = true; await aiModels(k); const t = await aiCall("Reply with the single word: ready", [{ role: "user", parts: [{ text: "ping" }] }], { max: 20 }); const how = await aiSave(k); toast(how === "synced" ? "Gemini connected" : "Connected on this phone. Run the secrets SQL to keep it across devices."); const c = document.getElementById("aicard"); if (c) c.outerHTML = smAiCard(); }
     catch (er) { AI.key = ""; AI.loaded = false; toast(er.status === 400 || er.status === 401 || /API key/i.test(er.message || "") ? "Gemini rejected that key. Check it and try again." : er.message === "network" ? "No internet, try again." : "Couldn't connect: " + String(er.message).slice(0, 80)); sv.disabled = false; sv.textContent = "Save and test" }

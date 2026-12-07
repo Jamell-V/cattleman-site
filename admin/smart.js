@@ -242,7 +242,7 @@ function smartPage() {
 async function smSend(text) {
   const att = SM.att; text = (text || "").trim(); if ((!text && !att) || SM.busy) return; if (!text) text = "Add this product";
   SM.busy = true; const box = document.getElementById("smmsgs"), inp = document.getElementById("sminput"); if (inp) inp.value = "";
-  if (/^AIza[\w-]{30,}$/.test(text)) { /* a pasted key: never show it in the chat, just connect it */
+  if (aiClean(text) && text.replace(/\s/g, "").length < 90) { text = aiClean(text); /* a pasted key: never show it in the chat, just connect it */
     const add0 = m => { SM.msgs.push(m); box?.insertAdjacentHTML("beforeend", smBubble(m)); scrollTo({ top: document.body.scrollHeight, behavior: "smooth" }) };
     add0({ r: "a", t: "That looks like your Gemini key, so I kept it out of the chat and I'm testing it now…" });
     const r = await aiConnect(text); const last = box?.lastElementChild; SM.msgs.pop(); last?.remove();
