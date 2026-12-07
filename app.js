@@ -352,8 +352,7 @@ function spy(){if(!IS_HOME)return;var y=window.scrollY+140,cur="top";secs.forEac
 var tk=false;window.addEventListener("scroll",function(){if(!tk){tk=true;requestAnimationFrame(function(){spy();tk=false})}},{passive:true});
 
 /* ---------- hero banner: swap photos every 10 seconds ---------- */
-(function(){var imgs=$$("#heroArt img");if(imgs.length<2)return;var i=0;
- setInterval(function(){if(document.hidden)return;imgs[i].classList.remove("on");i=(i+1)%imgs.length;imgs[i].classList.add("on")},10000)})();
+(function(){setInterval(function(){if(document.hidden)return;var imgs=$$("#heroArt img");if(imgs.length<2)return;var i=0;imgs.forEach(function(m,k){if(m.classList.contains("on"))i=k;m.classList.remove("on")});imgs[(i+1)%imgs.length].classList.add("on")},10000)})();
 
 /* ---------- start ---------- */
 var qs=new URLSearchParams(location.search);
@@ -373,6 +372,9 @@ upd();spy();
 
 /* ---------- every frame takes its photo's own shape: whole photo, no bars, no cropping ---------- */
 (function(){var hero=document.querySelector(".hero"),art=document.getElementById("heroArt");
+ /* show the owner's current banner straight away (remembered from the last visit) so the old default photo never flashes */
+ try{var cb=JSON.parse(localStorage.getItem("cm_bn")||"null");if(art&&cb&&cb.length){art.innerHTML=cb.map(function(u,i){return '<img'+(i===0?' class="on"':'')+' src="'+u.replace(/"/g,"")+'" alt="" style="object-position:50% 28%">'}).join("")}
+  else if(art&&window.CATTLEMAN&&CATTLEMAN.supabaseUrl){art.classList.add("wait");setTimeout(function(){art.classList.remove("wait")},2500)}}catch(e){}
  function r(im){return im&&im.complete&&im.naturalWidth?im.naturalWidth/im.naturalHeight:0}
  var HK="cm_hr",lock=0;try{lock=+localStorage.getItem(HK)||0}catch(e){}
  function heroApply(){if(!hero||!art||!lock)return;var h=hero.clientWidth/lock,mx=Math.max(520,innerHeight*.9),tall=h>mx;hero.classList.toggle("tallimg",tall);

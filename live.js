@@ -70,7 +70,10 @@ function applySettings(s){
  var an=document.querySelector(".announce");if(an&&(s.announce||s.freeOver))an.innerHTML="Order on WhatsApp &middot; <b></b>",an.querySelector("b").textContent=txt;
  if(s.announceHide&&an)an.style.display="none";
  var ha=document.getElementById("heroArt");
- if(ha&&s.banners&&s.banners.length){ha.innerHTML="";s.banners.forEach(function(u,i){var im=document.createElement("img");im.src=u;im.alt="";if(i===0)im.className="on";im.style.objectPosition="50% 28%";ha.appendChild(im)})}
+ try{if(s.banners&&s.banners.length)localStorage.setItem("cm_bn",JSON.stringify(s.banners));else localStorage.removeItem("cm_bn")}catch(e){}
+ if(ha)ha.classList.remove("wait");
+ var same=ha&&s.banners&&s.banners.length&&[].map.call(ha.querySelectorAll("img"),function(i){return i.getAttribute("src")}).join("|")===s.banners.join("|");
+ if(ha&&s.banners&&s.banners.length&&!same){ha.innerHTML="";s.banners.forEach(function(u,i){var im=document.createElement("img");im.src=u;im.alt="";if(i===0)im.className="on";im.style.objectPosition="50% 28%";ha.appendChild(im)})}
  try{applyLook(s);applyCats(s);applyTexts(s)}catch(e){}
 }
 Promise.all([get("products?select=*&active=eq.true&order=sort.asc"),get("settings?select=value&key=eq.site")]).then(function(res){

@@ -409,3 +409,5 @@ body.pp main{padding-top:8px}
 .hero.tallimg .hero-art img{object-fit:contain!important}
 
 .hero{transition:none!important}
+
+.hero-art.wait img{opacity:0!important}
