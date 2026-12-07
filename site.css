@@ -502,7 +502,7 @@ nav.main a:hover,nav.main a.on{color:var(--leather)}
 .co-lock{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:var(--leather);padding-right:4px}
 .co-lock svg,.co-sec svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .co-wrap{max-width:1060px;margin:0 auto;padding:18px 16px 130px;display:grid;gap:16px}
-@media(min-width:900px){.co-wrap{grid-template-columns:1.25fr 1fr;align-items:start;gap:28px;padding:34px 28px 60px}.co-sum{position:sticky;top:92px}.co-bar{display:none!important}}
+@media(min-width:900px){.co-wrap{grid-template-columns:1.25fr 1fr;align-items:start;gap:28px;padding:34px 28px 60px}.co-sum{position:sticky;top:92px}}
 .co-main{display:grid;gap:16px}
 .co-card{background:#fff;border-radius:30px;padding:22px 20px;box-shadow:0 18px 40px -26px rgba(31,27,24,.45)}
 .co-card h3{display:flex;align-items:center;gap:12px;margin:0 0 16px;font-size:20px;font-weight:900;letter-spacing:-.01em}
@@ -585,3 +585,5 @@ nav.main a:hover,nav.main a.on{color:var(--leather)}
 #shop .card .nm a{background:rgba(205,201,195,.34)!important;-webkit-backdrop-filter:blur(20px) saturate(1.3)!important;backdrop-filter:blur(20px) saturate(1.3)!important;border:1px solid #111!important;box-shadow:0 4px 14px rgba(40,28,18,.07)!important;color:#111!important;font-weight:700}
 
 .story-art img.sp{opacity:0;transition:opacity .9s ease}.story-art img.sp.on{opacity:1}
+.co-wrap{padding-bottom:120px!important}
+@media(min-width:900px){.co-bar{display:flex!important;justify-content:center;gap:28px}.co-bar .btn{flex:0 1 420px}.co-bar>div{grid-auto-flow:column;align-items:baseline;gap:10px}}
