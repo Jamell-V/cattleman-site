@@ -35,3 +35,19 @@
     w.querySelector(".pkscrim").onclick = () => fin(false); w.querySelector(".pkc").onclick = () => fin(false); w.querySelector(".pkok").onclick = () => { buzz(); fin(true) };
   });
 })();
+
+/* ===== Phone back button: step back through the app, exit only from Home ===== */
+(function () {
+  try { history.replaceState({ cm: 0 }, ""); history.pushState({ cm: 1 }, "") } catch (e) { return }
+  let leaving = false;
+  addEventListener("popstate", () => {
+    if (leaving) return;
+    const keep = () => { try { history.pushState({ cm: 1 }, "") } catch (e) { } };
+    if (typeof S === "undefined") return;
+    if (S.modal) { S.modal = null; render(); return keep() }
+    if (S.sheet) { S.sheet = null; render(); return keep() }
+    if (S.stack && S.stack.length) { S.stack.pop(); render(); scrollTo(0, 0); return keep() }
+    if (S.tab && S.tab !== "home") { S.tab = "home"; render(); scrollTo(0, 0); return keep() }
+    leaving = true; history.back();
+  });
+})();
