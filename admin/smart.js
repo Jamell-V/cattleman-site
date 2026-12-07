@@ -240,8 +240,8 @@ function smartPage() {
   <div class="smbar"><label class="smcam" aria-label="Add a photo">${ic("camera")}<input type="file" accept="image/*" data-sfile="1"></label><input id="sminput" type="text" placeholder="Ask, or add a product or expense…" autocomplete="off" enterkeyhint="send"><button class="smmic" data-smic="1" aria-label="Voice note">${ic("mic")}</button><button class="smsend" data-ssend="1" aria-label="Send">${ic("send")}</button></div></div>`;
 }
 async function smSend(text) {
-  const att = SM.att; text = (text || "").trim(); if ((!text && !att) || SM.busy) return; if (!text) text = "Add this product";
-  SM.busy = true; const box = document.getElementById("smmsgs"), inp = document.getElementById("sminput"); if (inp) inp.value = "";
+  const att = SM.att; text = (text || "").trim(); if (SM.busy && Date.now() - (SM.busyAt || 0) > 35000) SM.busy = false; if ((!text && !att) || SM.busy) return; if (!text) text = "Add this product";
+  SM.busy = true; SM.busyAt = Date.now(); const box = document.getElementById("smmsgs"), inp = document.getElementById("sminput"); if (inp) inp.value = "";
   if (aiClean(text) && text.replace(/\s/g, "").length < 90) { text = aiClean(text); /* a pasted key: never show it in the chat, just connect it */
     const add0 = m => { SM.msgs.push(m); box?.insertAdjacentHTML("beforeend", smBubble(m)); scrollTo({ top: document.body.scrollHeight, behavior: "smooth" }) };
     add0({ r: "a", t: "That looks like your Gemini key, so I kept it out of the chat and I'm testing it now…" });
@@ -253,7 +253,7 @@ async function smSend(text) {
   add({ r: "u", t: text, img: att });
   const hold = { r: "a", t: '<span class="smdots"><i></i><i></i><i></i></span>' }; if (box) box.insertAdjacentHTML("beforeend", smBubble(hold)); down();
   const t0 = Date.now(); let m;
-  try { m = await smConverse(text); if (m && !m.dr && (window.CATTLEMAN || {}).aiUrl && m.t && !m.q) { const r = await smRemote(text, m.t); if (r) m.t = r } } catch (e) { m = { r: "a", t: "Sorry, I couldn't work that out. Try asking another way." } }
+  try { m = await Promise.race([smConverse(text), new Promise((_, no) => setTimeout(() => no(new Error("slow")), 32000))]); if (m && !m.dr && (window.CATTLEMAN || {}).aiUrl && m.t && !m.q) { const r = await smRemote(text, m.t); if (r) m.t = r } } catch (e) { m = { r: "a", t: "Sorry, I couldn't work that out. Try asking another way." } }
   const wait = Math.max(0, 320 - (Date.now() - t0)); if (wait) await new Promise(r => setTimeout(r, wait));
   if (box) box.lastElementChild?.remove(); add(m); if (SM.fromVoice) smSpeak(m.t + " " + (m.q || "")); SM.fromVoice = false; SM.busy = false;
 }
