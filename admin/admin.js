@@ -622,15 +622,16 @@ function sheetHTML() {
 }
 function render() {
   const app = $("#app");
-  if (!api.has()) { app.innerHTML = loginView(); return }
+  if (!api.has()) { app.innerHTML = loginView(); window.hideSplash && hideSplash(); return }
   const top = S.stack[S.stack.length - 1];
   let body;
-  if (S.loading && !S.products.length) body = '<main style="padding-top:80px"><div class="empty">Loading…</div></main>';
+  if (S.loading && !S.products.length) body = "<main></main>";
   else if (S.err) body = `<main style="padding-top:80px"><div class="empty">${esc(S.err)}<br><br><button class="btn sm" data-act="reload">Try again</button></div></main>`;
   else body = top ? SCREENS[top.id](top) : TABS[S.tab]();
   const cb = top && top.id === "pos" && S.cart.length && !S.modal ? `<button class="cbar" data-act="opencart">${ic("cart")}<span>View cart · ${S.cart.reduce((s, l) => s + l.qty, 0)} item${S.cart.reduce((s, l) => s + l.qty, 0) > 1 ? "s" : ""}</span><b>${n2(cartSub())}</b></button>` : "";
   app.innerHTML = `${api.demo ? '<div class="demo">Demo mode: practice data on this phone only</div>' : ""}${body}${top ? "" : navHTML()}${cb}${sheetHTML()}${modalHTML()}`;
   document.body.style.overflow = S.sheet || S.modal ? "hidden" : "";
+  if (!(S.loading && !S.products.length) && window.hideSplash) hideSplash();
 }
 /* ---------------- POINT OF SALE ---------------- */
 const cartSub = () => sum(S.cart, l => Math.max(0, l.qty * l.price - (+l.disc || 0)));
