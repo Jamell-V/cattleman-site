@@ -411,3 +411,13 @@ body.pp main{padding-top:8px}
 .hero{transition:none!important}
 
 .hero-art.wait img{opacity:0!important}
+
+/* category chips: exactly three fit across on phones, never cut, always inside the page margins */
+@media(max-width:899px){
+ .cats{margin-inline:0;padding:22px 0 8px;scroll-snap-type:x mandatory;gap:10px}
+ .cat{flex:0 0 calc((100% - 20px)/3);justify-content:center;padding:0 8px;overflow:hidden;text-overflow:ellipsis;scroll-snap-align:start;font-size:15px}
+}
+/* product cards are one size; the photo fills the card */
+.card .ph,.card .ph.photo{aspect-ratio:4/5!important}
+.card .ph img{object-fit:cover!important;width:100%;height:100%}
+.grid{align-items:stretch}

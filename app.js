@@ -388,7 +388,7 @@ upd();spy();
  function gmFit(){var gm=document.getElementById("gm");if(!gm)return;var sl=gm.querySelectorAll(".slide"),i=(typeof D!=="undefined"&&D&&D.img)||0,im=sl[i]&&sl[i].querySelector("img"),k=r(im);if(k)gm.style.aspectRatio=String(k)}
  window.cmGmFit=gmFit;
  function one(im){var k=r(im);if(!k)return;var t;
-  if((t=im.closest(".card .ph"))&&t.classList.contains("photo"))t.style.aspectRatio=String(k);
+  if(im.closest(".card .ph"))return;
   else if((t=im.closest(".gal-thumbs button"))){t.style.aspectRatio=String(k);t.style.width="auto";t.style.height="88px"}
   else if(im.closest("#gm"))gmFit();
   else if(art&&art.contains(im))heroFit()}
