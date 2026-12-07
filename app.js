@@ -249,7 +249,7 @@ function updPDP(){var p=D.p,col=p.col[D.ci],tot=money(p.price*D.qty);
  var href="https://wa.me/"+CONFIG.wa+"?text="+encodeURIComponent("Hello CATTLEMAN™! I'd like to "+(p.preorder?"pre-order"+(p.eta?" (ready "+p.eta+")":"")+":":"order:")+"\n"+p.n+" — "+col.n+(D.size?", "+D.size:"")+" × "+D.qty+" — "+tot+"\n\nPlease confirm availability and delivery.");
  $$("[data-wa]").forEach(function(a){a.href=href})}
 function galStep(d){var n=D.n;D.img=(D.img+d+n)%n;setImg()}
-function setImg(){$$("#gm .slide").forEach(function(s,i){s.style.opacity=i===D.img?1:0;s.setAttribute("aria-hidden",i!==D.img)});$$(".gal-thumbs button").forEach(function(b,i){b.setAttribute("aria-current",i===D.img)})}
+function setImg(){$$("#gm .slide").forEach(function(s,i){s.style.opacity=i===D.img?1:0;s.setAttribute("aria-hidden",i!==D.img)});window.cmGmFit&&cmGmFit();$$(".gal-thumbs button").forEach(function(b,i){b.setAttribute("aria-current",i===D.img)})}
 function needSize(){if(!D.size){$("#szs").classList.add("err");$("#szerr").classList.add("show");$("#szs").scrollIntoView({behavior:"smooth",block:"center"});return true}return false}
 $("#pdpPage").addEventListener("click",function(e){var t=e.target,b;if(!D)return;
  if(b=t.closest("[data-gs]")){galStep(+b.dataset.gs);return}
@@ -358,14 +358,22 @@ else if(IS_HOME){
 upd();spy();
 };
 
-/* ---------- banner: show the whole photo, height follows the photo on every device ---------- */
-(function(){var hero=document.querySelector(".hero"),art=document.getElementById("heroArt");if(!hero||!art)return;
- var bg=document.createElement("div");bg.className="hero-bg";
- function cur(){return art.querySelector("img.on")||art.querySelector("img")}
- function fit(){var im=cur();if(!im)return;if(!bg.parentNode)art.insertBefore(bg,art.firstChild);
-  if(!im.complete||!im.naturalWidth){im.addEventListener("load",fit,{once:true});return}
-  bg.style.backgroundImage='url("'+(im.currentSrc||im.src)+'")';
-  var w=hero.clientWidth,h=w*im.naturalHeight/im.naturalWidth,min=innerWidth>=900?540:500,max=Math.min(innerHeight*.92,880);
-  hero.style.minHeight=Math.round(Math.max(min,Math.min(h,max)))+"px"}
- fit();addEventListener("resize",fit);addEventListener("load",fit);
- try{new MutationObserver(function(){fit()}).observe(art,{subtree:true,childList:true,attributes:true,attributeFilter:["class"]})}catch(e){}})();
+/* ---------- every frame takes its photo's own shape: whole photo, no bars, no cropping ---------- */
+(function(){var hero=document.querySelector(".hero"),art=document.getElementById("heroArt");
+ function r(im){return im&&im.complete&&im.naturalWidth?im.naturalWidth/im.naturalHeight:0}
+ function heroFit(){if(!hero||!art)return;var im=art.querySelector("img.on")||art.querySelector("img"),k=r(im);if(!k){if(im)im.addEventListener("load",heroFit,{once:true});return}
+  var h=hero.clientWidth/k,mx=Math.max(520,innerHeight*.9),tall=h>mx;hero.classList.toggle("tallimg",tall);
+  if(tall&&!document.querySelector(".hero-bg")){var b=document.createElement("div");b.className="hero-bg";art.insertBefore(b,art.firstChild)}
+  var bg=document.querySelector(".hero-bg");if(bg)bg.style.backgroundImage='url("'+(im.currentSrc||im.src)+'")';
+  hero.style.minHeight=Math.round(Math.min(h,mx))+"px"}
+ function gmFit(){var gm=document.getElementById("gm");if(!gm)return;var sl=gm.querySelectorAll(".slide"),i=(typeof D!=="undefined"&&D&&D.img)||0,im=sl[i]&&sl[i].querySelector("img"),k=r(im);if(k)gm.style.aspectRatio=String(k)}
+ window.cmGmFit=gmFit;
+ function one(im){var k=r(im);if(!k)return;var t;
+  if((t=im.closest(".card .ph"))&&t.classList.contains("photo"))t.style.aspectRatio=String(k);
+  else if((t=im.closest(".gal-thumbs button"))){t.style.aspectRatio=String(k);t.style.width="auto";t.style.height="88px"}
+  else if(im.closest("#gm"))gmFit();
+  else if(art&&art.contains(im))heroFit()}
+ function sweep(){document.querySelectorAll(".card .ph img,.gal-thumbs img,#gm img,#heroArt img").forEach(function(im){if(im.dataset.fit!==im.currentSrc+""){if(r(im)){im.dataset.fit=im.currentSrc+"";one(im)}}})}
+ document.addEventListener("load",function(e){if(e.target&&e.target.tagName==="IMG"){one(e.target);sweep()}},true);
+ try{new MutationObserver(function(){sweep();heroFit()}).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["class"]})}catch(e){}
+ addEventListener("resize",heroFit);addEventListener("load",function(){sweep();heroFit()});sweep();heroFit()})();

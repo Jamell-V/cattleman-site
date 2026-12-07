@@ -395,3 +395,15 @@ body.pp main{padding-top:8px}
 .hero-art{background:#1a1411}
 .hero-bg{position:absolute;inset:-40px;background:center/cover no-repeat;filter:blur(30px) brightness(.62) saturate(1.1);transform:scale(1.08)}
 .hero{transition:min-height .6s ease}
+
+/* frames follow the photo's own shape, so there are no bars and nothing is cut */
+.hero-bg{display:none!important}
+.hero-art img{object-fit:cover!important}
+.hero{min-height:0}
+.grid{align-items:start}
+.card .ph.photo img,.gal-main img,.gal-thumbs img{object-fit:cover!important}
+.gal-main{transition:aspect-ratio .3s ease}
+.gal-thumbs button{width:auto;height:88px}
+
+.hero.tallimg .hero-bg{display:block!important}
+.hero.tallimg .hero-art img{object-fit:contain!important}
