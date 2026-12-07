@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>CATTLEMAN™ Western Wear</title>
+<meta name="description" content="CATTLEMAN™ — premium Zambian Western wear. Hats, boots, shirts and leather goods. Order on WhatsApp.">
+<meta property="og:title" content="CATTLEMAN™ Western Wear">
+<meta property="og:description" content="OWN YOUR WESTERN. Premium Western wear in Zambia.">
+<meta property="og:url" content="https://cattlemanzm.com/">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700;800&display=swap">
+<link rel="stylesheet" href="site.css">
+</head>
+<body>
+<div class="announce">Order on WhatsApp &middot; <b>Free Lusaka delivery over ZMW 2,500</b></div>
+
+<header class="site">
+  <div class="hbar">
+    <a class="brand" href="#top" aria-label="CATTLEMAN home"><span class="mono">C</span><span class="word">CATTLEMAN<sup>™</sup></span></a>
+    <nav class="main" aria-label="Main">
+      <a href="#top" class="on">Home</a><a href="collections/men.html">Men</a><a href="collections/women.html">Women</a><a href="collections/kids.html">Kids</a>
+    </nav>
+    <div class="hact">
+      <button class="iconbtn s-btn" id="hSearch" aria-label="Search products"></button>
+      <button class="iconbtn" id="hCart" aria-label="Open bag"><span class="badge" data-n="0">0</span></button>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+<div class="wrap">
+  <!-- HERO -->
+  <div class="hero">
+    <svg class="hero-art" viewBox="0 0 1200 900" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#120e0c"/><stop offset=".26" stop-color="#3a281e"/><stop offset=".46" stop-color="#9a6240"/><stop offset=".6" stop-color="#e2aa72"/></linearGradient>
+        <radialGradient id="sun" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#ffdca6" stop-opacity=".95"/><stop offset=".4" stop-color="#f0a867" stop-opacity=".42"/><stop offset="1" stop-color="#f0a867" stop-opacity="0"/></radialGradient>
+        <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="saturate" values="0"/></filter>
+      </defs>
+      <rect width="1200" height="900" fill="url(#sky)"/>
+      <g fill="#fff" opacity=".5"><circle cx="140" cy="70" r="1.4"/><circle cx="360" cy="140" r="1"/><circle cx="560" cy="60" r="1.2"/><circle cx="760" cy="110" r="1"/><circle cx="1000" cy="70" r="1.4"/><circle cx="1120" cy="170" r="1"/><circle cx="240" cy="220" r="1"/></g>
+      <g transform="translate(0,-80)">
+        <circle cx="860" cy="520" r="250" fill="url(#sun)"/><circle cx="860" cy="520" r="46" fill="#ffdca6" opacity=".92"/>
+        <path d="M0 560L120 552L160 505L330 502L372 548L540 556L610 520L740 518L780 556L1000 566L1200 556V1000H0Z" fill="#6a4331" opacity=".92"/>
+        <path d="M0 640L200 624L260 585L440 582L486 628L760 636L1000 620L1200 630V1000H0Z" fill="#3b261b"/>
+        <path d="M0 720Q300 690 600 712T1200 700V1000H0Z" fill="#150f0c"/>
+        <g fill="#0e0907"><rect x="1000" y="530" width="20" height="470"/><rect x="1140" y="565" width="18" height="435"/><rect x="900" y="640" width="300" height="10"/><rect x="900" y="700" width="300" height="10"/>
+        <ellipse cx="1010" cy="530" rx="80" ry="13"/><path d="M974 526C972 486 982 470 996 472Q1010 480 1024 472C1038 470 1048 486 1046 526Z"/></g>
+        <path d="M934 528Q1010 518 1086 528" stroke="#e2aa72" stroke-opacity=".6" stroke-width="1.6" fill="none"/>
+      </g>
+      <rect width="1200" height="900" filter="url(#grain)" opacity=".09"/>
+    </svg>
+    <div class="hero-in">
+      <span class="chip g">New collection</span>
+      <h1>OWN YOUR<br>WESTERN.</h1>
+      <p class="lead">Discover timeless Western style with CATTLEMAN™.</p>
+      <div class="acts">
+        <a class="btn btn-light" href="#shop" data-go="shop">Shop Now <svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        <a class="btn btn-ghost" href="#about">Our story</a>
+      </div>
+    </div>
+    <button class="hero-card" id="heroCard" aria-label="View featured product"></button>
+  </div>
+
+  <!-- CATEGORIES -->
+  <section id="categories">
+    <div class="shead"><div><span class="eyebrow">Collections</span><h2 style="margin-top:8px">Shop by category</h2></div><a class="link" href="collections/all.html" data-cat="all">View everything <svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+    <div class="tiles" id="tiles"></div>
+  </section>
+
+  <!-- SHOP -->
+  <section id="shop">
+    <div class="shead"><div><span class="eyebrow">The store</span><h2 style="margin-top:8px">Featured pieces</h2><p class="lead">Hats, boots, shirts and leather goods, priced in Zambian Kwacha.</p></div></div>
+    <div class="toolbar">
+      <label class="search"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="sr">Search products</span><input id="q" type="search" placeholder="Search hats, boots, belts…" autocomplete="off" enterkeyhint="search"><button class="fbtn" id="fbtn" type="button" aria-expanded="false" aria-controls="panel" aria-label="Filters"></button></label>
+    </div>
+    <div class="panel" id="panel" hidden>
+      <div><label for="sort">Sort by</label><select id="sort"><option value="feat">Featured</option><option value="lo">Price: low to high</option><option value="hi">Price: high to low</option><option value="az">Name A–Z</option></select></div>
+      <div><span class="lbl">Max price</span><input id="maxp" type="range" min="100" max="3500" step="50" value="3500" aria-label="Maximum price"><div class="rv"><span>ZMW 100</span><b id="maxv">ZMW 3,500</b></div></div>
+      <div><span class="lbl">Colour</span><div class="pills" id="colors"></div></div>
+      <div><button class="pill" id="stock" aria-pressed="false">In stock only</button> <button class="pill" id="reset" type="button">Reset</button></div>
+    </div>
+    <div class="cats" id="cats" role="group" aria-label="Categories"></div>
+    <div class="count"><span id="count"></span></div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <!-- STORY -->
+  <section id="about">
+    <div class="story">
+      <div class="story-art" id="storyArt">
+        <div class="lab glass"><span class="flag"><i style="background:#198a00"></i><i style="background:#de2010"></i><i style="background:#111"></i><i style="background:#ef7d00"></i></span>Proudly Zambian</div>
+      </div>
+      <div>
+        <span class="eyebrow">Our story</span>
+        <h2>Western heritage, made at home in Zambia.</h2>
+        <p>CATTLEMAN™ began with a simple idea: the confidence of cowboy culture belongs here too. We are a Zambian brand dedicated to Western wear, from the first felt hat to the last stitch on a leather belt.</p>
+        <p>Every piece in the store is chosen for how it is made and how long it lasts. Real leather, honest fabrics and classic cuts that look better the more you wear them.</p>
+        <div class="quote">Style that is rooted, never rushed.</div>
+        <a class="btn btn-dark" href="#shop" data-go="shop">Explore the collection</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- WHY -->
+  <section id="why">
+    <div class="shead"><div><span class="eyebrow">Why CATTLEMAN</span><h2 style="margin-top:8px">Built on four promises</h2></div></div>
+    <div class="why" id="whyGrid"></div>
+  </section>
+
+  <!-- GALLERY -->
+  <section id="community">
+    <div class="shead"><div><span class="eyebrow">Community</span><h2 style="margin-top:8px">Worn by you</h2><p class="lead">Real customers, real style. Tag us to be featured.</p></div></div>
+    <div class="gal" id="gal"></div>
+  </section>
+</div>
+</main>
+
+<footer id="contact">
+  <div class="fgrid">
+    <div class="fb footer-brand"><a class="brand" href="#top"><span class="mono" style="display:grid">C</span><span class="word" style="display:inline">CATTLEMAN<sup>™</sup></span></a>
+      <p>Proudly Zambian Western wear. Hats, boots, shirts and leather goods with authentic cowboy roots.</p>
+      <div class="soc" id="soc"></div></div>
+    <div><h4>Shop</h4><ul id="fshop"></ul></div>
+    <div><h4>Support</h4><ul>
+      <li><button class="l" data-info="delivery">Delivery information</button></li>
+      <li><button class="l" data-info="sizes">Size guide</button></li>
+      <li><button class="l" data-info="returns">Returns &amp; exchanges</button></li>
+      <li><button class="l" data-info="faq">How ordering works</button></li></ul></div>
+    <div><h4>Contact</h4><ul>
+      <li><a id="fwa" href="#" target="_blank" rel="noopener">WhatsApp: +260 76 612 7803</a></li>
+      <li><a href="mailto:cattlemanwear@gmail.com">cattlemanwear@gmail.com</a></li>
+      <li>Lusaka, Zambia</li>
+      <li>Mon–Sat · 09:00–18:00</li></ul></div>
+  </div>
+  <div class="legal"><span>© 2026 CATTLEMAN™. All rights reserved.</span><span>Prices in Zambian Kwacha (ZMW)</span></div>
+</footer>
+
+
+<!-- cart -->
+<div class="ov" id="cart" role="dialog" aria-modal="true" aria-label="Shopping bag"><div class="scrim" data-close></div><div class="sheet" id="cartSheet"></div></div>
+<!-- info -->
+<div class="ov" id="info" role="dialog" aria-modal="true" aria-label="Information"><div class="scrim" data-close></div><div class="sheet" id="infoSheet"></div></div>
+<div id="toasts" aria-live="polite"></div>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
