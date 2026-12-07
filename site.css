@@ -601,3 +601,15 @@ a:focus,button:focus,.card:focus,.tile:focus,[tabindex]:focus,a:focus-visible,.c
 .card:active,.card:focus,.card:focus-within,.tile:active,.tile:focus{box-shadow:none!important;filter:none!important}
 .card:active{transform:none!important}
 input,textarea{-webkit-user-select:text;user-select:text}
+
+/* touch feedback + always tappable */
+.heart,.chip,.pill,.tile,.btn,#chips button,#cats button,.iconbtn{cursor:pointer;pointer-events:auto;touch-action:manipulation;transition:transform .12s ease,background-color .15s ease,box-shadow .15s ease}
+.heart{z-index:3}
+.heart:active{transform:scale(.86)}
+.chip:active,.pill:active,#chips button:active{transform:scale(.94);background-color:rgba(31,27,24,.1)}
+.chip[aria-pressed=true]:active,#chips button[aria-pressed=true]:active{background-color:var(--ink)}
+.tile:active{transform:scale(.97)}
+.card .nm a:active{transform:scale(.96)}
+.cat{cursor:pointer;pointer-events:auto;touch-action:manipulation;transition:transform .12s ease,background-color .15s ease}
+.cat:active{transform:scale(.94)}
+.cat[aria-pressed=false]:active{background-color:rgba(31,27,24,.1)}
