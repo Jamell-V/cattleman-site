@@ -7,6 +7,8 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const money = n => "ZMW " + Math.round(+n || 0).toLocaleString("en-US");
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const CATLIST = CATS.map(c => ({ id: c.id, n: c.n }));
+function catsEff() { const s = (typeof S !== "undefined" && S.settings) || {}; const base = CATS.map(c => ({ id: c.id, n: c.n, s: c.s, img: c.img || "" })); if (!s.cats || !s.cats.length) return base; const ids = new Set(s.cats.map(c => c.id)); return [...s.cats, ...base.filter(c => !ids.has(c.id))] }
+function syncCats() { CATLIST.length = 0; catsEff().forEach(c => { CATLIST.push({ id: c.id, n: c.n || c.id }); if (!SIZESETS[c.id]) SIZESETS[c.id] = OS; if (!TYPE[c.id]) TYPE[c.id] = "wallet" }) }
 const catName = id => (CATLIST.find(c => c.id === id) || { n: id }).n;
 const SIZESETS = { hats: SZ_HAT, boots: eu(39, 46), shirts: SZ_CL, belts: SZ_BELT, acc: OS };
 const TYPE = { hats: "hat", boots: "boot", shirts: "shirt", belts: "belt", acc: "wallet" };
@@ -127,7 +129,7 @@ const tracked = p => p.stock && Object.keys(p.stock).length > 0;
 const RK = ["expense", "supplier", "customer", "quote", "bill", "batch"];
 async function load() {
   S.loading = true; render();
-  try { [S.products, S.orders] = await Promise.all([api.products(), api.orders()]); S.settings = await api.settings().catch(() => S.settings); S.err = "";
+  try { [S.products, S.orders] = await Promise.all([api.products(), api.orders()]); S.settings = await api.settings().catch(() => S.settings); syncCats(); S.err = "";
     try { for (const k of RK) S.rec[k] = await api.records(k); S.recErr = false } catch (e) { S.recErr = true } }
   catch (e) { if (e.message === "login") { api.logout(); } else S.err = "Could not load: " + e.message }
   S.loading = false; render();
@@ -157,6 +159,7 @@ function stats(k) {
 const paidOf = o => o.pay && o.pay.paid !== undefined ? +o.pay.paid : (o.status === "delivered" ? +o.total : 0);
 const payStatus = o => { const p = paidOf(o); return +o.total > 0 && p >= +o.total ? "paid" : p > 0 ? "partial" : "unpaid" };
 const thumb = p => { const c = p.col?.[0]; const u = c?.img?.[0]; return u ? `background-image:url('${/^(https?:|data:)/.test(u) ? u : "../" + u}')` : `background:${c?.c || "#e8dccb"}` };
+const AV = () => S.settings.avatar ? `<img src="${esc(S.settings.avatar)}" alt="">` : LOGO;
 const OWNER = () => S.settings.owner || "Vernon Nsofwa";
 const BIZ = () => S.settings.biz || "CATTLEMAN";
 const greet = () => { const h = new Date().getHours(); return h < 12 ? "Good Morning" : h < 17 ? "Good Afternoon" : "Good Evening" };
@@ -166,6 +169,14 @@ const waLink = (phone, text) => "https://wa.me/" + (phone || "").replace(/\D/g, 
 
 /* ---------------- icons ---------------- */
 const IC = {
+  camera: '<path d="M4 8h3l1.5-2h7L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
+  palette: '<path d="M12 3a9 9 0 100 18c1.4 0 2-1 1.5-2-.6-1.2.2-2.5 1.6-2.5H17a4 4 0 004-4c0-5-4-9.5-9-9.5z"/><circle cx="7.5" cy="11" r="1"/><circle cx="10" cy="7" r="1"/><circle cx="15" cy="7.5" r="1"/>',
+  font: '<path d="M5 19L12 5l7 14M8 14h8"/>',
+  image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h10"/>',
+  grid: '<rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/>',
+  arrup: '<path d="M12 19V5M6 11l6-6 6 6"/>', arrdn: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+  paper: '<path d="M7 3.5h8l4 4V20.5H7z"/><path d="M15 3.5V8h4M10 12h6M10 16h6"/>',
   home: '<rect x="3.5" y="3.5" width="7" height="17" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/>',
   sales: '<path d="M8 9V4.5h8V9"/><rect x="3.5" y="9" width="17" height="6" rx="2"/><path d="M6 15l-1.5 5h15L18 15M8 12h.01M12 12h.01M16 12h.01"/>',
   stock: '<rect x="3.5" y="4" width="17" height="5" rx="1.6"/><path d="M5 9v9a2 2 0 002 2h10a2 2 0 002-2V9M10 13h4"/>',
@@ -213,15 +224,20 @@ function blankProduct(cat = "hats") {
 }
 function editor(p) {
   const sizeSet = [...new Set([...SIZESETS[p.cat], ...p.sz])];
-  return `<div class="bar plain"><button class="sq" data-act="close" aria-label="Close">${ic("back")}</button><h1>${p._new ? (p.preorder ? "Add pre-order item" : "Add product") : "Edit product"}</h1></div><div class="in">
-  <label class="f"><span>Product name</span><input type="text" data-f="n" value="${esc(p.n)}" placeholder="e.g. Rancher Felt Hat"></label>
-  <div class="two"><label class="f"><span>Category</span><select data-f="cat">${CATLIST.map(c => `<option value="${c.id}" ${p.cat === c.id ? "selected" : ""}>${esc(c.n)}</option>`).join("")}</select></label>
-  <label class="f"><span>Selling price (ZMW)</span><input type="number" inputmode="numeric" min="0" data-f="price" value="${p.price || ""}"></label></div>
-  <div class="two"><label class="f"><span>Cost price (ZMW)</span><input type="number" inputmode="numeric" min="0" data-f="cost" value="${p.cost || ""}" placeholder="What you paid"></label>
-  <label class="f"><span>Low-stock alert at</span><input type="number" inputmode="numeric" min="0" data-f="reorder" value="${p.reorder ?? 5}"></label></div>
+  return `<div class="bar plain"><button class="sq" data-act="close" aria-label="Close">${ic("back")}</button><h1>${p._new ? (p.preorder ? "New Pre-order" : "New Product") : "Edit Product"}</h1></div><div class="in">
+  <h2 class="gh">Basic Information</h2>
+  <label class="f"><span>Product name *</span><input type="text" data-f="n" value="${esc(p.n)}" placeholder="e.g. Rancher Felt Hat"></label>
+  <label class="f"><span>Description</span><textarea data-f="d" placeholder="What makes this piece special?">${esc(p.d)}</textarea></label>
+  <label class="f"><span>Category</span><select data-f="cat">${CATLIST.map(c => `<option value="${c.id}" ${p.cat === c.id ? "selected" : ""}>${esc(c.n)}</option>`).join("")}</select></label>
+  <h2 class="gh">Pricing</h2>
+  <div class="two"><label class="f"><span>Cost price (ZMW)</span><input type="number" inputmode="decimal" min="0" data-f="cost" value="${p.cost || ""}" placeholder="0.00"></label>
+  <label class="f"><span>Selling price (ZMW) *</span><input type="number" inputmode="decimal" min="0" data-f="price" value="${p.price || ""}" placeholder="0.00"></label></div>
+  <label class="f"><span>Minimum selling price (optional)</span><input type="number" inputmode="decimal" min="0" data-f="minp" value="${p.minp || ""}" placeholder="Lowest you will accept"></label>
+  <h2 class="gh">Stock Settings</h2>
+  <label class="f"><span>Reorder level (low-stock alert at)</span><input type="number" inputmode="numeric" min="0" data-f="reorder" value="${p.reorder ?? 5}"></label>
   <div class="row" style="margin-top:10px"><span class="m"><b>Pre-order item</b><small>Not in stock yet. Customers can reserve it on the website.</small></span><button class="switch ${p.preorder ? "on" : ""}" data-act="toggle" data-v="preorder" aria-label="Pre-order"></button></div>
   ${p.preorder ? `<label class="f"><span>Expected arrival (shown on the website)</span><input type="text" data-f="eta" value="${esc(p.eta || "")}" placeholder="e.g. Late January"></label>` : ""}
-  <label class="f"><span>Description</span><textarea data-f="d" placeholder="What makes this piece special?">${esc(p.d)}</textarea></label>
+  <h2 class="gh">On the website</h2>
   <label class="f"><span>Details (one per line)</span><textarea data-f="mat" placeholder="Felt crown and brim&#10;Leather band">${esc((p.mat || []).join("\n"))}</textarea></label>
   <label class="f"><span>Care</span><input type="text" data-f="care" value="${esc(p.care)}" placeholder="Wipe clean with a damp cloth."></label>
   <div class="f" style="margin-top:14px"><span style="display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bottom:6px">Shows under</span><div class="chips">${["men", "women", "kids"].map(g => `<button class="chip ${p.genders.includes(g) ? "on" : ""}" data-act="gender" data-v="${g}">${g[0].toUpperCase() + g.slice(1)}</button>`).join("")}</div></div>
@@ -236,7 +252,7 @@ function editor(p) {
   <div class="sec"><h2>Sizes</h2><div class="sizes">${sizeSet.map(s => `<button class="chip ${p.sz.includes(s) ? "on" : ""}" data-act="size" data-v="${esc(s)}">${esc(s)}</button>`).join("")}</div>
   <div class="two" style="grid-template-columns:1fr auto;margin-top:10px"><input type="text" id="newsz" placeholder="Add a custom size"><button class="btn sm" data-act="addsize">Add</button></div></div>
   ${p._new ? "" : `<button class="btn bad wide" style="margin-top:28px" data-act="delp">Delete this product</button>`}
-  </div><div class="foot"><div class="btns"><button class="b-line" data-act="close">Cancel</button><button class="b-main" data-act="savep">Save product</button></div></div>`;
+  </div><div class="foot"><div class="btns"><button class="b-line" data-act="close">Cancel</button><button class="b-main" data-act="savep">${p._new ? "Add Product" : "Save Product"}</button></div></div>`;
 }
 
 
@@ -325,12 +341,42 @@ const billsDue = () => S.rec.bill.filter(b => !b.paid && b.due && b.due <= day(D
 const notifCount = () => pending().length + lowList().length + billsDue().length;
 
 /* ---------------- HOME ---------------- */
+/* ---- helpers added in v5 ---- */
+const rr = () => { const y = scrollY; render(); scrollTo(0, y) };
+const setPath = (o, path, v) => { const ks = path.split("."); let c = o; ks.slice(0, -1).forEach(k => c = (c[k] ||= {})); const l = ks[ks.length - 1]; if (v === "" && ks.length > 1) delete c[l]; else c[l] = v };
+const getPath = (o, path) => path.split(".").reduce((c, k) => c == null ? c : c[k], o);
+const imgSrc = u => /^(https?:|data:)/.test(u || "") ? u : "../" + (u || "");
+function topo(w = 360, h = 200) {
+  let d = "";
+  for (let i = 0; i < 11; i++) { const r = 14 + i * 17, pts = []; for (let k = 0; k <= 48; k++) { const t = k / 48 * Math.PI * 2, wob = 1 + .16 * Math.sin(t * 3 + i * .7) + .09 * Math.cos(t * 5 - i); pts.push([w * .72 + Math.cos(t) * r * 1.5 * wob, h * .35 + Math.sin(t) * r * wob]) } d += `<path d="M${pts.map(p => p[0].toFixed(1) + " " + p[1].toFixed(1)).join("L")}Z"/>` }
+  return `<svg class="topo" viewBox="0 0 ${w} ${h}" fill="none" stroke="#fff" stroke-width="1.4" preserveAspectRatio="xMidYMid slice">${d}</svg>`;
+}
+function donut(parts) {
+  const R = 52, C = 2 * Math.PI * R, tot = sum(parts, p => p.v); let off = 0;
+  const segs = tot > 0 ? parts.filter(p => p.v > 0).map(p => { const len = p.v / tot * C, e = `<circle cx="80" cy="80" r="${R}" fill="none" stroke="${p.c}" stroke-width="24" stroke-dasharray="${Math.max(0, len - 2).toFixed(1)} ${(C - Math.max(0, len - 2)).toFixed(1)}" stroke-dashoffset="${(-off).toFixed(1)}" transform="rotate(-90 80 80)"/>`; off += len; return e }).join("") : "";
+  return `<svg class="donut" viewBox="0 0 160 160"><circle cx="80" cy="80" r="${R}" fill="none" stroke="#eceef6" stroke-width="24"/>${segs}</svg>`;
+}
+function analytics() {
+  const st = stats("month"), profit = Math.max(0, st.gp - st.exp);
+  const parts = [{ n: "Profit", v: profit, c: "#12b886" }, { n: "Expenses", v: st.exp, c: "#e5484d" }, { n: "Cost", v: st.cost, c: "#5b5ce6" }];
+  const days = [], map = {}; for (let i = 13; i >= 0; i--) { const k = day(Date.now() - i * 864e5); days.push(k); map[k] = 0 }
+  S.orders.filter(o => COUNTED.includes(o.status)).forEach(o => { const k = day(o.created_at); if (k in map) map[k] += +o.total });
+  const labs = days.map(k => { const x = new Date(k + "T12:00"); return x.getDate() + " " + x.toLocaleString("en-GB", { month: "short" }) });
+  const byP = {}; st.os.forEach(o => o.items.forEach(i => { (byP[i.id] ||= { id: i.id, n: i.name, q: 0, r: 0 }); byP[i.id].q += i.qty; byP[i.id].r += i.qty * i.price })); const top = Object.values(byP).sort((a, b) => b.r - a.r).slice(0, 5);
+  return `<div class="sech"><h2>Analytics</h2><span class="per">This month</span></div>
+  <div class="car" id="car"><div class="slide card"><div class="dn">${donut(parts)}<div class="lg">${parts.map(p => `<div><i style="background:${p.c}"></i><span>${p.n}</span><b>${mk(p.v)}</b></div>`).join("")}</div></div></div>
+  <div class="slide card"><b>Sales, last 14 days</b>${sum(Object.values(map), x => x) ? lineChart(days.map(k => map[k]), labs) : '<div class="empty" style="padding:30px 0">No sales yet.</div>'}</div></div>
+  <div class="dots" id="dots"><i class="on"></i><i></i></div>
+  <div class="sech"><h2>Top Products</h2><button class="lnk" data-act="page" data-v="reports">See all</button></div>
+  <div class="card flush">${top.map((x, i) => { const p = prodOf(x.id); return `<div class="row"><span class="rk">${i + 1}</span>${p ? `<span class="th" style="${thumb(p)}"></span>` : ""}<span class="m"><b>${esc(x.n)}</b><small>${x.q} sold</small></span><span class="r"><b>${mk(x.r)}</b></span></div>` }).join("") || `<div class="empty" style="padding:26px 0">Your best sellers will show here.</div>`}</div>`;
+}
+/* ---- HOME ---- */
 function homeTab() {
   const st = stats("today"), nc = notifCount();
   const Q = [["newsale", "", "sales", "New Sale", "t-g"], ["newrec", "expense", "exp", "Expense", "t-r"], ["page", "close", "daycl", "Close the day", "t-t"], ["page", "customers", "users", "Customers", "t-p"],
-    ["page", "suppliers", "truck", "Suppliers", "t-v"], ["page", "quotes", "quote", "Quotations", "t-g"], ["page", "bills", "bill", "Bills", "t-b"], ["page", "preorder", "store", "Pre-order", "t-o"], ["page", "reports", "report", "Summary", "t-s"]];
+    ["page", "suppliers", "truck", "Suppliers", "t-v"], ["page", "quotes", "quote", "Quotations", "t-g"], ["page", "bills", "bill", "Bills", "t-b"], ["page", "preorder", "store", "Pre-order", "t-o"], ["page", "webedit", "web", "Website", "t-s"]];
   const pend = pending().length, low = lowList().length;
-  return `<div class="hhead">${PAT}<div class="hrow"><div class="logo">${LOGO}</div><div class="who"><b>${greet()} 👋</b><small>${esc(OWNER())}</small></div><button class="bell" data-act="page" data-v="notifs" aria-label="Notifications">${ic("bell")}${nc ? `<i>${nc > 9 ? "9+" : nc}</i>` : ""}</button></div></div>
+  return `<div class="hhead">${PAT}<div class="hrow"><div class="logo">${AV()}</div><div class="who"><b>${greet()} 👋</b><small>${esc(OWNER())}</small></div><button class="bell" data-act="page" data-v="notifs" aria-label="Notifications">${ic("bell")}${nc ? `<i>${nc > 9 ? "9+" : nc}</i>` : ""}</button></div></div>
   <div class="today"><div class="top"><span class="chip-s">${esc(BIZ())}</span><span class="chip-d">${ic("cal")}${new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(/^(\w+) /, "$1, ")}</span></div>
   <div class="lbl">Today's Sales ${eye()}</div><div class="big">${mk(st.sales)}</div>
   <div class="duo"><div><span class="ic g">${ic("up")}</span><b>${mk(st.gp)}</b><small>Gross Profit</small></div><div><span class="ic r">${ic("down")}</span><b>${mk(st.exp)}</b><small>Expenses</small></div></div></div>
@@ -340,6 +386,7 @@ function homeTab() {
   ${pend ? `<button class="note" data-act="gosales" data-v="pending"><span class="ic t-o">${ic("web")}</span><span><b>${pend} website order${pend > 1 ? "s" : ""} waiting</b><small>Confirm them so stock updates</small></span>${ic("chev")}</button>` : ""}
   ${low ? `<button class="note" data-act="gostock" data-v="low"><span class="ic t-r">${ic("alert")}</span><span><b>${low} product${low > 1 ? "s are" : " is"} running low</b><small>Time to restock</small></span>${ic("chev")}</button>` : ""}
   ${billsDue().length ? `<button class="note" data-act="page" data-v="bills"><span class="ic t-b">${ic("bill")}</span><span><b>${billsDue().length} bill${billsDue().length > 1 ? "s" : ""} due soon</b><small>Tap to see them</small></span>${ic("chev")}</button>` : ""}
+  ${analytics()}
   </main>`;
 }
 
@@ -371,18 +418,24 @@ function salesTab() {
 
 /* ---------------- STOCK ---------------- */
 const stockPill = p => { const t = stockTotal(p); return !tracked(p) ? "" : t <= 0 ? '<span class="pill out">Out of stock</span>' : t <= (+p.reorder || 5) ? '<span class="pill low">Low Stock</span>' : '<span class="pill ok">In stock</span>' };
+/* ---- STOCK ---- */
 function stockTab() {
   const items = S.products.filter(p => !p.preorder), tr = items.filter(tracked);
-  const units = sum(tr, stockTotal), val = sum(tr, p => stockTotal(p) * (+p.cost || 0)), lowN = lowList().length;
-  const q = S.pq.trim().toLowerCase();
-  const list = items.filter(p => (S.pcat === "all" || (S.pcat === "low" ? tracked(p) && stockTotal(p) <= (+p.reorder || 5) && stockTotal(p) > 0 : S.pcat === "out" ? tracked(p) && stockTotal(p) <= 0 : p.cat === S.pcat)) && (!q || (p.n + " " + catName(p.cat)).toLowerCase().includes(q)));
-  const chip = (id, l) => `<button class="chip sm ${S.pcat === id ? "on" : ""}" data-act="pcat" data-v="${id}">${l}</button>`;
-  return `<div class="bar"><h1>Stock</h1><button class="pbtn" data-act="newp">${ic("plus")}Product</button></div>
-  <main><div class="hero"><div class="lbl">Stock Value ${eye()}</div><div class="big">${mk(val)}</div>
-  <div class="stats"><div>${ic("archive")}<b>${n2(units).replace(/\.00$/, "")}</b><small>Pcs</small></div><div>${ic("tag")}<b>${items.length}</b><small>Products</small></div><div>${ic("alert")}<b>${lowN}</b><small>Low stock</small></div></div></div>
-  <div class="search"><label>${ic("search")}<input id="pq" type="search" placeholder="Search products…" value="${esc(S.pq)}"></label></div>
-  <div class="chips" style="margin-top:14px">${chip("all", "All")}${chip("low", "Low stock")}${chip("out", "Out")}${CATLIST.map(c => chip(c.id, esc(c.n))).join("")}</div>
-  <div class="card flush" style="margin-top:14px">${list.map(p => `<button class="row" data-act="prod" data-id="${esc(p.id)}"><span class="th" style="${thumb(p)}"></span><span class="m"><b>${esc(p.n)}</b><small>${tracked(p) ? n2(stockTotal(p)).replace(/\.00$/, "") + " pcs · " : ""}${n2(p.price)}</small></span><span class="r">${stockPill(p)}${!p.active ? '<span class="pill hid" style="margin-top:4px">Hidden</span>' : ""}</span></button>`).join("") || emptyBox("box", "No products found")}</div></main>`;
+  const sell = sum(tr, p => stockTotal(p) * (+p.price || 0)), cost = sum(tr, p => stockTotal(p) * (+p.cost || 0)), lowN = lowList().length;
+  const q = S.pq.trim().toLowerCase(), cc = S.pc2 || "all";
+  const isLow = p => tracked(p) && stockTotal(p) <= (+p.reorder || 5) && stockTotal(p) > 0, isOut = p => tracked(p) && stockTotal(p) <= 0;
+  const seg = S.pcat === "low" || S.pcat === "out" || S.pcat === "hid" ? S.pcat : "all";
+  let list = items.filter(p => (seg === "all" || (seg === "low" ? isLow(p) : seg === "out" ? isOut(p) : !p.active)) && (cc === "all" || p.cat === cc) && (!q || (p.n + " " + catName(p.cat)).toLowerCase().includes(q)));
+  if (S.psort === "az") list = [...list].sort((a, b) => a.n.localeCompare(b.n)); else if (S.psort === "qty") list = [...list].sort((a, b) => stockTotal(a) - stockTotal(b));
+  const sg = (id, l) => `<button class="${seg === id ? "on" : ""}" data-act="pcat" data-v="${id}">${l}</button>`;
+  const chip = (id, l, n) => `<button class="chip ${cc === id ? "on" : ""}" data-act="pcc" data-v="${id}">${l}<span class="n">${n}</span></button>`;
+  return `<div class="bar"><h1>Stock</h1><button class="pbtn g" data-act="newp">${ic("plus")}Product</button></div>
+  <main class="gv"><div class="hero g">${PAT}<div class="hl"><div><div class="lbl">Selling Value ${eye()}</div><div class="big">${mk(sell)}</div></div>${lowN ? `<button class="lowp" data-act="pcat" data-v="low">${lowN} Low</button>` : ""}</div>
+  <div class="cost"><span>Cost</span><b>${mk(cost)}</b></div></div>
+  <div class="seg4">${sg("all", "All")}${sg("out", "Out of Stock")}${sg("low", "Low Stock")}${sg("hid", "Hidden")}</div>
+  <div class="chips" style="margin-top:14px">${chip("all", "All", items.length)}${CATLIST.map(c => chip(c.id, esc(c.n), items.filter(p => p.cat === c.id).length)).join("")}</div>
+  <div class="search"><label>${ic("search")}<input id="pq" type="search" placeholder="Search products…" value="${esc(S.pq)}"></label><button class="cartb flt" data-act="psort" aria-label="Sort">${ic("sliders")}</button></div>
+  <div class="card flush" style="margin-top:14px">${list.map(p => { const t = stockTotal(p); return `<button class="row prow" data-act="prod" data-id="${esc(p.id)}"><span class="th" style="${thumb(p)}"></span><span class="m"><b class="pn">${esc(p.n)}</b><small>${tracked(p) ? `<span class="sb ${t <= 0 ? "o" : t <= (+p.reorder || 5) ? "l" : "g"}">${t <= 0 ? "Out of stock" : n2(t).replace(/\.00$/, "") + " in stock"}</span>` : "Not tracked"}${!p.active ? ' <span class="sb h">Hidden</span>' : ""}</small></span><span class="r"><b>${n2(p.price)}</b><small>${esc(catName(p.cat))}</small></span></button>` }).join("") || emptyBox("box", "No products found")}</div></main>`;
 }
 
 /* ---------------- EXPENSES ---------------- */
@@ -398,18 +451,22 @@ function expensesTab() {
 const needSql = () => '<div class="card"><b>One more setup step</b><p style="color:var(--mute);margin-top:6px">This needs a small database update. Run <b>step 3</b> of the setup SQL in Supabase (SQL Editor), then press Refresh.</p><button class="btn sm" style="margin-top:12px" data-act="reload">Refresh</button></div>';
 
 /* ---------------- MORE ---------------- */
+/* ---- MORE ---- */
 function moreTab() {
   const grp = (t, items) => `<div class="mg"><h3>${t}</h3><div class="card flush">${items.map(([i, l, s, act, v, tone]) => `<button class="mrow" data-act="${act}" data-v="${v}"><span class="mi ${tone}">${ic(i)}</span><span class="m"><b>${l}</b><small>${s}</small></span>${ic("chev")}</button>`).join("")}</div></div>`;
-  return `<div class="bar"><h1>More</h1></div><main><div class="profile"><div class="logo" style="width:58px;height:58px;border:0">${LOGO}</div><div><b>${esc(OWNER())}</b><small>${REMOTE ? esc(api.email() || "") : "Demo mode"}</small></div></div>
-  ${grp("Business", [["store", "Pre-order", S.products.filter(p => p.preorder).length + " items open for pre-order", "page", "preorder", "t-o"], ["users", "Customers", "Everyone who buys from you", "page", "customers", "t-p"], ["truck", "Suppliers", "Who you buy stock from", "page", "suppliers", "t-v"], ["quote", "Quotations", "Price quotes for customers", "page", "quotes", "t-g"], ["bill", "Bills", "Money you owe", "page", "bills", "t-b"], ["daycl", "Close the day", "Today's takings and expenses", "page", "close", "t-t"], ["report", "Summary", "Profit, sales and payments", "page", "reports", "t-s"]])}
-  ${grp("Website", [["web", "Website settings", "Banner, delivery, contact", "page", "settings", "t-p"], ["bell", "Notifications", notifCount() + " things need attention", "page", "notifs", "t-r"]])}
-  ${grp("App", [["phone", "Install on your phone", "Add to home screen", "page", "install", "t-s"], ["dl", "Export data", "Orders and expenses as CSV", "csv", "", "t-t"], ["out", REMOTE ? "Log out" : "Reset demo data", REMOTE ? "Sign out of this device" : "Clear practice data", REMOTE ? "logout" : "resetdemo", "", "t-r"]])}</main>`;
+  return `<div class="bar"><h1>More</h1></div><main><div class="bizcard">${topo()}<div class="bc-in"><label class="bav" aria-label="Change profile picture"><span class="logo">${AV()}</span><span class="cam">${ic("camera")}</span><input type="file" accept="image/*" data-upav="1"></label>
+  <div class="bc-t"><b>${esc(BIZ())}</b><small>${ic("pickup")}${esc(S.settings.loc || "Lusaka, Zambia")}</small><span class="own">Owner</span></div></div>
+  <div class="bc-f"><span>${esc(OWNER())}</span><small>${REMOTE ? esc(api.email() || "") : "Demo mode"}</small></div></div>
+  ${grp("Business", [["search", "Quick Search", "Find a product fast", "tab", "products", "t-p"], ["store", "Pre-order", S.products.filter(p => p.preorder).length + " items open for pre-order", "page", "preorder", "t-o"], ["users", "Customers", "Everyone who buys from you", "page", "customers", "t-p"], ["truck", "Suppliers", "Who you buy stock from", "page", "suppliers", "t-v"], ["quote", "Quotations", "Price quotes for customers", "page", "quotes", "t-g"], ["bill", "Bills", "Money you owe", "page", "bills", "t-b"]])}
+  ${grp("Stock & Sales", [["sales", "Transactions", "Every sale and order", "gosales", "", "t-g"], ["reorder", "Reorder suggestions", "Products running low", "gostock", "low", "t-r"], ["daycl", "Close the day", "Today's takings and expenses", "page", "close", "t-t"], ["report", "Reports", "Profit, sales and payments", "page", "reports", "t-s"], ["dl", "Export Data", "Orders as a spreadsheet", "csv", "", "t-t"]])}
+  ${grp("Website", [["web", "Website Editor", "Banner, categories, words, colours, font, menu", "page", "webedit", "t-p"], ["sliders", "Store settings", "Delivery fees, WhatsApp, social links", "page", "settings", "t-o"], ["bell", "Notifications", notifCount() + " things need attention", "page", "notifs", "t-r"]])}
+  ${grp("App", [["phone", "Install on your phone", "Add to home screen", "page", "install", "t-s"], ["out", REMOTE ? "Log out" : "Reset demo data", REMOTE ? "Sign out of this device" : "Clear practice data", REMOTE ? "logout" : "resetdemo", "", "t-r"]])}</main>`;
 }
 const TABS = { home: homeTab, orders: salesTab, products: stockTab, exp: expensesTab, more: moreTab };
 
 /* ---------------- shell ---------------- */
 function loginView() {
-  return `<div class="login"><div class="logo">${LOGO}</div><h1>CATTLEMAN Manager</h1><p class="s">Sign in to manage your store.</p>
+  return `<div class="login"><div class="logo">${AV()}</div><h1>CATTLEMAN Manager</h1><p class="s">Sign in to manage your store.</p>
   <label class="fl"><span>Email</span><input type="email" id="le" autocomplete="username" inputmode="email"></label>
   <label class="fl"><span>Password</span><input type="password" id="lp" autocomplete="current-password"></label>
   <div class="btns"><button class="b-main" data-act="login">Sign in</button></div><div class="err" id="lerr">${esc(S.err)}</div></div>`;
@@ -422,7 +479,7 @@ function navHTML() {
 function sheetHTML() {
   const s = S.sheet; if (!s) return "";
   const h = s.type === "edit" ? editor(s.p) : s.type === "order" ? orderSheet(S.orders.find(o => o.id === s.id)) : s.type === "rec" ? recSheet(s.d) : s.type === "cust" ? custSheet(s.id) : s.type === "quote" ? quoteSheet(s.d) : "";
-  return `<div class="sheet" id="sheet">${h}</div>`;
+  return `<div class="sheet${s.type === "edit" ? " grn" : s.type === "rec" && s.d.kind === "expense" ? " red" : ""}" id="sheet">${h}</div>`;
 }
 function render() {
   const app = $("#app");
@@ -579,19 +636,64 @@ function orderSheet(o) {
 }
 /* ---------------- generic records ---------------- */
 const KINDS = {
-  expense: { title: "Expense", blank: () => ({ amount: "", cat: "Stock", date: todayStr(), note: "" }), fields: [["amount", "Amount (ZMW)", "number"], ["cat", "Category", "select", EXPCATS], ["date", "Date", "date"], ["note", "Note (optional)", "text"]], ok: r => +r.amount > 0 ? "" : "Enter the amount" },
+  expense: { title: "Expense", blank: () => ({ amount: "", cat: "Stock", date: todayStr(), method: "Cash", note: "" }), fields: [["amount", "Amount (ZMW)", "number"], ["cat", "Category", "select", EXPCATS], ["date", "Date", "date"], ["note", "Note (optional)", "text"]], ok: r => +r.amount > 0 ? "" : "Enter the amount" },
   supplier: { title: "Supplier", blank: () => ({ name: "", phone: "", note: "" }), fields: [["name", "Supplier name", "text"], ["phone", "Phone", "tel"], ["note", "What they supply", "text"]], ok: r => (r.name || "").trim() ? "" : "Enter the supplier name" },
   customer: { title: "Customer", blank: () => ({ name: "", phone: "", address: "" }), fields: [["name", "Customer name", "text"], ["phone", "Phone", "tel"], ["address", "Address / town", "text"]], ok: r => (r.name || "").trim() ? "" : "Enter the customer name" },
   bill: { title: "Bill", blank: () => ({ payee: "", amount: "", due: todayStr(), note: "", paid: false }), fields: [["payee", "Who do you owe?", "text"], ["amount", "Amount (ZMW)", "number"], ["due", "Due date", "date"], ["note", "Note (optional)", "text"]], ok: r => !(r.payee || "").trim() ? "Enter who the bill is for" : +r.amount > 0 ? "" : "Enter the amount" }
 };
 function recSheet(d) {
   const K = KINDS[d.kind], r = d.r;
+  if (d.kind === "expense") return `<div class="bar plain"><button class="sq" data-act="close" aria-label="Close">${ic("back")}</button><h1>${r.id ? "Edit expense" : "Add Expense"}</h1></div><div class="in">
+  <div class="exh"><span class="exc">${ic("exp")}</span><small>Amount</small><div class="amt"><span>ZMW</span><input type="number" inputmode="decimal" min="0" placeholder="0.00" data-rf="amount" value="${esc(r.amount ?? "")}"></div></div>
+  <label class="f"><span>Date</span><input type="date" data-rf="date" value="${esc(r.date || "")}"></label>
+  <label class="f"><span>Category</span><select data-rf="cat">${EXPCATS.map(x => `<option ${r.cat === x ? "selected" : ""}>${x}</option>`).join("")}</select></label>
+  <label class="f"><span>Paid with</span><select data-rf="method">${["Cash", "Mobile Money", "Bank Transfer", "Card"].map(x => `<option ${(r.method || "Cash") === x ? "selected" : ""}>${x}</option>`).join("")}</select></label>
+  <label class="f"><span>Description (optional)</span><textarea data-rf="note" placeholder="What was this for?">${esc(r.note || "")}</textarea></label>
+  <div class="f" style="margin-top:16px"><span style="display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bottom:8px">Receipt (optional)</span>${r.receipt ? `<div class="photos"><div class="ph" style="background-image:url('${esc(r.receipt)}')"><button data-act="delreceipt" aria-label="Remove">×</button></div></div>` : `<label class="attach">${ic("camera")}Attach receipt photo<input type="file" accept="image/*" data-upr="1"></label>`}</div>
+  ${r.id ? `<button class="btn bad wide" style="margin-top:22px" data-act="delrec">Delete expense</button>` : ""}
+  </div><div class="foot"><div class="btns"><button class="b-main" data-act="saverec">${r.id ? "Save changes" : "Add Expense"}</button></div></div>`;
   return `<div class="bar plain"><button class="sq" data-act="close" aria-label="Close">${ic("back")}</button><h1>${r.id ? "Edit " : "Add "}${K.title.toLowerCase()}</h1></div><div class="in">
-  ${K.fields.map(([k, l, t, o]) => t === "select" ? `<label class="fl sel"><span>${l}</span><select data-rf="${k}">${o.map(x => `<option ${r[k] === x ? "selected" : ""}>${x}</option>`).join("")}</select></label>` : `<label class="fl"><span>${l}</span><input type="${t}" ${t === "number" ? 'inputmode="decimal" min="0"' : ""} data-rf="${k}" value="${esc(r[k] ?? "")}"></label>`).join("")}
+  ${K.fields.map(([k, l, t, o]) => t === "select" ? `<label class="f"><span>${l}</span><select data-rf="${k}">${o.map(x => `<option ${r[k] === x ? "selected" : ""}>${x}</option>`).join("")}</select></label>` : `<label class="f"><span>${l}</span><input type="${t}" ${t === "number" ? 'inputmode="decimal" min="0"' : ""} data-rf="${k}" value="${esc(r[k] ?? "")}"></label>`).join("")}
   ${d.kind === "bill" && r.id && !r.paid ? `<button class="btn ok wide" style="margin-top:20px" data-act="paybill">${ic("check")} Mark as paid (adds an expense)</button>` : ""}
   ${d.kind === "bill" && r.paid ? `<p class="hint">Paid ${r.paidOn || ""}</p>` : ""}
   ${r.id ? `<button class="btn bad wide" style="margin-top:14px" data-act="delrec">Delete</button>` : ""}
   </div><div class="foot"><div class="btns"><button class="b-line" data-act="close">Cancel</button><button class="b-main" data-act="saverec">Save</button></div></div>`;
+}
+/* ---------------- WEBSITE EDITOR ---------------- */
+const WE = [["banner", "Banner", "image"], ["cats", "Categories", "grid"], ["text", "Words", "paper"], ["look", "Colours & font", "palette"], ["menu", "Menu & logo", "menu"]];
+const WTEXT = [
+  ["Shop by category", [["catEyebrow", "Small label", "Collections"], ["catTitle", "Heading", "Shop by category"], ["catLink", "Link", "View everything"]]],
+  ["Featured pieces", [["shopEyebrow", "Small label", "The store"], ["shopTitle", "Heading", "Featured pieces"], ["shopLead", "Sentence under heading", "Hats, boots, shirts and leather goods, priced in Zambian Kwacha.", 1]]],
+  ["Our story", [["storyEyebrow", "Small label", "Our story"], ["storyTitle", "Heading", "Western heritage, made at home in Zambia."], ["story1", "First paragraph", "CATTLEMAN™ began with a simple idea: the confidence of cowboy culture belongs here too. We are a Zambian brand dedicated to Western wear, from the first felt hat to the last stitch on a leather belt.", 1], ["story2", "Second paragraph", "Every piece in the store is chosen for how it is made and how long it lasts. Real leather, honest fabrics and classic cuts that look better the more you wear them.", 1], ["storyQuote", "Quote", "Style that is rooted, never rushed."], ["storyBtn", "Button", "Explore the collection"]]],
+  ["Why us / Community", [["whyEyebrow", "Why: small label", "Why CATTLEMAN"], ["whyTitle", "Why: heading", "Built on four promises"], ["comEyebrow", "Community: small label", "Community"], ["comTitle", "Community: heading", "Worn by you"], ["comLead", "Community: sentence", "Real customers, real style. Tag us to be featured.", 1]]],
+  ["Footer", [["footAbout", "About text", "Proudly Zambian Western wear. Hats, boots, shirts and leather goods with authentic cowboy roots.", 1], ["footShopH", "Shop heading", "Shop"], ["footSupH", "Support heading", "Support"], ["footConH", "Contact heading", "Contact"], ["footMail", "Email", "cattlemanwear@gmail.com"], ["footLoc", "Location", "Lusaka, Zambia"], ["footHours", "Opening hours", "Mon–Sat · 09:00–18:00"], ["legal1", "Copyright line", "© 2026 CATTLEMAN™. All rights reserved."], ["legal2", "Currency line", "Prices in Zambian Kwacha (ZMW)"]]]
+];
+const COLS = [["leather", "Accent (buttons, links)", "#8a5636"], ["leatherD", "Accent, darker", "#5e3a22"], ["paper", "Page background", "#fbf8f3"], ["cream", "Soft background", "#f4ede2"], ["sand", "Cards and tiles", "#e8dccb"], ["ink", "Text and dark areas", "#1f1b18"]];
+const PRESETS = { Saddle: {}, Midnight: { leather: "#c8a36b", leatherD: "#9a7a47", paper: "#17140f", cream: "#211d17", sand: "#2c2720", ink: "#f4ede2" }, Forest: { leather: "#2f6b4a", leatherD: "#1f4a33", paper: "#f7f8f3", cream: "#ecefe4", sand: "#dfe5d2", ink: "#17231c" }, Desert: { leather: "#b4532a", leatherD: "#82371a", paper: "#fdf6ee", cream: "#f6e8d6", sand: "#efd7b8", ink: "#2a1a10" }, Black: { leather: "#111111", leatherD: "#000000", paper: "#ffffff", cream: "#f3f3f3", sand: "#e4e4e4", ink: "#111111" } };
+const FONTS = ["Nunito", "Lexend", "Poppins", "Montserrat", "Rubik", "DM Sans", "Raleway", "Oswald", "Playfair Display", "Cinzel", "Bebas Neue", "Roboto Slab"];
+function webeditPage() {
+  const s = S.settings, sec = S.we || "banner", g = (p, d = "") => esc(getPath(s, p) ?? d);
+  const inp = (path, label, ph = "", area) => `<label class="f"><span>${label}</span>${area ? `<textarea data-set="${path}" placeholder="${esc(ph)}">${g(path)}</textarea>` : `<input type="text" data-set="${path}" value="${g(path)}" placeholder="${esc(ph)}">`}</label>`;
+  const tg = (path, title, sub) => `<div class="row"><span class="m"><b>${title}</b>${sub ? `<small>${sub}</small>` : ""}</span><button class="switch ${getPath(s, path) ? "on" : ""}" data-act="tgset" data-v="${path}" aria-label="${title}"></button></div>`;
+  let h = "";
+  if (sec === "banner") h = `<div class="card"><b>Banner photos</b><p class="hint" style="margin:4px 0 0">They swap every 10 seconds. Wide photos look best.</p><div class="photos">${(s.banners || []).map((u, k) => `<div class="ph" style="background-image:url('${esc(imgSrc(u))}')"><button data-act="delbanner" data-v="${k}" aria-label="Remove photo">×</button></div>`).join("")}<label class="add-ph" aria-label="Add banner photo">＋<input type="file" accept="image/*" multiple data-upb="1"></label></div>
+  <p class="hint">${(s.banners || []).length ? "" : "Using the photos built into the website. Add your own to replace them."}</p></div>
+  <div class="card" style="margin-top:12px"><b>Banner words</b>${inp("hero.chip", "Small tag", "New collection")}${inp("hero.title", "Big headline (new line = new row)", "OWN YOUR\nWESTERN.", 1)}${inp("hero.lead", "Sentence under it", "Discover timeless Western style with CATTLEMAN™.", 1)}${inp("hero.btn", "Button", "Shop Now")}</div>
+  <div class="card" style="margin-top:12px"><b>Top announcement bar</b>${inp("announce", "Words (empty = free-delivery message)", "Free Lusaka delivery over ZMW 2,500")}${tg("announceHide", "Hide the bar", "Removes it from every page")}</div>`;
+  else if (sec === "cats") { const cs = catsEff(); h = `<p class="hint" style="margin:0 2px 4px">These are the tiles under the banner. Change the photo and the name, reorder, hide, or add new ones.</p>${cs.map((c, i) => `<div class="card catc ${c.hide ? "off" : ""}"><div class="ctop"><label class="cimg" style="${c.img ? `background-image:url('${esc(imgSrc(c.img))}')` : ""}" aria-label="Change photo">${c.img ? "" : ic("image")}<span class="cam">${ic("camera")}</span><input type="file" accept="image/*" data-upc="${i}"></label>
+  <div class="cf"><label class="f" style="margin:0"><span>Name on the tile</span><input type="text" data-cat="${i}:n" value="${esc(c.n || "")}"></label><label class="f" style="margin:10px 0 0"><span>Short name (filter buttons)</span><input type="text" data-cat="${i}:s" value="${esc(c.s || "")}"></label></div></div>
+  <div class="cact"><button class="sq" data-act="catup" data-v="${i}" ${i ? "" : "disabled"} aria-label="Move up">${ic("arrup")}</button><button class="sq" data-act="catdn" data-v="${i}" ${i < cs.length - 1 ? "" : "disabled"} aria-label="Move down">${ic("arrdn")}</button><button class="sq ${c.hide ? "pri" : ""}" data-act="cathide" data-v="${i}" aria-label="Show or hide">${ic(c.hide ? "eyeoff" : "eye")}</button><span class="spacer"></span>${CATS.some(x => x.id === c.id) ? "" : `<button class="sq bad" data-act="catdel" data-v="${i}" aria-label="Delete">${ic("trash")}</button>`}</div></div>`).join("")}
+  <div class="card" style="margin-top:12px"><b>Add a new category</b><div class="two" style="grid-template-columns:1fr auto;margin-top:10px;align-items:center"><input type="text" id="newcat" placeholder="e.g. Spurs"><button class="btn sm" data-act="addcat">Add</button></div><p class="hint">After adding it, give it a photo, then choose it when you add products.</p></div>` }
+  else if (sec === "text") h = WTEXT.map(([t, fs]) => `<div class="card" style="margin-top:12px"><b>${t}</b>${fs.map(([k, l, d, a]) => inp("texts." + k, l, d, a)).join("")}</div>`).join("") + `<p class="hint">Leave a box empty to keep the original words.</p>`;
+  else if (sec === "look") { const th = s.theme || {}; h = `<div class="card"><b>Colour themes</b><div class="chips" style="margin-top:12px">${Object.keys(PRESETS).map(n => `<button class="chip" data-act="preset" data-v="${n}">${n}</button>`).join("")}</div></div>
+  <div class="card" style="margin-top:12px"><b>Colours</b>${COLS.map(([k, l, d]) => `<div class="colr"><span>${l}</span><input class="sw" type="color" data-set="theme.${k}" value="${th[k] || d}"></div>`).join("")}<button class="btn line sm" style="margin-top:12px" data-act="preset" data-v="Saddle">Back to original colours</button></div>
+  <div class="card" style="margin-top:12px"><b>Font</b><label class="f"><span>Website font</span><select data-set="font.name">${FONTS.map(f => `<option ${(getPath(s, "font.name") || "Nunito") === f ? "selected" : ""}>${f}</option>`).join("")}</select></label>
+  <label class="f"><span>Text size</span><select data-set="font.scale">${[["0.9", "Smaller"], ["1", "Normal"], ["1.1", "Bigger"], ["1.2", "Largest"]].map(([v, l]) => `<option value="${v}" ${String(getPath(s, "font.scale") || "1") === v ? "selected" : ""}>${l}</option>`).join("")}</select></label></div>`; }
+  else h = `<div class="card"><b>Logo</b><p class="hint" style="margin:4px 0 0">Replaces the round "C" in the website header and footer.</p><div class="photos">${s.logo ? `<div class="ph" style="background-image:url('${esc(imgSrc(s.logo))}')"><button data-act="dellogo" aria-label="Remove">×</button></div>` : ""}<label class="add-ph" aria-label="Upload logo">＋<input type="file" accept="image/*" data-upl="1"></label></div>${inp("brand", "Brand name in the header", "CATTLEMAN")}</div>
+  <div class="card" style="margin-top:12px"><b>Menu names</b><p class="hint" style="margin:4px 0 0">Rename the links at the top of the website, or hide one.</p>${[["home", "Home"], ["men", "Men"], ["women", "Women"], ["kids", "Kids"]].map(([k, d]) => inp("nav." + k, d + " link", d) + (k === "home" ? "" : tg("nav." + k + "Hide", "Hide " + d, ""))).join("")}</div>
+  <div class="card" style="margin-top:12px"><b>Contact</b>${inp("loc", "Business location (shown in the app)", "Lusaka, Zambia")}</div>`;
+  return pageBar("Website editor") + `<div class="wenav"><div class="chips">${WE.map(([k, l, i]) => `<button class="chip ${sec === k ? "on" : ""}" data-act="we" data-v="${k}">${ic(i)}${l}</button>`).join("")}</div></div><main style="padding-top:8px">${h}</main>
+  <div class="foot"><div class="btns"><a class="b-line" href="../index.html" target="_blank" rel="noopener">View site</a><button class="b-main" data-act="saveset">Save &amp; publish</button></div></div>`;
 }
 /* ---------------- pages ---------------- */
 const reserved = id => S.orders.filter(o => o.status !== "cancelled").reduce((s, o) => s + o.items.filter(i => i.id === id).reduce((q, i) => q + i.qty, 0), 0);
@@ -680,7 +782,7 @@ function notifsPage() {
 }
 const installPage = () => pageBar("Install app") + '<main style="padding-top:16px"><div class="card"><b>Install on your phone</b><p style="color:var(--mute);margin-top:6px">Android Chrome: menu ⋮ then <i>Add to Home screen</i> or <i>Install app</i>.<br><br>iPhone Safari: Share then <i>Add to Home Screen</i>.</p></div></main>';
 const settingsPage = () => pageBar("Website settings") + `<main style="padding-top:16px">${settings()}</main>`;
-const SCREENS = { pos: posScreen, pay: payScreen, product: productScreen, preorder: preorderPage, customers: customersPage, suppliers: suppliersPage, bills: billsPage, quotes: quotesPage, close: closePage, reports: reportsPage, notifs: notifsPage, install: installPage, settings: settingsPage };
+const SCREENS = { webedit: webeditPage, pos: posScreen, pay: payScreen, product: productScreen, preorder: preorderPage, customers: customersPage, suppliers: suppliersPage, bills: billsPage, quotes: quotesPage, close: closePage, reports: reportsPage, notifs: notifsPage, install: installPage, settings: settingsPage };
 /* ---------------- events ---------------- */
 const push = s => { S.stack.push(s); S.sheet = null; S.modal = null; render(); scrollTo(0, 0) };
 const reset = () => { S.stack = []; S.sheet = null; S.modal = null };
@@ -717,7 +819,18 @@ document.addEventListener("click", async e => {
       case "rrange": S.range = v; render(); return;
       case "csv": csv(); return;
       case "delbanner": S.settings.banners.splice(+v, 1); render(); return;
-      case "saveset": { const s = S.settings; ["freeOver", "feeLusaka", "feeNation"].forEach(k => { if (s[k] !== undefined && s[k] !== "") s[k] = Math.max(0, Math.round(+s[k])); else delete s[k] }); if (s.wa) s.wa = String(s.wa).replace(/\D/g, ""); if (s.wa) s.waShow = "+" + s.wa.replace(/^(\d{3})(\d{2})(\d{3})(\d{4})$/, "$1 $2 $3 $4"); b.disabled = true; await api.saveSettings(s); toast(REMOTE ? "Saved. Website updated." : "Saved (demo)"); render(); return }
+      case "saveset": { const s = S.settings; ["freeOver", "feeLusaka", "feeNation"].forEach(k => { if (s[k] !== undefined && s[k] !== "") s[k] = Math.max(0, Math.round(+s[k])); else delete s[k] }); if (s.wa) s.wa = String(s.wa).replace(/\D/g, ""); if (s.wa) s.waShow = "+" + s.wa.replace(/^(\d{3})(\d{2})(\d{3})(\d{4})$/, "$1 $2 $3 $4"); b.disabled = true; await api.saveSettings(s); toast(REMOTE ? "Saved. Website updated." : "Saved (demo)"); syncCats(); b.disabled = false; rr(); return }
+      case "we": S.we = v; rr(); scrollTo(0, 0); return;
+      case "tgset": setPath(S.settings, v, !getPath(S.settings, v)); rr(); return;
+      case "pcc": S.pc2 = v; render(); return;
+      case "psort": S.psort = S.psort === "az" ? "qty" : S.psort === "qty" ? "" : "az"; toast(S.psort === "az" ? "Sorted A–Z" : S.psort === "qty" ? "Lowest stock first" : "Default order"); render(); return;
+      case "preset": { const pr = PRESETS[v]; if (!Object.keys(pr).length) delete S.settings.theme; else S.settings.theme = { ...pr }; rr(); toast("Colours changed. Press Save & publish."); return }
+      case "addcat": { const inp = $("#newcat"), n = (inp?.value || "").trim(); if (!n) { toast("Type the category name first"); return } const id = slug(n); const cs = (S.settings.cats ||= catsEff()); if (cs.some(c => c.id === id)) { toast("That category already exists"); return } cs.push({ id, n, s: n, img: "" }); syncCats(); rr(); return }
+      case "catup": case "catdn": { const cs = (S.settings.cats ||= catsEff()), i = +v, j = a === "catup" ? i - 1 : i + 1; if (j < 0 || j >= cs.length) return; [cs[i], cs[j]] = [cs[j], cs[i]]; rr(); return }
+      case "cathide": { const c = (S.settings.cats ||= catsEff())[+v]; c.hide = !c.hide; rr(); return }
+      case "catdel": { const cs = (S.settings.cats ||= catsEff()); if (S.products.some(p => p.cat === cs[+v].id)) { toast("Move its products to another category first"); return } cs.splice(+v, 1); syncCats(); rr(); return }
+      case "dellogo": delete S.settings.logo; rr(); return;
+      case "delreceipt": if (S.sheet?.d) { delete S.sheet.d.r.receipt; keepSheet() } return;
       case "newsale": push({ id: "pos" }); return;
       case "prod": S.ptab = "batches"; push({ id: "product", pid: id }); return;
       case "oos": toast("This item is out of stock"); return;
@@ -788,7 +901,8 @@ document.addEventListener("click", async e => {
 });
 document.addEventListener("input", e => {
   const t = e.target, sh = S.sheet, d = t.dataset;
-  if (d.set) { S.settings[d.set] = t.value; return }
+  if (d.set) { setPath(S.settings, d.set, t.value); return }
+  if (d.cat !== undefined) { const [i, k] = d.cat.split(":"); (S.settings.cats ||= catsEff())[+i][k] = t.value; return }
   if (t.id === "pq") { S.pq = t.value; render(); refocus("pq"); return }
   if (t.id === "posq") { S.pos.q = t.value; render(); refocus("posq"); return }
   if (t.id === "cq") { S.cq = t.value; render(); refocus("cq"); return }
@@ -809,7 +923,7 @@ document.addEventListener("input", e => {
   }
   if (sh?.type === "edit") {
     const p = sh.p;
-    if (d.f) { const f = d.f; if (f === "mat") p.mat = t.value.split("\n").map(x => x.trim()).filter(Boolean); else if (f === "price" || f === "cost" || f === "reorder") p[f] = +t.value; else p[f] = t.value; if (f === "cat" && t.tagName === "SELECT") { p.ty = TYPE[p.cat]; if (p._new) p.sz = [...SIZESETS[p.cat]]; p.stock = {}; keepSheet() } }
+    if (d.f) { const f = d.f; if (f === "mat") p.mat = t.value.split("\n").map(x => x.trim()).filter(Boolean); else if (f === "price" || f === "cost" || f === "reorder") p[f] = +t.value; else p[f] = t.value; if (f === "minp") p.minp = +t.value; if (f === "cat" && t.tagName === "SELECT") { p.ty = TYPE[p.cat]; if (p._new) p.sz = [...SIZESETS[p.cat]]; p.stock = {}; keepSheet() } }
     else if (d.cf) { const [ci, k] = d.cf.split(":"); p.col[+ci][k] = t.value }
     else if (d.st) p.stock[d.st] = Math.max(0, Math.floor(+t.value || 0));
   }
@@ -822,6 +936,11 @@ document.addEventListener("change", async e => {
     try { for (const f of files) { const url = await api.upload(await resize(f, 1800)); (S.settings.banners ||= []).push(url) } toast("Photos added. Press Save to publish.") } catch (er) { toast("Upload failed: " + er.message) }
     render(); return;
   }
+  const one = async (key, big, after) => { const f = t.files[0]; if (!f) return; toast("Uploading…"); try { const url = await api.upload(await resize(f, big)); after(url); if (key === "av") await api.saveSettings(S.settings); toast(key === "av" ? "Profile picture updated" : "Photo added. Press Save & publish.") } catch (er) { toast("Upload failed: " + er.message) } rr() };
+  if (t.dataset.upav !== undefined) { await one("av", 600, u => S.settings.avatar = u); return }
+  if (t.dataset.upl !== undefined) { await one("logo", 600, u => S.settings.logo = u); return }
+  if (t.dataset.upc !== undefined) { const i = +t.dataset.upc; await one("cat", 1000, u => (S.settings.cats ||= catsEff())[i].img = u); return }
+  if (t.dataset.upr !== undefined && S.sheet?.type === "rec") { await one("rc", 1200, u => S.sheet.d.r.receipt = u); return }
   if (t.dataset.up !== undefined && S.sheet?.type === "edit") {
     const p = S.sheet.p, ci = +t.dataset.up, files = [...t.files]; if (!files.length) return;
     toast("Uploading " + files.length + " photo" + (files.length > 1 ? "s" : "") + "…");
@@ -829,6 +948,7 @@ document.addEventListener("change", async e => {
     keepSheet();
   }
 });
+document.addEventListener("scroll", e => { const c = e.target; if (c.id === "car") { const k = Math.round(c.scrollLeft / (c.clientWidth * .9)); $$("#dots i").forEach((d, i) => d.classList.toggle("on", i === k)) } }, true);
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "lp") $('[data-act="login"]').click() });
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => { });
 api.has() ? load() : render();

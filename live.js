@@ -1,19 +1,50 @@
 /* Loads live products and site settings from Supabase (when configured), saves WhatsApp orders, then starts the store. */
 (function(){
 var C=window.CATTLEMAN||{},on=!!(C.supabaseUrl&&C.anonKey),started=false;
-function go(){if(started)return;started=true;window.startStore()}
+function go(){if(started)return;started=true;window.startStore();try{if(window.SITE_SETTINGS)applyTexts(window.SITE_SETTINGS)}catch(e){}}
 function H(){var h={apikey:C.anonKey,"Content-Type":"application/json"};if(C.anonKey.indexOf("sb_")!==0)h.Authorization="Bearer "+C.anonKey;return h}
 window.saveOrder=function(o){if(!on)return;try{fetch(C.supabaseUrl+"/rest/v1/rpc/place_order",{method:"POST",headers:H(),body:JSON.stringify({payload:o}),keepalive:true}).catch(function(){})}catch(e){}};
 if(!on){go();return}
 var timer=setTimeout(go,3500);
 function get(p){return fetch(C.supabaseUrl+"/rest/v1/"+p,{headers:H()}).then(function(r){return r.ok?r.json():Promise.reject()}).catch(function(){return null})}
+function esc(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
+var TH={leather:["--leather"],leatherD:["--leather-d"],paper:["--paper"],cream:["--cream"],sand:["--sand"],ink:["--ink","--char"],mute:["--mute"]};
+function applyLook(s){
+ var r=document.documentElement;
+ if(s.theme)Object.keys(TH).forEach(function(k){var v=s.theme[k];if(/^#[0-9a-f]{3,8}$/i.test(v||""))TH[k].forEach(function(n){r.style.setProperty(n,v)})});
+ if(s.font&&s.font.name){var f=String(s.font.name).replace(/[^A-Za-z0-9 ]/g,"");if(f){var l=document.createElement("link");l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family="+f.replace(/ /g,"+")+":wght@300;400;600;700;800&display=swap";document.head.appendChild(l);r.style.setProperty("--f",'"'+f+'",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif')}}
+ if(s.font&&+s.font.scale>0&&+s.font.scale!==1)r.style.fontSize=(16*s.font.scale)+"px";
+}
+function applyTexts(s){
+ var T=s.texts||{},h=s.hero||{};
+ var m={heroChip:h.chip,heroTitle:h.title,heroLead:h.lead,heroBtn:h.btn};
+ Object.keys(T).forEach(function(k){if(T[k]!=null&&T[k]!=="")m[k]=T[k]});
+ [].forEach.call(document.querySelectorAll("[data-edit]"),function(e){var v=m[e.getAttribute("data-edit")];if(v==null||v==="")return;e.innerHTML=esc(v).replace(/\n/g,"<br>")});
+ var n=s.nav||{};[].forEach.call(document.querySelectorAll("[data-nav]"),function(a){var k=a.getAttribute("data-nav");if(n[k])a.textContent=n[k];if(n[k+"Hide"])a.style.display="none"});
+ if(s.brand){[].forEach.call(document.querySelectorAll(".brand .word"),function(w){w.innerHTML=esc(s.brand)+"<sup>™</sup>"})}
+ if(s.logo){[].forEach.call(document.querySelectorAll(".brand .mono"),function(m){m.innerHTML='<img src="'+esc(s.logo)+'" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:inherit">';m.style.overflow="hidden";m.style.padding="0"})}
+ var mail=document.getElementById("fmail");if(mail&&T.footMail)mail.href="mailto:"+T.footMail;
+}
+function applyCats(s){
+ if(!window.CATS||!s.cats||!s.cats.length)return;
+ var by={};CATS.forEach(function(c){by[c.id]=c});var out=[];
+ s.cats.forEach(function(o){
+  if(!o||!o.id||o.hide)return;
+  var c=by[o.id];
+  if(!c){c={id:o.id,s:o.s||o.n,t:o.t||"#e8dccb",ty:"hat",c:"#bdb5a8",a:"#5b3d28",custom:1};CATS.push(c);catById[c.id]=c;by[c.id]=c}
+  if(o.n)c.n=o.n;if(o.s)c.s=o.s;if(o.img)c.img=o.img;if(o.t)c.t=o.t;out.push(c)});
+ var keep=CATS.filter(function(c){return out.indexOf(c)<0&&!s.cats.some(function(o){return o&&o.id===c.id})});
+ CATS.length=0;out.concat(keep).forEach(function(c){CATS.push(c)});
+}
 function applySettings(s){
  if(!s)return;window.SITE_SETTINGS=s;
  var fo=+s.freeOver>0?+s.freeOver:2500;
  var txt=s.announce||("Free Lusaka delivery over ZMW "+fo.toLocaleString("en-US"));
  var an=document.querySelector(".announce");if(an&&(s.announce||s.freeOver))an.innerHTML="Order on WhatsApp &middot; <b></b>",an.querySelector("b").textContent=txt;
+ if(s.announceHide&&an)an.style.display="none";
  var ha=document.getElementById("heroArt");
  if(ha&&s.banners&&s.banners.length){ha.innerHTML="";s.banners.forEach(function(u,i){var im=document.createElement("img");im.src=u;im.alt="";if(i===0)im.className="on";im.style.objectPosition="50% 28%";ha.appendChild(im)})}
+ try{applyLook(s);applyCats(s);applyTexts(s)}catch(e){}
 }
 Promise.all([get("products?select=*&active=eq.true&order=sort.asc"),get("settings?select=value&key=eq.site")]).then(function(res){
  var rows=res[0],st=res[1];

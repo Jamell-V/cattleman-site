@@ -389,5 +389,3 @@ body.pp main{padding-top:8px}
 @media(min-width:900px){.hero{width:min(1600px,calc(100vw - 48px))}}
 
 .sold.pre{color:#8a5a14}
-.prestrip{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border:1px solid var(--line,#e5ddd0);border-radius:20px;padding:20px;margin:8px 0 24px;background:#fbf6ec}
-#preStrip{padding:0 var(--gut,16px)}
