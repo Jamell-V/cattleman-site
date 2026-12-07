@@ -828,3 +828,14 @@ html[data-shape="pill"] .nav{border-radius:999px;width:calc(100% - 40px);padding
 html[data-shape="pill"] .lprev .lnav{border-radius:999px;left:22px;right:22px}
 .lprev .lnav{height:calc(62px + var(--nav-h,0px))}
 main{padding-bottom:calc(120px + var(--safe-b) + var(--nav-h,0px))}
+/* bottom sheets sit above the fixed footers; clean pill buttons */
+.sheet.bs{z-index:90}
+.foot .btns{gap:12px}
+.foot .b-line,.foot .b-main{border-radius:999px;height:58px;font-size:17px;white-space:nowrap;padding:0 14px}
+.foot .b-line{flex:.8;box-shadow:none}
+.foot .b-main{flex:1.2;box-shadow:0 10px 18px -12px rgba(13,71,161,.75)}
+.pos .b-main[disabled],.b-main.pos[disabled]{background:#e4e8f1;color:#9aa4bd;box-shadow:none}
+.bsin .chips.tw{display:grid;grid-template-columns:1fr 1fr;gap:12px;overflow:visible;margin:0 0 6px}
+.bsin .chips.tw .chip{display:flex;align-items:center;justify-content:center;gap:8px;height:54px;padding:0 10px;border-radius:999px;font-size:15.5px;font-weight:800;white-space:nowrap;box-shadow:none;min-width:0}
+.bsin .chips.tw .chip svg.i{width:20px;height:20px;flex:none}
+.bsin .b-main.bfull{box-shadow:0 12px 20px -14px var(--pri)}
