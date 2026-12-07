@@ -2,7 +2,7 @@
 (function(){
 var C=window.CATTLEMAN||{},on=!!(C.supabaseUrl&&C.anonKey),started=false;
 function go(){if(started)return;started=true;window.startStore()}
-function H(){return{apikey:C.anonKey,Authorization:"Bearer "+C.anonKey,"Content-Type":"application/json"}}
+function H(){var h={apikey:C.anonKey,"Content-Type":"application/json"};if(C.anonKey.indexOf("sb_")!==0)h.Authorization="Bearer "+C.anonKey;return h}
 window.saveOrder=function(o){if(!on)return;try{fetch(C.supabaseUrl+"/rest/v1/rpc/place_order",{method:"POST",headers:H(),body:JSON.stringify({payload:o}),keepalive:true}).catch(function(){})}catch(e){}};
 if(!on){go();return}
 var timer=setTimeout(go,3500);
