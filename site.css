@@ -440,3 +440,11 @@ nav.main{font-weight:800;letter-spacing:-.005em}
 nav.main a{color:#6e635a}
 nav.main a:hover,nav.main a.on{color:var(--leather)}
 @media(max-width:699px){nav.main{gap:12px}}
+
+/* menu: heavy, bigger, in the site font (it was Arial, which has no heavier weight) */
+nav.main{font-family:var(--f)!important;font-weight:900;font-size:18px;letter-spacing:-.01em;gap:12px}
+nav.main a{color:#4a4039}
+nav.main a:hover,nav.main a.on{color:var(--leather)}
+@media(max-width:699px){nav.main{gap:10px;font-size:17px}}
+@media(max-width:359px){nav.main{gap:7px;font-size:15.5px}}
+@media(min-width:900px){nav.main{font-size:19px}}
