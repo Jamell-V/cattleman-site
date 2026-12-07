@@ -625,6 +625,18 @@ function sheetHTML() {
   const h = s.type === "edit" ? editor(s.p) : s.type === "order" ? orderSheet(S.orders.find(o => o.id === s.id)) : s.type === "rec" ? recSheet(s.d) : s.type === "cust" ? custSheet(s.id) : s.type === "quote" ? quoteSheet(s.d) : "";
   const bs = s.type === "rec" && s.d.kind !== "expense"; return `<div class="sheet${s.type === "edit" ? " grn" : s.type === "rec" && s.d.kind === "expense" ? " red" : ""}${bs ? " bs" : ""}" id="sheet">${bs ? '<div class="bsx" data-act="close"></div>' : ""}${h}</div>`;
 }
+/* keep the cursor where the user is typing, even when the screen redraws */
+const FKEYS = ["id", "data-set", "data-f", "data-m", "data-rf", "data-pay", "data-op", "data-qf", "data-ql", "data-cat", "data-cf", "data-st", "data-dr"];
+function focusKey() {
+  const n = document.activeElement; if (!n || !/^(INPUT|TEXTAREA|SELECT)$/.test(n.tagName) || n.type === "file" || n.type === "checkbox") return null;
+  const q = FKEYS.filter(k => n.hasAttribute(k)).map(k => `[${k}="${CSS.escape(n.getAttribute(k))}"]`).join(""); if (!q) return null;
+  let s = null, e = null; try { s = n.selectionStart; e = n.selectionEnd } catch (x) { }
+  return { q: n.tagName.toLowerCase() + q, s, e, num: n.type === "number" };
+}
+function restoreFocus(k) {
+  if (!k) return; const n = document.querySelector(k.q); if (!n) return; n.focus({ preventScroll: true });
+  try { if (k.s != null && !k.num) n.setSelectionRange(k.s, k.e); else { const v = n.value; n.value = ""; n.value = v } } catch (x) { }
+}
 function render() {
   const app = $("#app");
   if (!api.has()) { app.innerHTML = loginView(); window.hideSplash && hideSplash(); return }
@@ -634,8 +646,13 @@ function render() {
   else if (S.err) body = `<main style="padding-top:80px"><div class="empty">${esc(S.err)}<br><br><button class="btn sm" data-act="reload">Try again</button></div></main>`;
   else body = top ? SCREENS[top.id](top) : TABS[S.tab]();
   const cb = top && top.id === "pos" && S.cart.length && !S.modal ? `<button class="cbar" data-act="opencart">${ic("cart")}<span>View cart · ${S.cart.reduce((s, l) => s + l.qty, 0)} item${S.cart.reduce((s, l) => s + l.qty, 0) > 1 ? "s" : ""}</span><b>${n2(cartSub())}</b></button>` : "";
+  const fk = focusKey();
+  const nk = top ? top.id : S.tab, sk = (S.sheet ? 1 : 0) + (S.modal ? 2 : 0), opening = sk && sk !== S.__sk, entering = nk !== S.__nk;
+  S.__sk = sk; S.__nk = nk;
   app.innerHTML = `${api.demo ? '<div class="demo">Demo mode: practice data on this phone only</div>' : ""}${body}${top ? "" : navHTML()}${cb}${sheetHTML()}${modalHTML()}`;
   document.body.style.overflow = S.sheet || S.modal ? "hidden" : "";
+  app.classList.toggle("opening", !!opening); app.classList.toggle("entering", !!entering && !opening);
+  restoreFocus(fk);
   if (!(S.loading && !S.products.length) && window.hideSplash) hideSplash();
 }
 /* ---------------- POINT OF SALE ---------------- */
@@ -915,7 +932,7 @@ const SCREENS = { smart: smartPage, profile: profilePage, pickq: pickqScreen, we
 const push = s => { S.stack.push(s); S.sheet = null; S.modal = null; render(); scrollTo(0, 0) };
 const reset = () => { S.stack = []; S.sheet = null; S.modal = null };
 function firstVariant(p) { for (let ci = 0; ci < p.col.length; ci++) for (const s of p.sz) if (varStock(p, ci, s) > 0) return [ci, s]; return [0, p.sz[0]] }
-function refocus(id) { const n = $("#" + id); if (n) { const l = n.value.length; n.focus(); try { n.setSelectionRange(l, l) } catch (e) { } } }
+function refocus(id) { const n = $("#" + id); if (n && document.activeElement !== n) { n.focus({ preventScroll: true }); const v = n.value; try { n.setSelectionRange(v.length, v.length) } catch (e) { n.value = ""; n.value = v } } }
 const keepSheet = () => { const y = $("#sheet")?.scrollTop; render(); if ($("#sheet")) $("#sheet").scrollTop = y };
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-act]"); if (!b) return; const a = b.dataset.act, v = b.dataset.v, sh = S.sheet, id = b.dataset.id;
@@ -1059,7 +1076,7 @@ document.addEventListener("input", e => {
   if (d.m !== undefined && S.modal) {
     const m = S.modal; m[d.m] = t.value;
     if (m.type === "addcart") { if (d.m === "ci") { m.size = firstSizeFor(m.p, +m.ci) } if (d.m === "ci" || d.m === "size") { render(); return } const tot = Math.max(0, (+m.qty || 0) * (+m.price || 0) - (+m.disc || 0)); $("#mt").textContent = n2(tot); $("#mt-s").textContent = (m.qty || 0) + " × " + n2(m.price); }
-    if (m.type === "cash") { render(); refocus("cashamt"); return }
+    if (m.type === "cash") { const d = S.cday || todayStr(), os = S.orders.filter(o => COUNTED.includes(o.status) && day(o.created_at) === d), cashIn = sum(os.filter(o => (o.pay?.method || "Cash") === "Cash"), paidOf), cashOut = sum(S.rec.expense.filter(x => x.date === d && (x.method || "Cash") === "Cash"), x => +x.amount), diff = (+m.amt || 0) - (cashIn - cashOut), el = $("#cdiff"); if (el) { el.textContent = m.amt === "" ? "—" : n2(Math.abs(diff)); el.style.color = diff === 0 ? "var(--ok)" : diff > 0 ? "var(--warn)" : "var(--bad)"; const l = el.parentElement.querySelector(".l"); if (l) l.textContent = diff === 0 ? "Matches" : diff > 0 ? "Extra" : "Short" } return }
     if (m.type === "addstock") { $("#mt").textContent = n2((+m.qty || 0) * (+m.cost || 0)); if (d.m === "ci" || d.m === "size") render() }
     return;
   }
@@ -1102,3 +1119,13 @@ document.addEventListener("scroll", e => { const c = e.target; if (c.id === "car
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "lp") $('[data-act="login"]').click() });
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => { });
 api.has() ? load() : render();
+
+/* touch feel: light tap vibration and soft ripple */
+document.addEventListener("pointerdown", e => {
+  const t = e.target.closest("button,[data-act],[data-sq],[data-sact],[data-ssend],label.smcam"); if (!t) return;
+  if (navigator.vibrate && e.pointerType !== "mouse") { try { navigator.vibrate(6) } catch (x) { } }
+  const r = e.target.closest(".b-main,.btn,.smbtn,.smsend"); if (r && !r.disabled) {
+    const b = r.getBoundingClientRect(), s = Math.max(b.width, b.height) * 1.6, sp = document.createElement("span");
+    sp.className = "rip"; sp.style.cssText = `width:${s}px;height:${s}px;left:${e.clientX - b.left - s / 2}px;top:${e.clientY - b.top - s / 2}px`; r.appendChild(sp); setTimeout(() => sp.remove(), 650);
+  }
+}, { passive: true });
