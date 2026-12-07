@@ -176,6 +176,7 @@ const waLink = (phone, text) => "https://wa.me/" + (phone || "").replace(/\D/g, 
 
 /* ---------------- icons ---------------- */
 const IC = {
+  mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3M9 21h6"/>', sound: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 010 6M18.500 6.500a8 8 0 010 11"/>',
   spark: '<path d="M12 3l1.9 5.1L19 10l-5.100 1.900L12 17l-1.900-5.100L5 10l5.100-1.900z"/><path d="M19 16l.8 2.200L22 19l-2.200.8L19 22l-.8-2.200L16 19l2.200-.8z"/>', send: '<path d="M21 3L10 14"/><path d="M21 3l-7 18-4-7-7-4z"/>',
   diag: '<path d="M7 17L17 7M8 7h9v9"/>', userplus: '<circle cx="9.5" cy="8" r="3.6"/><path d="M3 20c.4-3.6 3.2-5.6 6.5-5.6S15.600 16.400 16 20M18.500 8v6M15.500 11h6"/>',
   mail: '<rect x="3.500" y="5.500" width="17" height="13" rx="2.500"/><path d="M4 7l8 6 8-6"/>', pin: '<path d="M12 21s-6.500-5.800-6.500-11a6.500 6.500 0 0113 0c0 5.200-6.500 11-6.500 11z"/><circle cx="12" cy="10" r="2.400"/>',
@@ -652,7 +653,7 @@ function render() {
   app.innerHTML = `${api.demo ? '<div class="demo">Demo mode: practice data on this phone only</div>' : ""}${body}${top ? "" : navHTML()}${cb}${sheetHTML()}${modalHTML()}`;
   document.body.style.overflow = S.sheet || S.modal ? "hidden" : "";
   app.classList.toggle("opening", !!opening); app.classList.toggle("entering", !!entering && !opening); app.classList.toggle("push", !!top);
-  restoreFocus(fk);
+  restoreFocus(fk); typeof themeBar === "function" && themeBar();
   if (!(S.loading && !S.products.length) && window.hideSplash) hideSplash();
 }
 /* ---------------- POINT OF SALE ---------------- */

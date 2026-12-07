@@ -185,28 +185,28 @@ function smHelp() {
 
 function smAnswer(raw) {
   const q = raw.toLowerCase().trim(), D = smData(), has = r => r.test(q), k = d => smPeriod(q, d);
-  if (!q || has(/^(hi|hello|hey|help|what can you do)\b/)) return smHelp();
+  if (!q || has(/^(hi|hello|hey|help|what can you do)\b/)) return smTag("smHelp", smHelp());
   const sc = p => { const nm = (p.n || "").toLowerCase(); if (!nm) return 0; if (q.includes(nm)) return 99; return nm.split(/[^a-z0-9]+/).filter(w => w.length > 3 && q.includes(w)).length };
   let pr = null, ps = 0; S.products.forEach(p => { const v = sc(p); if (v > ps) { ps = v; pr = p } }); if (ps < 2 && !(ps === 1 && has(/how is|how are|tell me about/))) pr = null;
-  if (pr && !has(/best|worst|top|all products/)) return smProduct(D, pr);
-  if (has(/improv|advice|suggest|recommend|grow|increase|tips?\b|what should|what must|fix|weak/)) return smAdvice(D);
-  if (has(/forecast|predict|project|next month|end of (the )?month/)) return smForecast(D);
-  if (has(/margin|markup|mark-up|pricing|underpriced|price (too )?low/)) return smMargins(D, k());
-  if (has(/owe|debt|credit|unpaid|outstanding|pay later|balance due/) && !has(/bill/)) return smOwed(D);
-  if (has(/\bbills?\b|supplier/)) return smBills(D);
-  if (has(/profit|net |earn|made|income|bottom line/)) return smProfit(D, k());
-  if (has(/expens|spend|spent|overhead|rent|running cost/)) return smExpenses(D, k());
-  if (has(/slow|dead stock|not selling|stuck|unsold|worst|sitting/) && !has(/margin/)) return smSlow(D);
-  if (has(/best|top|popular|selling|bestsell|favou?rite/)) return smBest(D, k());
-  if (has(/stock|inventory|reorder|restock|running (low|out)|out of/)) return smStock(D);
-  if (has(/customer|buyer|client|repeat|loyal|who buys/)) return smCustomers(D);
-  if (has(/categor/)) return smCats(D, k());
-  if (has(/busiest|best day|which day|weekday|day of/)) return smDays(D);
-  if (has(/compare|trend|growth|growing|versus|\bvs\b|last week|than last/)) return smTrend(D);
-  if (has(/payment|cash|momo|mobile money|method|card/)) return smPay(D);
-  if (has(/website|online|channel|whatsapp|where.*(sales|orders)|source/)) return smChannel(D);
-  if (has(/sales|revenue|sold|turnover|takings|orders|made today|how much/)) return smSales(D, k());
-  if (has(/summary|overview|overall|how.*(doing|business|going)|performance|health|report|status/)) return smOverview(D, k());
+  if (pr && !has(/best|worst|top|all products/)) return smTag("smProduct", smProduct(D, pr));
+  if (has(/improv|advice|suggest|recommend|grow|increase|tips?\b|what should|what must|fix|weak/)) return smTag("smAdvice", smAdvice(D));
+  if (has(/forecast|predict|project|next month|end of (the )?month/)) return smTag("smForecast", smForecast(D));
+  if (has(/margin|markup|mark-up|pricing|underpriced|price (too )?low/)) return smTag("smMargins", smMargins(D, k()));
+  if (has(/owe|debt|credit|unpaid|outstanding|pay later|balance due/) && !has(/bill/)) return smTag("smOwed", smOwed(D));
+  if (has(/\bbills?\b|supplier/)) return smTag("smBills", smBills(D));
+  if (has(/profit|net |earn|made|income|bottom line/)) return smTag("smProfit", smProfit(D, k()));
+  if (has(/expens|spend|spent|overhead|rent|running cost/)) return smTag("smExpenses", smExpenses(D, k()));
+  if (has(/slow|dead stock|not selling|stuck|unsold|worst|sitting/) && !has(/margin/)) return smTag("smSlow", smSlow(D));
+  if (has(/best|top|popular|selling|bestsell|favou?rite/)) return smTag("smBest", smBest(D, k()));
+  if (has(/stock|inventory|reorder|restock|running (low|out)|out of/)) return smTag("smStock", smStock(D));
+  if (has(/customer|buyer|client|repeat|loyal|who buys/)) return smTag("smCustomers", smCustomers(D));
+  if (has(/categor/)) return smTag("smCats", smCats(D, k()));
+  if (has(/busiest|best day|which day|weekday|day of/)) return smTag("smDays", smDays(D));
+  if (has(/compare|trend|growth|growing|versus|\bvs\b|last week|than last/)) return smTag("smTrend", smTrend(D));
+  if (has(/payment|cash|momo|mobile money|method|card/)) return smTag("smPay", smPay(D));
+  if (has(/website|online|channel|whatsapp|where.*(sales|orders)|source/)) return smTag("smChannel", smChannel(D));
+  if (has(/sales|revenue|sold|turnover|takings|orders|made today|how much/)) return smTag("smSales", smSales(D, k()));
+  if (has(/summary|overview|overall|how.*(doing|business|going)|performance|health|report|status/)) return smTag("smOverview", smOverview(D, k()));
   return `I didn't quite get that, but here is the big picture.<br><br>${smOverview(D, "month")}`;
 }
 
@@ -227,24 +227,28 @@ function smWelcome() {
   const D = smData(), hl = smHealth(D), ins = smInsights(D).slice(0, 3);
   return `Hi ${esc((OWNER() || "").split(" ")[0])}, I'm your Smart Analysis assistant. I read your live sales, expenses, stock and customers, and I can add things for you. Try <i>add a product</i> with a photo, <i>spent 300 on transport</i>, or <i>download monthly report</i>.${hl ? `<div class="smscore"><div class="sc"><b>${hl.s}</b><small>/100</small></div><div><b>${hl.l}</b><small>Business health</small></div></div>` : ""}${ins.length ? "<p class='smh'>Right now</p>" + ul(ins.map(i => i.h)) : "<p class='hint'>Record a few sales and I'll start spotting patterns.</p>"}`;
 }
-const smBubble = m => m.r === "u" ? `<div class="smu">${m.img ? `<span class="smimg" style="background-image:url('${esc(m.img)}')"></span>` : ""}${esc(m.t)}</div>` : `<div class="sma"><span class="smav">${ic("spark")}</span><div class="smb${m.dr ? " dr" : ""}">${m.t}${m.dr ? smDraftCard(m.dr) : ""}</div></div>`;
+const smChips = m => m.ch && m.ch.length ? `<div class="smfu">${m.ch.map(c => `<button data-sq="${esc(c)}">${esc(c)}</button>`).join("")}</div>` : "";
+const smBubble = m => m.r === "u" ? `<div class="smu">${m.img ? `<span class="smimg" style="background-image:url('${esc(m.img)}')"></span>` : ""}${esc(m.t)}</div>` : `<div class="sma"><span class="smav">${ic("spark")}</span><div class="smcol"><div class="smb${m.dr ? " dr" : ""}">${m.t}${m.dr ? smDraftCard(m.dr) : ""}</div>${m.q ? `<div class="smq">${m.q}</div>` : ""}${smChips(m)}</div></div>`;
 function smartPage() {
   if (!SM.msgs.length) SM.msgs.push({ r: "a", t: smWelcome() });
-  return `<div class="smtop"><button class="sq" data-act="back" aria-label="Back">${ic("back")}</button><div class="smhd"><span class="smlogo">${ic("spark")}</span><div><h1>Smart Analysis</h1><small>Knows your shop</small></div></div><span class="smtag"><i></i>Live</span></div>
+  return `<div class="smtop"><button class="sq" data-act="back" aria-label="Back">${ic("back")}</button><div class="smhd"><span class="smlogo">${ic("spark")}</span><div><h1>Smart Analysis</h1><small>Knows your shop</small></div></div><button class="smspk" data-smspk="1" aria-label="Read answers aloud">${ic("sound")}</button><span class="smtag"><i></i>Live</span></div>
   <main class="smain"><div id="smmsgs">${SM.msgs.map(smBubble).join("")}</div></main>
   <div class="smdock"><div class="smchips">${SMQ.map(q => `<button data-sq="${esc(q)}">${esc(q)}</button>`).join("")}</div>
   <div id="smatt" class="smatt${SM.att ? " on" : ""}">${SM.att ? `<span class="smth" style="background-image:url('${esc(SM.att)}')"></span><span>Photo attached</span><button data-sattx="1" aria-label="Remove">${ic("x")}</button>` : ""}</div>
-  <div class="smbar"><label class="smcam" aria-label="Add a photo">${ic("camera")}<input type="file" accept="image/*" data-sfile="1"></label><input id="sminput" type="text" placeholder="Ask, or add a product or expense…" autocomplete="off" enterkeyhint="send"><button class="smsend" data-ssend="1" aria-label="Send">${ic("send")}</button></div></div>`;
+  <div id="smlive" class="smlive"><span class="orb"><i></i><i></i><i></i></span><div class="t">Listening… speak now</div><button data-smic-x="1" aria-label="Cancel">${ic("x")}</button><button class="go" data-smic-send="1">Send</button></div>
+  <div class="smbar"><label class="smcam" aria-label="Add a photo">${ic("camera")}<input type="file" accept="image/*" data-sfile="1"></label><input id="sminput" type="text" placeholder="Ask, or add a product or expense…" autocomplete="off" enterkeyhint="send"><button class="smmic" data-smic="1" aria-label="Voice note">${ic("mic")}</button><button class="smsend" data-ssend="1" aria-label="Send">${ic("send")}</button></div></div>`;
 }
 async function smSend(text) {
   const att = SM.att; text = (text || "").trim(); if ((!text && !att) || SM.busy) return; if (!text) text = "Add this product";
   SM.busy = true; const box = document.getElementById("smmsgs"), inp = document.getElementById("sminput"); if (inp) inp.value = "";
-  const add = m => { SM.msgs.push(m); if (box) box.insertAdjacentHTML("beforeend", smBubble(m)); scrollTo({ top: document.body.scrollHeight, behavior: "smooth" }) };
+  const down = () => scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+  const add = m => { SM.msgs.forEach(x => { if (x.ch) x.ch = null }); box?.querySelectorAll(".smfu").forEach(n => n.remove()); SM.msgs.push(m); if (box) { box.insertAdjacentHTML("beforeend", smBubble(m)); const el = box.lastElementChild; [...el.querySelectorAll(".smr,li,p,.smscore,.smdraft,.smq,.smfu button")].forEach((n, i) => n.style.setProperty("--i", Math.min(i, 14))) } down() };
   add({ r: "u", t: text, img: att });
-  const hold = { r: "a", t: '<span class="smdots"><i></i><i></i><i></i></span>' }; if (box) box.insertAdjacentHTML("beforeend", smBubble(hold)); scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
-  await new Promise(r => setTimeout(r, 260));
-  let a, m; try { m = smAct(text); if (m && typeof m === "object") { m = { r: "a", t: m.lead, dr: m.dr } } else if (m) m = { r: "a", t: m }; else { const t = text.toLowerCase(); if (/report|download|document|pdf|printout/.test(t)) { const k = /daily|today|day/.test(t) ? "daily" : /week/.test(t) ? "weekly" : /year|annual/.test(t) ? "yearly" : /last month/.test(t) ? "lastmonth" : "monthly"; smDownload(k); m = { r: "a", t: `I built your <b>${RKIND[k][0].toLowerCase()}</b> and it is downloading now. It includes results, sales tables, what went well, what to fix, long recommendations and a 30-day plan.<div class="smdraft">${smReportCard()}</div>` } } else { a = smAnswer(text); if ((window.CATTLEMAN || {}).aiUrl) { const r = await smRemote(text, a); if (r) a = r } m = { r: "a", t: a } } } } catch (e) { m = { r: "a", t: "Sorry, I couldn't work that out. Try another question." } }
-  if (box) box.lastElementChild?.remove(); add(m); SM.busy = false;
+  const hold = { r: "a", t: '<span class="smdots"><i></i><i></i><i></i></span>' }; if (box) box.insertAdjacentHTML("beforeend", smBubble(hold)); down();
+  const t0 = Date.now(); let m;
+  try { m = await smConverse(text); if (m && !m.dr && (window.CATTLEMAN || {}).aiUrl && m.t && !m.q) { const r = await smRemote(text, m.t); if (r) m.t = r } } catch (e) { m = { r: "a", t: "Sorry, I couldn't work that out. Try asking another way." } }
+  const wait = Math.max(0, 320 - (Date.now() - t0)); if (wait) await new Promise(r => setTimeout(r, wait));
+  if (box) box.lastElementChild?.remove(); add(m); if (SM.fromVoice) smSpeak(m.t + " " + (m.q || "")); SM.fromVoice = false; SM.busy = false;
 }
 document.addEventListener("click", e => {
   const c = e.target.closest("[data-sq]"); if (c) { smSend(c.dataset.sq); return }

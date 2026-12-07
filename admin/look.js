@@ -6,7 +6,7 @@ function applyLook() {
   const h = document.documentElement, s = h.style; h.dataset.nav = LOOK.nav; h.dataset.ui = LOOK.ui;
   s.setProperty("--nav-op", LOOK.navOp / 100); s.setProperty("--nav-blur", LOOK.navBlur + "px"); s.setProperty("--nav-shine", LOOK.navShine / 100);
   s.setProperty("--ui-op", LOOK.uiOp / 100); s.setProperty("--ui-blur", LOOK.uiBlur + "px"); s.setProperty("--ui-shine", LOOK.uiShine / 100);
-  const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = LOOK.ui === "normal" ? "#ffffff" : "#eef0fb";
+  typeof themeBar === "function" && themeBar();
 }
 const saveLook = () => { try { localStorage.setItem("cm_look", JSON.stringify(LOOK)) } catch (e) { } };
 applyLook();
