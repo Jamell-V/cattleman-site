@@ -11,6 +11,7 @@ function esc(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
 var TH={leather:["--leather"],leatherD:["--leather-d"],paper:["--paper"],cream:["--cream"],sand:["--sand"],ink:["--ink","--char"],mute:["--mute"]};
 function applyLook(s){
  var r=document.documentElement;
+ try{localStorage.setItem("cm_th",JSON.stringify(s.theme||{}))}catch(e){}
  if(s.theme)Object.keys(TH).forEach(function(k){var v=s.theme[k];if(/^#[0-9a-f]{3,8}$/i.test(v||""))TH[k].forEach(function(n){r.style.setProperty(n,v)})});
  var SYS='-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Helvetica Neue",system-ui,"Segoe UI",Roboto,Arial,sans-serif';
  function fam(name){var f=String(name||"").replace(/[^A-Za-z0-9 ]/g,"");if(!f)return null;if(f==="Apple System"||f==="SF Pro")return SYS;if(f==="Apple Rounded")return 'ui-rounded,"SF Pro Rounded",'+SYS;if(f==="Apple Serif")return 'ui-serif,"New York",Georgia,serif';var l=document.createElement("link");l.rel="stylesheet";l.href="https://fonts.googleapis.com/css2?family="+f.replace(/ /g,"+")+":wght@300;400;500;600;700;800&display=swap";document.head.appendChild(l);return '"'+f+'",'+SYS}
@@ -67,6 +68,7 @@ function applyLayout(s){
  if(L.cols==="1")css+="@media(max-width:699px){.grid{grid-template-columns:1fr!important}}";
  if(L.tcols&&L.tcols!=="2")css+="@media(max-width:699px){.tiles{grid-template-columns:repeat("+(+L.tcols||2)+",1fr)!important}}";
  if(css){var st=document.getElementById("layCss");if(!st){st=document.createElement("style");st.id="layCss";document.head.appendChild(st)}st.textContent=css}
+ try{if(css)localStorage.setItem("cm_lay",css);else localStorage.removeItem("cm_lay")}catch(e){}
 }
 function applySettings(s){
  if(!s)return;window.SITE_SETTINGS=s;

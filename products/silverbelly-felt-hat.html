@@ -16,6 +16,11 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700;800;900&display=swap">
 <link rel="stylesheet" href="../site.css">
+<script>/* apply the owner's saved layout and colours instantly (remembered from the last visit), so nothing resizes or changes colour after the page opens */
+try{var _lc=localStorage.getItem("cm_lay");if(_lc){var _st=document.createElement("style");_st.id="layCss";_st.textContent=_lc;document.head.appendChild(_st)}
+ var _th=JSON.parse(localStorage.getItem("cm_th")||"{}"),_tm={leather:["--leather"],leatherD:["--leather-d"],paper:["--paper"],cream:["--cream"],sand:["--sand"],ink:["--ink","--char"],mute:["--mute"]};
+ Object.keys(_tm).forEach(function(k){var v=_th[k];if(/^#[0-9a-f]{3,8}$/i.test(v||""))_tm[k].forEach(function(n){document.documentElement.style.setProperty(n,v)})})}catch(e){}
+</script>
 </head>
 <body class="pp">
 <div class="announce">Order on WhatsApp &middot; <b>Free Lusaka delivery over ZMW 2,500</b></div>
