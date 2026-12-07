@@ -1,5 +1,40 @@
 /* ===== Smart Analysis: chat that reads the app's real data ===== */
 const SM = { msgs: [], busy: false };
+/* ---- chat history + memory (kept on this phone) ---- */
+const SMC = () => { try { return JSON.parse(localStorage.getItem("cm_smchats") || "[]") } catch (e) { return [] } };
+const smcPut = a => { try { localStorage.setItem("cm_smchats", JSON.stringify(a.slice(0, 25))) } catch (e) { try { localStorage.setItem("cm_smchats", JSON.stringify(a.slice(0, 8))) } catch (e2) { } } };
+const smPlain = h => String(h).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+function smSave() {
+  const keep = SM.msgs.filter(m => !m.w && !m.dr && m.t && !String(m.t).includes("smdots")).slice(-60).map(m => ({ r: m.r, t: m.t })); if (!keep.some(m => m.r === "u")) return;
+  if (!SM.id) SM.id = "c" + Date.now(); const all = SMC().filter(c => c.id !== SM.id), fu = keep.find(m => m.r === "u");
+  smcPut([{ id: SM.id, title: smPlain(fu.t).slice(0, 46) || "Chat", at: Date.now(), msgs: keep }, ...all]); try { localStorage.setItem("cm_smcur", SM.id) } catch (e) { }
+}
+function smInit() {
+  if (SM.loaded) return; SM.loaded = 1; let id = ""; try { id = localStorage.getItem("cm_smcur") || "" } catch (e) { }
+  const c = SMC().find(x => x.id === id); if (c && Date.now() - c.at < 36e5 * 24) { SM.id = c.id; SM.msgs = c.msgs.map(m => ({ ...m })) }
+}
+function smNew() { SM.id = ""; SM.msgs = []; try { localStorage.removeItem("cm_smcur") } catch (e) { } }
+const SMN_ = n => { try { localStorage.setItem("cm_smnotes", JSON.stringify(n.slice(-40))) } catch (e) { } };
+function smHistPage() {
+  const L = SMC(), N = SMNOTES(), ago = t => { const d = (Date.now() - t) / 6e4; return d < 1 ? "just now" : d < 60 ? Math.round(d) + " min ago" : d < 1440 ? Math.round(d / 60) + " h ago" : new Date(t).toLocaleDateString("en-GB", { day: "numeric", month: "short" }) };
+  return pageBar("AI memory & history") + `<main style="padding-top:16px">
+  <div class="sech"><h2>What I remember</h2></div>
+  <div class="card flush">${N.length ? N.map((n, i) => `<div class="mrow" style="cursor:default"><span class="m"><b style="font-size:16px;font-weight:700">${esc(n)}</b></span><button class="sq" data-smnd="${i}" aria-label="Forget" style="width:38px;height:38px">${ic("x")}</button></div>`).join("") : `<p class="hint" style="padding:16px">Nothing yet. Tell the AI "remember: I never discount boots" or add a note below.</p>`}
+  <div style="display:flex;gap:8px;padding:12px"><input id="smnin" type="text" placeholder="Add something to remember" style="flex:1;min-width:0"><button class="btn sm" data-smna="1">Add</button></div></div>
+  <div class="sech" style="margin-top:20px"><h2>Past chats</h2></div>
+  <div class="card flush">${L.length ? L.map(c => `<div class="mrow" style="cursor:default"><button class="m" data-smopen="${c.id}" style="text-align:left;flex:1;min-width:0;background:none;border:0;padding:0"><b style="font-size:16px">${esc(c.title)}</b><small>${ago(c.at)} · ${c.msgs.length} messages</small></button><button class="sq" data-smdel="${c.id}" aria-label="Delete chat" style="width:38px;height:38px">${ic("x")}</button></div>`).join("") : `<p class="hint" style="padding:16px">Your chats are saved here automatically.</p>`}</div>
+  <button class="btn line" data-smnew="1" style="width:100%;margin-top:16px">New chat</button></main>`;
+}
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-smnd],[data-smna],[data-smopen],[data-smdel],[data-smnew],[data-smhist]"); if (!t) return; const d = t.dataset;
+  if (d.smhist !== undefined) { push({ id: "smhist" }); return }
+  if (d.smnd !== undefined) { const n = SMNOTES(); n.splice(+d.smnd, 1); SMN_(n); rr(); return }
+  if (d.smna !== undefined) { const v = (document.getElementById("smnin")?.value || "").trim(); if (!v) return; const n = SMNOTES(); n.push(v); SMN_(n); rr(); toast("I will remember that"); return }
+  if (d.smopen) { const c = SMC().find(x => x.id === d.smopen); if (c) { SM.id = c.id; SM.msgs = c.msgs.map(m => ({ ...m })); try { localStorage.setItem("cm_smcur", c.id) } catch (e) { } history.back() } return }
+  if (d.smdel) { const a = SMC().filter(x => x.id !== d.smdel); smcPut(a); if (SM.id === d.smdel) smNew(); rr(); return }
+  if (d.smnew !== undefined) { smNew(); history.back() }
+});
+
 const Z = x => "ZMW " + Math.round(+x || 0).toLocaleString("en-US");
 const pc = x => (isFinite(x) ? Math.round(x * 100) : 0) + "%";
 const sB = t => `<b>${t}</b>`;
@@ -231,8 +266,8 @@ const smChips = m => m.ch && m.ch.length ? `<div class="smfu">${m.ch.map(c => `<
 const smBubble = m => m.r === "u" ? `<div class="smu">${m.img ? `<span class="smimg" style="background-image:url('${esc(m.img)}')"></span>` : ""}${esc(m.t)}</div>` : `<div class="sma"><span class="smav">${ic("spark")}</span><div class="smcol"><div class="smb${m.dr ? " dr" : ""}">${m.t}${m.dr ? smDraftCard(m.dr) : ""}</div>${m.q ? `<div class="smq">${m.q}</div>` : ""}${smChips(m)}</div></div>`;
 function smartPage() {
   if (typeof aiKey === "function") aiKey();
-  if (!SM.msgs.length) SM.msgs.push({ r: "a", t: smWelcome() });
-  return `<div class="smtop"><button class="sq" data-act="back" aria-label="Back">${ic("back")}</button><div class="smhd"><span class="smlogo">${ic("spark")}</span><div><h1>Smart Analysis</h1><small>Knows your shop</small></div></div><button class="smspk" data-smspk="1" aria-label="Read answers aloud">${ic("sound")}</button><button class="smai${AI.key ? " on" : ""}" data-smai="1" aria-label="AI settings"><i></i>AI</button></div>
+  smInit(); if (!SM.msgs.length) SM.msgs.push({ r: "a", t: smWelcome(), w: 1 });
+  return `<div class="smtop"><button class="sq" data-act="back" aria-label="Back">${ic("back")}</button><div class="smhd"><span class="smlogo">${ic("spark")}</span><div><h1>Smart Analysis</h1><small>Knows your shop</small></div></div><button class="smspk" data-smhist="1" aria-label="Memory and history">${ic("clock")}</button><button class="smspk" data-smspk="1" aria-label="Read answers aloud">${ic("sound")}</button><button class="smai${AI.key ? " on" : ""}" data-smai="1" aria-label="AI settings"><i></i>AI</button></div>
   <main class="smain"><div id="smmsgs">${SM.msgs.map(smBubble).join("")}</div></main>
   <div class="smdock"><div class="smchips">${SMQ.map(q => `<button data-sq="${esc(q)}">${esc(q)}</button>`).join("")}</div>
   <div id="smatt" class="smatt${SM.atts?.length ? " on" : ""}">${smAttHTML()}</div>
@@ -249,7 +284,7 @@ async function smSend(text) {
     add0({ r: "a", t: r.ok ? (r.how === "synced" ? "Gemini is connected. Ask me anything about your shop." : "Gemini is connected on this phone. Run the secrets SQL later to keep it on every device.") : r.msg, ch: r.ok ? ["Business summary", "What should I improve?"] : [] }); SM.busy = false; return;
   }
   const down = () => scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
-  const add = m => { SM.msgs.forEach(x => { if (x.ch) x.ch = null }); box?.querySelectorAll(".smfu").forEach(n => n.remove()); SM.msgs.push(m); if (box) { box.insertAdjacentHTML("beforeend", smBubble(m)); const el = box.lastElementChild; [...el.querySelectorAll(".smr,li,p,.smscore,.smdraft,.smq,.smfu button")].forEach((n, i) => n.style.setProperty("--i", Math.min(i, 14))) } down() };
+  const add = m => { SM.msgs.forEach(x => { if (x.ch) x.ch = null }); box?.querySelectorAll(".smfu").forEach(n => n.remove()); SM.msgs.push(m); smSave(); if (box) { box.insertAdjacentHTML("beforeend", smBubble(m)); const el = box.lastElementChild; [...el.querySelectorAll(".smr,li,p,.smscore,.smdraft,.smq,.smfu button")].forEach((n, i) => n.style.setProperty("--i", Math.min(i, 14))) } down() };
   add({ r: "u", t: text, img: att });
   const hold = { r: "a", t: '<span class="smdots"><i></i><i></i><i></i></span>' }; if (box) box.insertAdjacentHTML("beforeend", smBubble(hold)); down();
   const t0 = Date.now(); let m;

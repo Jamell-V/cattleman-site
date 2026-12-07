@@ -111,6 +111,7 @@ function smParseExpense(raw) {
 function smAct(raw) {
   const t = raw.toLowerCase().trim(), att = SM.att && !SMSITE.test(t) ? SM.att : null; let d = null;
   const nm = t.match(/^(?:remember|note|teach me|learn)\s*(?:that|:)?\s*(.+)/); if (nm) { const n = SMNOTES(); n.push(nm[1].trim()); try { localStorage.setItem("cm_smnotes", JSON.stringify(n.slice(-30))) } catch (e) { } return `Got it. I will remember: <b>${esc(nm[1].trim())}</b>`; }
+  const fg = t.match(/^(?:forget|delete note|remove note)\s*(?:that|:)?\s*(.+)/); if (fg) { const q = fg[1].trim(), n = SMNOTES(), k = n.filter(x => !x.toLowerCase().includes(q)); SMN_(k); return n.length === k.length ? "I could not find a note about <b>" + esc(q) + "</b>." : "Done, I forgot " + (n.length - k.length) + " note" + (n.length - k.length > 1 ? "s" : "") + " about <b>" + esc(q) + "</b>." }
   if (/what (have you|did you) learn|what do you know about (me|my)|my style|about my shop/.test(t)) return smLearned();
   const mv = t.match(/(?:move|make|set|switch|change)\s+(.+?)\s+(?:to|as|into)\s+(pre-?order|in stock|stock)\b/) || t.match(/^(.+?)\s+is\s+(?:now\s+)?(?:available|in stock|back in stock)/);
   if (mv) { const q = mv[1].trim(); const p = S.products.find(x => x.n && (q.includes(x.n.toLowerCase()) || x.n.toLowerCase().includes(q))); if (p) { d = { kind: "move", p, to: /pre/.test(mv[2] || "") ? 1 : 0, done: 0 } } }

@@ -67,7 +67,9 @@ Rules:
   or {"action":"product","name":"text","category":"hats|boots|shirts|belts|acc","price":number,"cost":number,"qty":number,"colour":"text","preorder":true|false,"description":"2-3 sentences in the shop's style"}
   Use 0 for unknown numbers. Today is ${todayStr()}.
 ${AISITE()}
-- Owner notes to respect: ${JSON.stringify(SMNOTES())}.`;
+- Owner notes to respect: ${JSON.stringify(SMNOTES())}.
+- MEMORY: when the owner tells you a lasting fact or preference about their business (a rule, a habit, a supplier, a target), add one extra line at the very end of your reply: MEMORY: <the fact in a short sentence>. Never for one-off questions. Use the notes above as things you already know; do not ask again.
+- Earlier chats with this owner (titles): ${JSON.stringify(SMC().slice(0, 6).map(c => c.title))}.`;
 function aiFmt(t) {
   const lines = esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").split(/\n/); let out = "", ul_ = false;
   for (const l0 of lines) { const l = l0.trim(), m = l.match(/^[-*•]\s+(.*)/); if (m) { if (!ul_) { out += "<ul>"; ul_ = true } out += `<li>${m[1]}</li>` } else { if (ul_) { out += "</ul>"; ul_ = false } if (l) out += `<p>${l}</p>` } }
@@ -81,6 +83,8 @@ async function smAI(text, ctl) {
   let raw; try { raw = await aiCall(AISYS(), contents) } catch (e) { if (ctl && ctl.dead) return null; SM.aiErr = e; toast("AI did not answer (" + String(e.message).slice(0, 60) + "). Using built-in analysis."); return null }
   if (ctl && ctl.dead) return null;
   if (/"action"\s*:/.test(raw)) { const mm = raw.match(/\{[\s\S]*\}/); try { const j = JSON.parse(mm[0]); const id = aiDraft(j); if (id) return { r: "a", t: pick(["Done, here's the draft. Check it and confirm.", "Got it. Have a look and tap to save."]), dr: id } } catch (e) { } return null }
+  const mem = [...raw.matchAll(/^\s*MEMORY:\s*(.+)$/gim)].map(x => x[1].trim().replace(/[*_`]/g, "")).filter(x => x.length > 3 && x.length < 160); raw = raw.replace(/^\s*MEMORY:.*$/gim, "").trim();
+  if (mem.length) { const n = SMNOTES(); mem.forEach(x => { if (!n.some(y => y.toLowerCase() === x.toLowerCase())) n.push(x) }); SMN_(n) }
   let chips = []; const m = raw.match(/\n?\s*CHIPS:\s*(.+)$/im); let body = raw; if (m) { chips = m[1].split("|").map(x => x.trim().replace(/[*_`]/g, "")).filter(Boolean).slice(0, 3); body = raw.slice(0, m.index) }
   SM.offer = chips[0] || ""; SM.last = "ai"; return { r: "a", t: aiFmt(body.trim()), ch: chips, ai: 1 };
 }
