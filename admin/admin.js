@@ -173,6 +173,7 @@ const waLink = (phone, text) => "https://wa.me/" + (phone || "").replace(/\D/g, 
 
 /* ---------------- icons ---------------- */
 const IC = {
+  spark: '<path d="M12 3l1.9 5.1L19 10l-5.100 1.900L12 17l-1.900-5.100L5 10l5.100-1.900z"/><path d="M19 16l.8 2.200L22 19l-2.200.8L19 22l-.8-2.200L16 19l2.200-.8z"/>', send: '<path d="M21 3L10 14"/><path d="M21 3l-7 18-4-7-7-4z"/>',
   diag: '<path d="M7 17L17 7M8 7h9v9"/>', userplus: '<circle cx="9.5" cy="8" r="3.6"/><path d="M3 20c.4-3.6 3.2-5.6 6.5-5.6S15.600 16.400 16 20M18.500 8v6M15.500 11h6"/>',
   mail: '<rect x="3.500" y="5.500" width="17" height="13" rx="2.500"/><path d="M4 7l8 6 8-6"/>', pin: '<path d="M12 21s-6.500-5.800-6.500-11a6.500 6.500 0 0113 0c0 5.200-6.500 11-6.500 11z"/><circle cx="12" cy="10" r="2.400"/>',
   building: '<rect x="5" y="3.500" width="14" height="17" rx="2"/><path d="M9 8h.01M13 8h.01M9 12h.01M13 12h.01M10 20.500v-4h4v4"/>', contact: '<rect x="4" y="3.500" width="16" height="17" rx="2.500"/><circle cx="12" cy="10" r="2.500"/><path d="M7.500 17c.6-2 2.300-3 4.500-3s3.900 1 4.500 3"/>',
@@ -596,6 +597,7 @@ function moreTab() {
   return `<div class="bar"><h1>More</h1></div><main><div class="bizcard">${topo()}<div class="bc-in"><label class="bav" aria-label="Change profile picture"><span class="logo">${AV()}</span><span class="cam">${ic("camera")}</span><input type="file" accept="image/*" data-upav="1"></label>
   <div class="bc-t"><b>${esc(BIZ())}</b><small>${ic("pickup")}${esc(S.settings.loc || "Lusaka, Zambia")}</small><span class="own">Owner</span></div></div>
   <div class="bc-f"><span>${esc(OWNER())}</span><small>${REMOTE ? esc(api.email() || "") : "Demo mode"}</small></div></div>
+  <button class="smcard" data-act="page" data-v="smart"><span class="smic">${ic("spark")}</span><span class="m"><b>Smart Analysis</b><small>Ask AI about your sales, profit, stock and what to improve</small></span>${ic("chev")}</button>
   ${grp("Business", [["search", "Quick Search", "Find a product fast", "tab", "products", "t-p"], ["store", "Pre-order", S.products.filter(p => p.preorder).length + " items open for pre-order", "page", "preorder", "t-o"], ["users", "Customers", "Everyone who buys from you", "page", "customers", "t-p"], ["truck", "Suppliers", "Who you buy stock from", "page", "suppliers", "t-v"], ["quote", "Quotations", "Price quotes for customers", "page", "quotes", "t-g"], ["bill", "Bills", "Money you owe", "page", "bills", "t-b"]])}
   ${grp("Stock & Sales", [["sales", "Transactions", "Every sale and order", "gosales", "", "t-g"], ["reorder", "Reorder suggestions", "Products running low", "gostock", "low", "t-r"], ["daycl", "Close the day", "Today's takings and expenses", "page", "close", "t-t"], ["report", "Reports", "Profit, sales and payments", "page", "reports", "t-s"], ["dl", "Export Data", "Orders as a spreadsheet", "csv", "", "t-t"]])}
   ${grp("Website", [["web", "Website Editor", "Banner, categories, words, colours, font, menu", "page", "webedit", "t-p"], ["sliders", "Store settings", "Delivery fees, WhatsApp, social links", "page", "settings", "t-o"], ["bell", "Notifications", notifCount() + " things need attention", "page", "notifs", "t-r"]])}
@@ -905,7 +907,7 @@ function profilePage() {
   <a class="btn line wide" style="margin-top:16px" href="../index.html" target="_blank" rel="noopener">${ic("web")} View website</a>
   ${REMOTE ? '<button class="btn bad wide" style="margin-top:12px" data-act="logout">Log out</button>' : '<button class="btn bad wide" style="margin-top:12px" data-act="resetdemo">Reset demo data</button>'}</main>`;
 }
-const SCREENS = { profile: profilePage, pickq: pickqScreen, webedit: webeditPage, pos: posScreen, pay: payScreen, product: productScreen, preorder: preorderPage, customers: customersPage, suppliers: suppliersPage, bills: billsPage, quotes: quotesPage, close: closePage, reports: reportsPage, notifs: notifsPage, install: installPage, settings: settingsPage };
+const SCREENS = { smart: smartPage, profile: profilePage, pickq: pickqScreen, webedit: webeditPage, pos: posScreen, pay: payScreen, product: productScreen, preorder: preorderPage, customers: customersPage, suppliers: suppliersPage, bills: billsPage, quotes: quotesPage, close: closePage, reports: reportsPage, notifs: notifsPage, install: installPage, settings: settingsPage };
 /* ---------------- events ---------------- */
 const push = s => { S.stack.push(s); S.sheet = null; S.modal = null; render(); scrollTo(0, 0) };
 const reset = () => { S.stack = []; S.sheet = null; S.modal = null };
