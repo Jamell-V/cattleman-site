@@ -150,9 +150,9 @@ $("#storyArt").insertAdjacentHTML("afterbegin",'<div class="a1">'+art("hat","#bd
 (function(){var f=P[0];$("#heroCard").innerHTML='<span class="t">'+pArt(f)+'</span><span><small>Featured</small><b>'+f.n+'</b><small>'+money(f.price)+'</small></span>';$("#heroCard").onclick=function(){location.href=pageUrl(f.id)}})();
 /* tiles */
 $("#tiles").innerHTML=CATS.map(function(c){var n=P.filter(function(p){return p.cat===c.id}).length;
- return '<button class="tile" data-cat="'+c.id+'" style="--t:'+c.t+'" aria-label="Shop '+c.n+'"><span class="im"><span class="art'+(c.img?" photo":"")+'">'+(c.img?'<img src="'+(/^(https?:|data:)/.test(c.img)?c.img:BASE+c.img)+'" alt="" loading="lazy">':art(c.ty,c.c,c.a,c.o))+'</span></span><span class="lab"><span><b>'+c.n+'</b><small>'+n+' pieces</small></span><span class="circ">'+ic("arrow")+'</span></span></button>'}).join("");
+ return '<button class="tile" data-cat="'+c.id+'" style="--t:'+c.t+'" aria-label="Shop '+c.n+'"><span class="im"><span class="art'+(c.img?" photo":"")+'">'+(c.img?'<img src="'+(/^(https?:|data:)/.test(c.img)?c.img:BASE+c.img)+'" alt="" loading="lazy">':art(c.ty,c.c,c.a,c.o))+'</span></span><span class="lab"><span><b>'+c.n+'</b><small>'+n+' '+tx("tilePieces","pieces")+'</small></span><span class="circ">'+ic("arrow")+'</span></span></button>'}).join("");
 /* category chips */
-function renderChips(){var all=[{id:"all",s:"Featured"}].concat(CATS);
+function renderChips(){var all=[{id:"all",s:tx("featChip","Featured")}].concat(CATS);
  $("#cats").innerHTML=all.map(function(c){return '<button class="cat" data-chip="'+c.id+'" aria-pressed="'+(S.cat===c.id)+'"><span class="c">'+ic("c_"+c.id)+'</span>'+c.s+'</button>'}).join("")}
 /* colour pills */
 (function(){var fam={};P.forEach(function(p){p.col.forEach(function(c){fam[c.f]=1})});
@@ -179,7 +179,7 @@ function filtered(){var q=S.q.trim().toLowerCase();
  if(S.sort==="feat"){var ok=r.filter(function(p){return !p.preorder&&inStock(p)}),rest=r.filter(function(p){return p.preorder||!inStock(p)});r=ok.concat(rest)}
  return r}
 /* featured mix: 14 in-stock pieces from different categories, reshuffled on every load and every 5 minutes; up to 2 sold-out / pre-order at the bottom */
-var FEAT_N=14,FEAT_TAIL=2,FEAT=null;
+var FEAT_N=(function(){var n=+((window.SITE_SETTINGS||{}).layout||{}).featN;return n>0?n:14})(),FEAT_TAIL=2,FEAT=null;
 function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
 function buildFeat(){var live=P.filter(function(p){return !p.preorder&&inStock(p)}),by={};
  live.forEach(function(p){(by[p.cat]=by[p.cat]||[]).push(p)});
@@ -191,13 +191,13 @@ function buildFeat(){var live=P.filter(function(p){return !p.preorder&&inStock(p
 function isDefault(){return S.cat==="all"&&!S.q.trim()&&!S.g&&!S.pre&&!S.color&&!S.stock&&S.max>=3500&&S.sort==="feat"}
 function cardHTML(p){var liked=wish.indexOf(p.id)>-1;
  return '<article class="card" data-id="'+p.id+'" tabindex="0" role="link" aria-label="'+p.n+', '+money(p.price)+'"><div class="ph'+(p.col[0].img?" photo":"")+'" style="--t:'+p.tone+'"><span class="art">'+pArt(p)+'</span>'+
- (p.preorder?'<span class="tag glass">Pre-order</span>':(p.isNew?'<span class="tag glass">New</span>':''))+
+ (p.preorder?'<span class="tag glass">'+tx("tagPre","Pre-order")+'</span>':(p.isNew?'<span class="tag glass">'+tx("tagNew","New")+'</span>':''))+
  '<button class="heart glass" data-heart="'+p.id+'" aria-pressed="'+liked+'" aria-label="Save '+p.n+'">'+ic("heart")+'</button>'+
  '</div>'+
- '<div class="meta"><p class="nm"><a href="'+pageUrl(p.id)+'">'+p.n+'</a></p><p class="ct">'+catById[p.cat].n+' · '+p.col.length+' colour'+(p.col.length>1?'s':'')+'</p><span class="price">'+money(p.price)+'</span>'+(p.preorder?'<span class="sold pre">'+(p.eta?'Ready '+p.eta:'Pre-order')+'</span>':(inStock(p)?'':'<span class="sold">Sold out</span>'))+'</div></article>'}
+ '<div class="meta"><p class="nm"><a href="'+pageUrl(p.id)+'">'+p.n+'</a></p><p class="ct">'+catById[p.cat].n+' · '+p.col.length+' colour'+(p.col.length>1?'s':'')+'</p><span class="price">'+money(p.price)+'</span>'+(p.preorder?'<span class="sold pre">'+(p.eta?'Ready '+p.eta:'Pre-order')+'</span>':(inStock(p)?'':'<span class="sold">'+tx("tagSold","Sold out")+'</span>'))+'</div></article>'}
 function render(){var def=isDefault(),r;if(def){if(!FEAT||!FEAT.length)buildFeat();r=FEAT.filter(function(p){return byId[p.id]});if(!r.length){FEAT=null;def=false;r=filtered()}}else r=filtered();
  $("#grid").innerHTML=r.length?r.map(cardHTML).join(""):(S.g==="kids"?'<div class="empty"><b>Kids range coming soon</b>We are adding Western wear for little cowboys and cowgirls. Ask us on WhatsApp for what is available.<br><br><a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/'+CONFIG.wa+'?text='+encodeURIComponent("Hello CATTLEMAN™! Do you have anything for kids?")+'">Ask on WhatsApp</a></div>':'<div class="empty"><b>No pieces match</b>Try a different search or clear the filters.<br><br><button class="btn btn-line" id="clr">Clear filters</button></div>');
- $("#count").textContent=def?"A fresh mix for you · pick a category to see everything":r.length+" piece"+(r.length===1?"":"s")+(S.cat!=="all"?" in "+catById[S.cat].n:"");
+ $("#count").textContent=def?tx("freshLine","A fresh mix for you · pick a category to see everything"):r.length+" piece"+(r.length===1?"":"s")+(S.cat!=="all"?" in "+catById[S.cat].n:"");
  renderChips()}
 setInterval(function(){if(!document.hidden&&isDefault()){FEAT=null;var g=$("#grid");g.style.transition="opacity .35s";g.style.opacity=0;setTimeout(function(){render();g.style.opacity=1},360)}},300000);
 function setCat(id,scroll){S.cat=id;render();if(scroll)$("#shop").scrollIntoView({behavior:"smooth"})}
@@ -251,7 +251,7 @@ function renderPDP(){var p=D.p,col=p.col[D.ci],v=views(p,D.ci);D.n=v.length;if(D
   '<div class="opt"><div class="row"><b>'+(p.cat==="boots"?"Size (EU)":p.cat==="hats"?"Hat size":p.cat==="belts"?"Waist (in)":"Size")+'</b>'+(p.sz.length>1?'<button data-info="sizes">Size guide</button>':'')+'</div><div class="sz" id="szs">'+
    p.sz.map(function(s){var o=p.out.indexOf(s)>-1;return '<button data-sz="'+s+'" aria-pressed="'+(D.size===s)+'"'+(o?' disabled title="Sold out"':'')+'>'+s+'</button>'}).join("")+'</div><div class="errmsg" id="szerr">Please choose a size first.</div></div>'+
   '<div class="buy"><div class="buyrow"><div class="qty"><button data-q="-1" aria-label="Decrease quantity">'+ic("minus")+'</button><output data-qv aria-live="polite">'+D.qty+'</output><button data-q="1" aria-label="Increase quantity">'+ic("plus")+'</button></div>'+
-   '<button class="btn btn-dark" data-act="add">'+(p.preorder?"Pre-order":"Add to bag")+'<span class="hp"> · <span data-total>'+money(p.price)+'</span></span></button></div>'+
+   '<button class="btn btn-dark" data-act="add">'+(p.preorder?tx("tagPre","Pre-order"):tx("addBag","Add to bag"))+'<span class="hp"> · <span data-total>'+money(p.price)+'</span></span></button></div>'+
    '<button class="btn btn-line wide" data-act="buy">'+(p.preorder?"Pre-order now":"Buy now")+'</button>'+
    '<a class="btn btn-wa wide" data-wa target="_blank" rel="noopener">'+ic("wa")+' '+(p.preorder?"Pre-order on WhatsApp":"Order on WhatsApp")+'</a></div>'+
   '<div class="perks"><div>'+ic("truck")+'<span>Free Lusaka delivery over '+money(CONFIG.freeOver)+'</span></div><div>'+ic("chat")+'<span>Every order is confirmed with you on WhatsApp</span></div><div>'+ic("shield")+'<span>Size exchanges within 7 days</span></div></div>'+
