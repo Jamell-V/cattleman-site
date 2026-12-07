@@ -242,6 +242,12 @@ function smartPage() {
 async function smSend(text) {
   const att = SM.att; text = (text || "").trim(); if ((!text && !att) || SM.busy) return; if (!text) text = "Add this product";
   SM.busy = true; const box = document.getElementById("smmsgs"), inp = document.getElementById("sminput"); if (inp) inp.value = "";
+  if (/^AIza[\w-]{30,}$/.test(text)) { /* a pasted key: never show it in the chat, just connect it */
+    const add0 = m => { SM.msgs.push(m); box?.insertAdjacentHTML("beforeend", smBubble(m)); scrollTo({ top: document.body.scrollHeight, behavior: "smooth" }) };
+    add0({ r: "a", t: "That looks like your Gemini key, so I kept it out of the chat and I'm testing it now…" });
+    const r = await aiConnect(text); const last = box?.lastElementChild; SM.msgs.pop(); last?.remove();
+    add0({ r: "a", t: r.ok ? (r.how === "synced" ? "Gemini is connected. Ask me anything about your shop." : "Gemini is connected on this phone. Run the secrets SQL later to keep it on every device.") : r.msg, ch: r.ok ? ["Business summary", "What should I improve?"] : [] }); SM.busy = false; return;
+  }
   const down = () => scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
   const add = m => { SM.msgs.forEach(x => { if (x.ch) x.ch = null }); box?.querySelectorAll(".smfu").forEach(n => n.remove()); SM.msgs.push(m); if (box) { box.insertAdjacentHTML("beforeend", smBubble(m)); const el = box.lastElementChild; [...el.querySelectorAll(".smr,li,p,.smscore,.smdraft,.smq,.smfu button")].forEach((n, i) => n.style.setProperty("--i", Math.min(i, 14))) } down() };
   add({ r: "u", t: text, img: att });
