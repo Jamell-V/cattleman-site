@@ -601,3 +601,33 @@ button:active:not(:disabled){transition-duration:.08s;transform:scale(.955)}
 .smtop{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(248,249,252,.97)}
 .scrim,.sheet,.modal{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .card,.row,.mrow{contain:layout style}
+
+/* gross profit tab fix + big banner photos */
+.tabs3 button{flex:1 1 auto;min-width:0;padding:10px 9px;font-size:13px}.tabs3 .flt{flex:none;margin-left:4px}
+.photos.big{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.photos.big .ph,.photos.big .add-ph{width:auto;height:auto;aspect-ratio:3/4;min-width:0}.photos.big .add-ph{display:grid;place-items:center}
+@media(min-width:520px){.photos.big{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* ===== appearance: frosted / glass ===== */
+html{--nav-op:.6;--nav-blur:18px;--nav-shine:.6;--ui-op:.55;--ui-blur:14px;--ui-shine:.55}
+.lprev{position:relative;border-radius:24px;overflow:hidden;padding:18px;height:210px;margin-bottom:16px;box-shadow:var(--sh1);background:linear-gradient(135deg,#5b5ce6,#f472b6 55%,#fbbf24)}
+.lprev .lbg{position:absolute;inset:0;background:radial-gradient(circle at 20% 25%,rgba(255,255,255,.55) 0 38px,transparent 40px),radial-gradient(circle at 82% 30%,rgba(22,163,74,.7) 0 52px,transparent 54px),radial-gradient(circle at 60% 85%,rgba(255,255,255,.4) 0 64px,transparent 66px)}
+.lprev .lcard{position:relative;display:block;padding:16px;border-radius:20px;background:#fff;font-weight:700;font-size:16px;max-width:75%}.lprev .lcard small{display:block;color:var(--mute);font-weight:500;font-size:13px;margin-top:3px}
+.lprev .lnav{position:absolute;left:14px;right:14px;bottom:14px;height:62px;border-radius:22px;background:#fff;display:flex;align-items:center;justify-content:space-around;color:#8890a6}.lprev .lnav span{display:grid;place-items:center}.lprev .lnav svg{width:22px;stroke:currentColor;fill:none}.lprev .lnav .m{width:40px;height:40px;border-radius:50%;background:var(--pri);color:#fff}
+.lseg{display:flex;padding:4px;background:#e9eaf6;border-radius:99px;margin-top:10px}.lseg button{flex:1;padding:11px;border-radius:99px;font-weight:700;color:var(--mute);text-align:center}.lseg button.on{background:#fff;color:var(--pri);box-shadow:0 6px 14px -6px rgba(21,27,46,.35)}
+.lgrp{margin-top:14px}.lsls{margin-top:6px}.lsl{display:block;margin-top:16px}.lsl>span{display:flex;justify-content:space-between;font-weight:700}.lsl b{color:var(--pri)}.lsl small{display:block;color:var(--mute);margin-top:2px;font-size:12.5px}
+.lsl input[type=range]{width:100%;height:34px;background:transparent;accent-color:var(--pri)}
+
+html[data-nav="frosted"] :is(.nav,.lnav),html[data-nav="glass"] :is(.nav,.lnav){background:rgba(255,255,255,var(--nav-op))!important;-webkit-backdrop-filter:blur(var(--nav-blur)) saturate(1.5);backdrop-filter:blur(var(--nav-blur)) saturate(1.5);border:1px solid rgba(255,255,255,.6)!important;box-shadow:0 16px 36px -18px rgba(21,27,46,.45)}
+html[data-nav="glass"] :is(.nav,.lnav){-webkit-backdrop-filter:blur(var(--nav-blur)) saturate(1.9) brightness(1.04);backdrop-filter:blur(var(--nav-blur)) saturate(1.9) brightness(1.04);border-color:rgba(255,255,255,.85)!important;box-shadow:0 20px 40px -18px rgba(21,27,46,.5),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(255,255,255,.3),inset 0 0 18px rgba(255,255,255,.25)}
+html[data-nav="glass"] :is(.nav,.lnav){background-image:linear-gradient(115deg,rgba(255,255,255,calc(.8*var(--nav-shine))) 0%,rgba(255,255,255,0) 36%,rgba(255,255,255,0) 64%,rgba(255,255,255,calc(.4*var(--nav-shine))) 100%)}
+html[data-nav="glass"] .nav button.on,html[data-nav="frosted"] .nav button.on{text-shadow:0 1px 8px rgba(255,255,255,.6)}
+
+html[data-ui="frosted"],html[data-ui="glass"]{background:radial-gradient(60% 38% at 8% 0%,rgba(91,92,230,.34),transparent 70%),radial-gradient(50% 36% at 100% 18%,rgba(244,114,182,.26),transparent 70%),radial-gradient(60% 42% at 0% 100%,rgba(22,163,74,.2),transparent 70%),radial-gradient(52% 38% at 100% 100%,rgba(245,159,11,.24),transparent 70%),#eef0fb;background-attachment:fixed}
+html[data-ui="frosted"] body,html[data-ui="glass"] body{background:transparent}
+html[data-ui="frosted"] .sheet,html[data-ui="glass"] .sheet{background:transparent}
+html[data-ui="frosted"] :is(.card,.crd,.smb,.smdraft,.chip,.smchips button,.sumbox,.pc,.pcl,.today,.pcard,.min,.lcard,.perg button,.seg,.modal),
+html[data-ui="glass"] :is(.card,.crd,.smb,.smdraft,.chip,.smchips button,.sumbox,.pc,.pcl,.today,.pcard,.min,.lcard,.perg button,.seg,.modal){background-color:rgba(255,255,255,var(--ui-op))!important;-webkit-backdrop-filter:blur(var(--ui-blur)) saturate(1.5);backdrop-filter:blur(var(--ui-blur)) saturate(1.5);border:1px solid rgba(255,255,255,.65)!important;box-shadow:0 14px 30px -18px rgba(21,27,46,.4)}
+html[data-ui="glass"] :is(.card,.crd,.smb,.smdraft,.chip,.smchips button,.sumbox,.pc,.pcl,.today,.pcard,.min,.lcard,.perg button,.seg,.modal){-webkit-backdrop-filter:blur(var(--ui-blur)) saturate(1.9) brightness(1.04);backdrop-filter:blur(var(--ui-blur)) saturate(1.9) brightness(1.04);border-color:rgba(255,255,255,.9)!important;box-shadow:0 18px 34px -18px rgba(21,27,46,.45),inset 0 1px 0 rgba(255,255,255,.95),inset 0 0 14px rgba(255,255,255,.22);background-image:linear-gradient(115deg,rgba(255,255,255,calc(.75*var(--ui-shine))) 0%,rgba(255,255,255,0) 38%,rgba(255,255,255,0) 64%,rgba(255,255,255,calc(.35*var(--ui-shine))) 100%)}
+html[data-ui="frosted"] .scrim,html[data-ui="glass"] .scrim{-webkit-backdrop-filter:blur(calc(var(--ui-blur)*.5));backdrop-filter:blur(calc(var(--ui-blur)*.5));background:rgba(21,27,46,.35)}
+html[data-ui="frosted"] .bar,html[data-ui="glass"] .bar,html[data-ui="frosted"] .wenav,html[data-ui="glass"] .wenav,html[data-ui="frosted"] .smtop,html[data-ui="glass"] .smtop,html[data-ui="frosted"] .smdock,html[data-ui="glass"] .smdock{background:rgba(255,255,255,calc(var(--ui-op)*.7))!important;-webkit-backdrop-filter:blur(var(--ui-blur));backdrop-filter:blur(var(--ui-blur))}
+.pat,.hero svg.pat,.hero .pat{pointer-events:none}.hero .tabs3,.hero .stats,.hero .duo{position:relative;z-index:2}
