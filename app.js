@@ -14,6 +14,7 @@ var CONFIG={
   ],
   social:[["Instagram","https://instagram.com/"],["Facebook","https://facebook.com/"],["TikTok","https://tiktok.com/"]]
 };
+(function(s){if(!s)return;if(s.wa){CONFIG.wa=String(s.wa).replace(/\D/g,"");CONFIG.waShow=s.waShow||("+"+CONFIG.wa)}if(+s.freeOver>0)CONFIG.freeOver=+s.freeOver;if(s.feeLusaka!=null&&s.feeLusaka!=="")CONFIG.delivery[1].p=+s.feeLusaka;if(s.feeNation!=null&&s.feeNation!=="")CONFIG.delivery[2].p=+s.feeNation;[s.ig,s.fb,s.tt].forEach(function(u,i){if(u)CONFIG.social[i][1]=u})})(window.SITE_SETTINGS);
 /* $() returns a harmless stand-in when an element is not on this page (home-only parts on product pages) */
 var NUL=new Proxy(function(){},{get:function(t,k){return k===Symbol.toPrimitive?function(){return ""}:NUL},set:function(){return true},apply:function(){return NUL}});
 var $=function(s,r){return (r||document).querySelector(s)||NUL},$$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};

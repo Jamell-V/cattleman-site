@@ -59,6 +59,8 @@ const api = REMOTE ? (() => {
       await req("/rest/v1/products", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, json: { id, data, stock, genders, active, sort: sort ?? 0, updated_at: new Date().toISOString() } });
     },
     async deleteProduct(id) { await req("/rest/v1/products?id=eq." + encodeURIComponent(id), { method: "DELETE" }) },
+    async settings() { const r = await req("/rest/v1/settings?select=value&key=eq.site"); return r[0]?.value || {} },
+    async saveSettings(v) { await req("/rest/v1/settings", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, json: { key: "site", value: v, updated_at: new Date().toISOString() } }) },
     async orders() { return req("/rest/v1/orders?select=*&order=created_at.desc&limit=2000") },
     async setStatus(id, status) { await req("/rest/v1/rpc/set_order_status", { method: "POST", json: { oid: id, new_status: status } }) },
     async addSale(o) {
@@ -93,6 +95,8 @@ const api = REMOTE ? (() => {
     async products() { return structuredClone(db.products) },
     async saveProduct(p) { const i = db.products.findIndex(x => x.id === p.id); const c = structuredClone(p); if (i < 0) { c.sort = db.products.length; db.products.push(c) } else db.products[i] = c; save() },
     async deleteProduct(id) { db.products = db.products.filter(p => p.id !== id); save() },
+    async settings() { return structuredClone(db.settings || {}) },
+    async saveSettings(v) { db.settings = structuredClone(v); save() },
     async orders() { return structuredClone(db.orders).sort((a, b) => b.created_at.localeCompare(a.created_at)) },
     async setStatus(id, status) { const o = db.orders.find(x => x.id === id); if (COUNTED.includes(status) && !o.stock_applied) { adj(o, 1); o.stock_applied = true } else if (!COUNTED.includes(status) && o.stock_applied) { adj(o, -1); o.stock_applied = false } o.status = status; save() },
     async addSale(o) { const r = { ...o, id: "m" + Date.now(), created_at: new Date().toISOString(), status: "pending", source: "manual", stock_applied: false }; db.orders.push(r); save(); await this.setStatus(r.id, "confirmed") },
@@ -101,12 +105,12 @@ const api = REMOTE ? (() => {
 })();
 
 /* ---------------- state ---------------- */
-const S = { tab: "dash", range: 30, products: [], orders: [], pq: "", pcat: "all", ost: "pending", sheet: null, loading: true, err: "" };
+const S = { settings: {}, tab: "dash", range: 30, products: [], orders: [], pq: "", pcat: "all", ost: "pending", sheet: null, loading: true, err: "" };
 const stockTotal = p => Object.values(p.stock || {}).reduce((s, n) => s + (+n || 0), 0);
 const tracked = p => p.stock && Object.keys(p.stock).length > 0;
 async function load() {
   S.loading = true; render();
-  try { [S.products, S.orders] = await Promise.all([api.products(), api.orders()]); S.err = "" }
+  try { [S.products, S.orders] = await Promise.all([api.products(), api.orders()]); S.settings = await api.settings().catch(() => S.settings); S.err = "" }
   catch (e) { if (e.message === "login") { api.logout(); } else S.err = "Could not load: " + e.message }
   S.loading = false; render();
 }
@@ -233,7 +237,19 @@ function saleSheet(d) {
 
 /* ---------------- settings ---------------- */
 function settings() {
-  return `<div class="card"><b>Connection</b><p style="color:var(--mute);margin-top:4px">${REMOTE ? "Connected to your store database as <b>" + esc(api.email() || "") + "</b>." : "<b>Demo mode.</b> This is practice data stored only on this phone. Add your Supabase keys to connect the real store."}</p></div>
+  const s = S.settings || {};
+  return `<div class="card"><b>Website settings</b><p style="color:var(--mute);margin:4px 0 0">These change cattlemanzm.com as soon as you save.</p>
+  <label class="f"><span>Banner photos (they swap every 10 seconds)</span></label><div class="photos" style="margin-top:0">${(s.banners || []).map((u, k) => `<div class="ph" style="background-image:url('${u}')"><button data-act="delbanner" data-v="${k}" aria-label="Remove photo">×</button></div>`).join("")}<label class="add-ph" aria-label="Add banner photo">＋<input type="file" accept="image/*" multiple data-upb="1"></label></div>
+  <p style="color:var(--mute);font-size:13px;margin-top:6px">${(s.banners || []).length ? "" : "Using the photos built into the website. Add your own to replace them."} Wide or tall photos both work.</p>
+  <label class="f"><span>Top announcement bar (leave empty for the free-delivery message)</span><input type="text" data-set="announce" value="${esc(s.announce || "")}" placeholder="Free Lusaka delivery over ZMW 2,500"></label>
+  <label class="f"><span>WhatsApp number for orders (with country code, digits only)</span><input type="tel" inputmode="numeric" data-set="wa" value="${esc(s.wa || "260766127803")}"></label>
+  <div class="two"><label class="f"><span>Free Lusaka delivery over (ZMW)</span><input type="number" inputmode="numeric" data-set="freeOver" value="${esc(s.freeOver ?? 2500)}"></label><label class="f"><span>Lusaka delivery fee</span><input type="number" inputmode="numeric" data-set="feeLusaka" value="${esc(s.feeLusaka ?? 50)}"></label></div>
+  <label class="f"><span>Nationwide courier fee</span><input type="number" inputmode="numeric" data-set="feeNation" value="${esc(s.feeNation ?? 150)}"></label>
+  <label class="f"><span>Instagram link</span><input type="text" data-set="ig" value="${esc(s.ig || "")}" placeholder="https://instagram.com/yourpage"></label>
+  <label class="f"><span>Facebook link</span><input type="text" data-set="fb" value="${esc(s.fb || "")}" placeholder="https://facebook.com/yourpage"></label>
+  <label class="f"><span>TikTok link</span><input type="text" data-set="tt" value="${esc(s.tt || "")}" placeholder="https://tiktok.com/@yourpage"></label>
+  <button class="btn wide" style="margin-top:16px" data-act="saveset">Save website settings</button></div>
+  <div class="card" style="margin-top:12px"><b>Connection</b><p style="color:var(--mute);margin-top:4px">${REMOTE ? "Connected to your store database as <b>" + esc(api.email() || "") + "</b>." : "<b>Demo mode.</b> This is practice data stored only on this phone. Add your Supabase keys to connect the real store."}</p></div>
   <div class="card" style="margin-top:12px"><b>Export</b><p style="color:var(--mute);margin:4px 0 12px">Download every order as a spreadsheet file.</p><button class="btn line wide" data-act="csv">Download orders (CSV)</button></div>
   <div class="card" style="margin-top:12px"><b>Install on your phone</b><p style="color:var(--mute);margin-top:4px">Android Chrome: menu ⋮ then <i>Add to Home screen</i> or <i>Install app</i>.<br>iPhone Safari: Share then <i>Add to Home Screen</i>.</p></div>
   ${REMOTE && !S.products.length ? '<div class="card" style="margin-top:12px"><b>Load your starting products</b><p style="color:var(--mute);margin:4px 0 12px">Your store has no products yet. This adds the 32 products from the website, with 10 in stock of every size.</p><button class="btn wide" data-act="seed">Load starting products</button></div>' : ""}
@@ -261,10 +277,10 @@ function render() {
 }
 
 /* ---------------- photo resize ---------------- */
-function resize(file) {
+function resize(file, big) {
   return new Promise((res, rej) => {
     const img = new Image(), u = URL.createObjectURL(file);
-    img.onload = () => { const m = REMOTE ? 1200 : 700, k = Math.min(1, m / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(b => b ? res(b) : rej(new Error("photo")), "image/jpeg", .84) };
+    img.onload = () => { const m = big && REMOTE ? big : REMOTE ? 1200 : 700, k = Math.min(1, m / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(b => b ? res(b) : rej(new Error("photo")), "image/jpeg", .84) };
     img.onerror = () => rej(new Error("That file is not a photo")); img.src = u;
   });
 }
@@ -280,6 +296,8 @@ document.addEventListener("click", async e => {
     if (a === "tab") { S.tab = v; S.sheet = null; render(); scrollTo(0, 0) }
     else if (a === "goto") { S.tab = v; render(); scrollTo(0, 0) }
     else if (a === "reload") await load();
+    else if (a === "delbanner") { S.settings.banners.splice(+v, 1); render() }
+    else if (a === "saveset") { const s = S.settings; ["freeOver", "feeLusaka", "feeNation"].forEach(k => { if (s[k] !== undefined && s[k] !== "") s[k] = Math.max(0, Math.round(+s[k])); else delete s[k] }); if (s.wa) s.wa = String(s.wa).replace(/\D/g, ""); if (s.wa) s.waShow = "+" + s.wa.replace(/^(\d{3})(\d{2})(\d{3})(\d{4})$/, "$1 $2 $3 $4"); b.disabled = true; await api.saveSettings(s); toast(REMOTE ? "Saved. Website updated." : "Saved (demo)"); render() }
     else if (a === "range") { S.range = +v; render() }
     else if (a === "pcat") { S.pcat = v; render() }
     else if (a === "ost") { S.ost = v; render() }
@@ -333,6 +351,7 @@ async function saleAct(a, v) {
 }
 document.addEventListener("input", e => {
   const t = e.target, sh = S.sheet;
+  if (t.dataset.set) { S.settings[t.dataset.set] = t.value; return }
   if (t.id === "pq") { S.pq = t.value; const pos = t.selectionStart; render(); const n = $("#pq"); n.focus(); n.setSelectionRange(pos, pos); return }
   if (sh?.type === "edit") {
     const p = sh.p;
@@ -348,6 +367,11 @@ document.addEventListener("input", e => {
 });
 document.addEventListener("change", async e => {
   const t = e.target;
+  if (t.dataset.upb !== undefined) {
+    const files = [...t.files]; if (!files.length) return; toast("Uploading…");
+    try { for (const f of files) { const url = await api.upload(await resize(f, 1800)); (S.settings.banners ||= []).push(url) } toast("Photos added. Press Save to publish.") } catch (er) { toast("Upload failed: " + er.message) }
+    render(); return;
+  }
   if (t.dataset.up !== undefined && S.sheet?.type === "edit") {
     const p = S.sheet.p, ci = +t.dataset.up, files = [...t.files]; if (!files.length) return;
     toast("Uploading " + files.length + " photo" + (files.length > 1 ? "s" : "") + "…");
