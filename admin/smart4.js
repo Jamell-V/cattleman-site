@@ -15,9 +15,9 @@ async function aiModels(key) {
   if (AI.models) return AI.models;
   let r; try { r = await gf(GURL + "models?pageSize=200&key=" + encodeURIComponent(key), {}, 12000) } catch (e) { throw new Error("network") }
   if (!r.ok) { const j = await r.json().catch(() => ({})); const e = new Error(j.error?.message || "HTTP " + r.status); e.status = r.status; throw e }
-  const j = await r.json(), list = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent") && /gemini-[\d.]+-flash/.test(m.name) && !/lite|image|live|tts|audio|embed|exp|thinking|vision-|robotics|computer/.test(m.name));
+  const j = await r.json(), list = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent") && /gemini-[\d.]+-flash/.test(m.name) && !/image|live|tts|audio|embed|exp|thinking|vision-|robotics|computer/.test(m.name));
   const ver = n => +((n.match(/gemini-([\d.]+)-flash/) || [])[1] || 0);
-  list.sort((a, b) => ver(b.name) - ver(a.name) || (/preview/.test(a.name) ? 1 : 0) - (/preview/.test(b.name) ? 1 : 0));
+  list.sort((a, b) => (/lite/.test(a.name) ? 1 : 0) - (/lite/.test(b.name) ? 1 : 0) || ver(b.name) - ver(a.name) || (/preview/.test(a.name) ? 1 : 0) - (/preview/.test(b.name) ? 1 : 0));
   let names = list.map(m => m.name.replace(/^models\//, "")); const saved = (() => { try { return localStorage.getItem("cm_gmodel") } catch (e) { return "" } })();
   if (saved && names.includes(saved)) names = [saved, ...names.filter(x => x !== saved)];
   if (!names.length) names = ["gemini-flash-latest"]; AI.models = names; return names;
@@ -26,7 +26,7 @@ async function aiModels(key) {
 async function aiCall(system, contents, opts = {}) {
   const key = await aiKey(); if (!key) throw new Error("nokey");
   const names = await aiModels(key); let last; const t0 = Date.now();
-  for (const n of names.slice(0, 3)) {
+  for (const n of names.slice(0, 6)) {
     if (Date.now() - t0 > (opts.total || 28000)) break;
     if (AI.bad[n] && Date.now() < AI.bad[n]) continue;
     const body = { systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { temperature: opts.temp ?? .55, maxOutputTokens: opts.max || 1500, ...(AI.nothink ? {} : { thinkingConfig: { thinkingBudget: 0 } }), ...(opts.json ? { responseMimeType: "application/json" } : {}) } };
@@ -38,6 +38,7 @@ async function aiCall(system, contents, opts = {}) {
     if (r.status === 400 && /API key/i.test(last.message) || r.status === 401) throw last;
     if (r.status === 429 || r.status === 404 || r.status === 403) AI.bad[n] = Date.now() + (r.status === 429 ? 60e3 : 3600e3);
   }
+  if (last && last.status === 429 && !opts._r) { const m = String(last.message).match(/retry in ([\d.]+)s/i), w = m ? Math.ceil(+m[1]) : 8; if (w <= 15) { await new Promise(r => setTimeout(r, (w + 1) * 1000)); AI.bad = {}; return aiCall(system, contents, { ...opts, _r: 1, total: opts.total || 28000 }) } }
   throw last || new Error("AI unavailable");
 }
 
@@ -135,18 +136,30 @@ document.addEventListener("click", async e => {
 
 /* ---- product form: read the photos and write title, description and details ---- */
 async function aiImgB64(u) {
-  try { if (/^data:/.test(u)) return u.split(",")[1]; const r = await fetch(/^https?:/.test(u) ? u : "../" + u), b = await r.blob(); return await new Promise(ok => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(",")[1] || ""); fr.onerror = () => ok(""); fr.readAsDataURL(b) }) } catch (e) { return "" }
+  try {
+    const blob = /^data:/.test(u) ? await (await fetch(u)).blob() : await (await fetch(/^https?:/.test(u) ? u : "../" + u)).blob();
+    const bm = await createImageBitmap(blob), k = Math.min(1, 720 / Math.max(bm.width, bm.height)), c = document.createElement("canvas"); c.width = Math.round(bm.width * k); c.height = Math.round(bm.height * k); c.getContext("2d").drawImage(bm, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", .82).split(",")[1];
+  } catch (e) { return "" }
+}
+/* offline writer: used when the AI is busy or not connected */
+function aiLocalWrite(p) {
+  const noun = title(CATNOUN[p.cat] || "piece"), col = (p.col[0]?.n || "").trim(), c = col;
+  const f = (FEAT[p.cat] || FEAT.acc), mk = a => a.filter(Boolean).join(" ");
+  const titles = [mk([c, noun]), mk(["Classic", c, noun]), mk(["Western", c, noun])].map(x => title(x)).filter((x, i, a) => a.indexOf(x) === i);
+  const care = { hats: "Brush gently and store on its crown away from damp.", boots: "Wipe clean and condition the leather now and then.", shirts: "Machine wash cold and hang to dry.", belts: "Wipe with a dry cloth and keep away from water.", acc: "Wipe clean with a damp cloth." }[p.cat] || "Wipe clean with a damp cloth.";
+  return { titles, description: smDescribe({ cat: p.cat, colour: c, n: p.n || titles[0], extra: "" }), details: f.slice(0, 3).map(x => x.charAt(0).toUpperCase() + x.slice(1)), care };
 }
 async function aiWrite() {
   const sh = S.sheet; if (!sh || sh.type !== "edit" || sh.aib) return; const p = sh.p;
-  const urls = p.col.flatMap(c => (c.img || []).slice(0, 3)).slice(0, 4); if (!urls.length) return toast("Add at least one photo first, then I can read it");
-  if (!(await aiReady())) return toast("Connect Gemini first: Smart Analysis, then the AI button");
+  const urls = p.col.flatMap(c => (c.img || []).slice(0, 2)).slice(0, 3); if (!urls.length) return toast("Add at least one photo first, then I can read it");
+  if (!(await aiReady())) { const L = aiLocalWrite(p); sh.sug = L.titles; if (!p.n) p.n = L.titles[0]; if (!p.d) p.d = L.description; if (!p.mat?.length) p.mat = L.details; if (!p.care) p.care = L.care; keepSheet(); return toast("Gemini isn't connected, so I wrote a quick version from the name and category") }
   sh.aib = 1; keepSheet();
   try {
     const pics = (await Promise.all(urls.map(aiImgB64))).filter(Boolean); if (!pics.length) throw new Error("photos");
     const ex = S.products.filter(x => x.d && x.id !== p.id).slice(0, 4).map(x => `${x.n}: ${x.d}`).join("\n");
     const sys = `You write product listings for CATTLEMAN, a Western wear shop in Zambia. Look at the photos (they show ONE product from different angles) and return ONLY JSON: {"titles":["3 short, catchy product names, 2-5 words each"],"description":"2-3 warm, plain, specific sentences, no hype","category":"hats|boots|shirts|belts|acc","colour":"main colour word","colour_hex":"#rrggbb","details":["3-5 short feature lines, e.g. Felt crown and brim"],"care":"one short care sentence","genders":["men","women","kids"]}. Match the voice of these existing descriptions:\n${ex}`;
-    const t = await aiCall(sys, [{ role: "user", parts: [...pics.map(x => ({ inline_data: { mime_type: "image/jpeg", data: x } })), { text: `The owner typed: name "${p.n || ""}", category "${p.cat}", price ${p.price || "unknown"}. Describe what you see.` }] }], { json: true, max: 700 });
+    const t = await aiCall(sys, [{ role: "user", parts: [...pics.map(x => ({ inline_data: { mime_type: "image/jpeg", data: x } })), { text: `The owner typed: name "${p.n || ""}", category "${p.cat}", price ${p.price || "unknown"}. Describe what you see.` }] }], { json: true, max: 700, total: 45000, ms: 25000 });
     const j = JSON.parse(t.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim()), c0 = p.col[0];
     if (Array.isArray(j.titles)) sh.sug = j.titles.map(x => title(String(x).replace(/["*]/g, "").trim())).filter(Boolean).slice(0, 3);
     if (!p.n && sh.sug?.[0]) p.n = sh.sug[0];
@@ -157,6 +170,9 @@ async function aiWrite() {
     if (!p.care && j.care) p.care = String(j.care).trim();
     if (p._new && Array.isArray(j.genders) && j.genders.length) p.genders = j.genders.filter(g => ["men", "women", "kids"].includes(g));
     toast("Done. Check the title, description and details");
-  } catch (e) { toast(e.status === 429 ? "AI is busy, try again in a minute" : "Couldn't read the photos. Try again") }
+  } catch (e) {
+    const L = aiLocalWrite(p); sh.sug = L.titles; if (!p.n) p.n = L.titles[0]; if (!p.d) p.d = L.description; if (!p.mat?.length) p.mat = L.details; if (!p.care) p.care = L.care;
+    toast(e.status === 429 ? "AI is busy right now, so I wrote a quick version. Tap Generate later for a photo-based one" : "Couldn't read the photos, so I wrote a quick version. Tap Generate to try again");
+  }
   sh.aib = 0; keepSheet();
 }
