@@ -822,3 +822,9 @@ html.nun .today .big{font-size:34px;line-height:1.05;font-weight:900;text-align:
 .smdock .smchips button{flex:0 0 calc((100% - 10px)/2);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:center;scroll-snap-align:start;padding:11px 10px}
 .smdock .smchips::after{content:"";flex:0 0 1px}
 .smdock .smchips{padding-left:0;padding-right:0;margin:0 20px;scroll-padding:0}
+/* nav shape + height */
+.nav{padding-top:calc(9px + var(--nav-h,0px)/2);padding-bottom:calc(8px + var(--nav-h,0px)/2)}
+html[data-shape="pill"] .nav{border-radius:999px;width:calc(100% - 40px);padding-left:12px;padding-right:12px}
+html[data-shape="pill"] .lprev .lnav{border-radius:999px;left:22px;right:22px}
+.lprev .lnav{height:calc(62px + var(--nav-h,0px))}
+main{padding-bottom:calc(120px + var(--safe-b) + var(--nav-h,0px))}
