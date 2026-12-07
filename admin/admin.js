@@ -651,7 +651,7 @@ function render() {
   S.__sk = sk; S.__nk = nk;
   app.innerHTML = `${api.demo ? '<div class="demo">Demo mode: practice data on this phone only</div>' : ""}${body}${top ? "" : navHTML()}${cb}${sheetHTML()}${modalHTML()}`;
   document.body.style.overflow = S.sheet || S.modal ? "hidden" : "";
-  app.classList.toggle("opening", !!opening); app.classList.toggle("entering", !!entering && !opening);
+  app.classList.toggle("opening", !!opening); app.classList.toggle("entering", !!entering && !opening); app.classList.toggle("push", !!top);
   restoreFocus(fk);
   if (!(S.loading && !S.products.length) && window.hideSplash) hideSplash();
 }
