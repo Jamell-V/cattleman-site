@@ -481,3 +481,12 @@ nav.main a:hover,nav.main a.on{color:var(--leather)}
 /* banner: compact like before, rounder corners */
 .hero,.hero.tallimg{min-height:380px;border-radius:40px}
 @media(min-width:900px){.hero,.hero.tallimg{min-height:460px;border-radius:48px}}
+
+/* banner: a fixed height (set in the Website Editor); content can never make it grow */
+.hero,.hero.tallimg{height:380px;min-height:0;overflow:hidden}
+@media(min-width:900px){.hero,.hero.tallimg{height:460px}}
+/* divider between Featured and the category tiles (change or switch off in the Website Editor) */
+.wrap section{position:relative}
+.wrap :where(#shop) + section{margin-top:34px;padding-top:34px}
+@media(min-width:900px){.wrap :where(#shop) + section{margin-top:52px;padding-top:52px}}
+.wrap :where(#shop) + section::before{content:'';display:block;position:absolute;top:0;left:6%;right:6%;height:3px;border-radius:3px;background:repeating-linear-gradient(90deg,var(--leather) 0 12px,transparent 12px 22px);opacity:.5}
