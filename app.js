@@ -334,6 +334,10 @@ function spy(){if(!IS_HOME)return;var y=window.scrollY+140,cur="top";secs.forEac
 }
 var tk=false;window.addEventListener("scroll",function(){if(!tk){tk=true;requestAnimationFrame(function(){spy();tk=false})}},{passive:true});
 
+/* ---------- hero banner: swap photos every 10 seconds ---------- */
+(function(){var imgs=$$("#heroArt img");if(imgs.length<2)return;var i=0;
+ setInterval(function(){if(document.hidden)return;imgs[i].classList.remove("on");i=(i+1)%imgs.length;imgs[i].classList.add("on")},10000)})();
+
 /* ---------- start ---------- */
 var qs=new URLSearchParams(location.search);
 if(CATEGORY){if(GEN)S.g=CATEGORY;else S.cat=CATEGORY;render();$$("nav.main a").forEach(function(a){a.classList.toggle("on",(a.getAttribute("href")||"").split("/").pop()===location.pathname.split("/").pop())});if(qs.get("search"))setTimeout(function(){$("#q").focus()},350)}
