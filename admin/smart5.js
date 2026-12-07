@@ -78,3 +78,51 @@ document.addEventListener("click", async e => {
   b.disabled = true; b.textContent = "Publishing…";
   try { smSiteApply(d); await api.saveSettings(S.settings); syncCats(); d.done = 1; smRedraw(id); toast("Website updated") } catch (er) { b.disabled = false; b.textContent = "Apply to website"; toast("Could not update: " + er.message) }
 });
+
+/* ---- no-AI version: the built-in assistant can change the website too ---- */
+function smSiteLocal(raw) {
+  const t = raw.toLowerCase().trim(); if (!SMSITE.test(t)) return null;
+  const np = (SM.atts || []).length, ops = [], clean = v => v.replace(/^["“'\s]+|["”'.\s]+$/g, "").trim();
+  const bits = []; const say = m => ({ r: "a", t: m });
+  /* announcement bar */
+  if (/(announcement|top ?bar)/.test(t)) {
+    if (/\b(hide|remove|turn off|disable)\b/.test(t)) ops.push({ op: "announceHide", value: true });
+    else if (/\b(show|turn on|enable|bring back)\b/.test(t) && !/\b(says?|to|:)\b/.test(t)) ops.push({ op: "announceHide", value: false });
+    else { const m = raw.match(/(?:says?|to|:)\s*(.{3,160})$/i); if (m) { ops.push({ op: "announce", value: clean(m[1]) }, { op: "announceHide", value: false }) } }
+  }
+  /* banner words */
+  const tx = (re, key) => { const m = raw.match(re); if (m && clean(m[1]).length > 1) ops.push({ op: "text", key, value: clean(m[1]).slice(0, 200) }) };
+  tx(/(?:headline|title|heading)\s*(?:to|as|say|says|:|is)\s*(.{3,200})$/i, "heroTitle");
+  tx(/(?:small tag|tag|chip|label)\s*(?:to|as|say|says|:)\s*(.{2,80})$/i, "heroChip");
+  tx(/(?:sentence|subtitle|sub-?headline|lead|intro|description)\s*(?:to|as|say|says|:)\s*(.{3,200})$/i, "heroLead");
+  tx(/(?:banner )?button\s*(?:to|as|say|says|:)\s*(.{2,40})$/i, "heroBtn");
+  /* sections */
+  const SW = { categories: /categor|shop by/, shop: /featured|products?|shop\b|grid/, about: /story|about/, why: /promise|why/, community: /worn by you|community|customer photos|gallery/ };
+  const secId = Object.keys(SW).find(k => SW[k].test(t.replace(/\bwebsite\b/g, "")));
+  if (secId && /\b(hide|remove|turn off|show|bring back|unhide|move|put|place|swap)\b/.test(t) && /section|\b(hide|show|move)\b/.test(t) && !/(photo|picture|image)\b.*\b(to|in|as|on)\b/.test(t) || (secId && /section/.test(t))) {
+    const hide = /\b(hide|remove|turn off)\b/.test(t) ? true : /\b(show|bring back|unhide|turn on)\b/.test(t) ? false : null;
+    const pm = t.match(/(?:position|number|no\.?)\s*(\d)/) || t.match(/\b(?:to|at)\s+(?:the\s+)?(top|first|last|bottom|second|third|fourth)\b/);
+    const pos = pm ? ({ top: 1, first: 1, second: 2, third: 3, fourth: 4, last: 5, bottom: 5 }[pm[1]] || +pm[1]) : 0;
+    if (hide !== null || pos) ops.push({ op: "section", id: secId, hide, pos });
+  }
+  /* layout */
+  if (/banner/.test(t) && /\b(short|small|tall|big|large|normal|medium)\b/.test(t) && !/photo|picture|image/.test(t)) ops.push({ op: "layout", key: "banner", value: /short|small/.test(t) ? "short" : /tall|big|large/.test(t) ? "tall" : "normal" });
+  const cm = t.match(/(\d)\s*(?:columns?|per row)/); if (cm && /product|shop|grid|columns?/.test(t) && +cm[1] >= 1 && +cm[1] <= 3) ops.push({ op: "layout", key: "cols", value: cm[1] });
+  if (/\b(round(ed)?|square|soft)\b.*\b(corners?|edges?)\b|\bcorners?\b.*\b(round|square|soft)/.test(t)) ops.push({ op: "layout", key: "radius", value: /square|sharp/.test(t) ? "square" : /round/.test(t) ? "round" : "soft" });
+  /* photos */
+  if (np && /\b(add|put|use|set|make|replace|change|place|upload|show|this|these)\b/.test(t)) {
+    const cats = catsEff(), cat = cats.find(c => { const w = String(c.n || "").toLowerCase().split(/[^a-z]+/).filter(x => x.length > 2); return w.some(x => t.includes(x.replace(/s$/, ""))) }) || (CATKW.acc.test(t) ? cats.find(c => c.id === "acc") : null);
+    const gm = t.match(/(?:gallery|tile)\s*(?:photo\s*)?(?:no\.?|number|#)?\s*(\d)/), gm2 = t.match(/(?:tile|photo)\s*(\d)\b.*gallery/);
+    let tg = null;
+    if (/\blogo\b/.test(t)) tg = "logo"; else if (/\bstory\b|\babout\b/.test(t)) tg = "story";
+    else if (/banner|hero|front page|homepage|home page/.test(t)) tg = /replace|instead|change the banner|only/.test(t) ? "banner-replace" : "banner";
+    else if (/gallery|worn by you|customer photos/.test(t)) tg = "gal:" + Math.max(0, ((gm || gm2 || [0, 1])[1] | 0) - 1);
+    else if (cat) tg = "cat:" + cat.id;
+    if (!tg) { if (!ops.length) return say("Where should the photo go? Say <b>banner</b>, <b>story</b>, <b>logo</b>, <b>gallery</b>, or a category like <b>hats</b>."); }
+    else if (tg === "banner" || tg === "banner-replace") { for (let i = 1; i <= np; i++) ops.push({ op: "image", target: i === 1 ? tg : "banner", photo: i }) }
+    else ops.push({ op: "image", target: tg, photo: 1 });
+  }
+  if (!ops.length) return null;
+  const id = smSiteDraft({ action: "site", summary: "Here is what I will change. Check it, then apply.", ops }); if (!id) return null;
+  return { r: "a", t: "Done, here's the draft. Check it and confirm.", dr: id };
+}

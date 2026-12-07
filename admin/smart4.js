@@ -74,13 +74,13 @@ function aiFmt(t) {
   return out + (ul_ ? "</ul>" : "");
 }
 async function aiReady() { return !!(await aiKey()) }
-async function smAI(text) {
+async function smAI(text, ctl) {
   const hist = SM.msgs.filter(m => m.t && !String(m.t).includes("smdots")).slice(-8).map(m => ({ role: m.r === "u" ? "user" : "model", parts: [{ text: plain(m.t).slice(0, 700) }] }));
   while (hist.length && hist[0].role !== "user") hist.shift();
   const contents = [...hist.filter((m, i) => i < hist.length - 0 && !(m.role === "user" && m.parts[0].text === text && i === hist.length - 1)), { role: "user", parts: [...(SM.atts || []).slice(0, 6).map(x => ({ inline_data: { mime_type: "image/jpeg", data: x.b64 } })), { text: `DATA:\n${JSON.stringify(aiDigest())}\n\n${(SM.atts || []).length ? `The owner attached ${(SM.atts || []).length} photo(s), shown above in order as photo 1, 2, 3...\n\n` : ""}OWNER SAYS: ${text}` }] }];
-  let raw; try { raw = await aiCall(AISYS(), contents) } catch (e) { SM.aiErr = e; toast("AI did not answer (" + String(e.message).slice(0, 60) + "). Using built-in analysis."); return null }
-  const js = raw.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
-  if (js.startsWith("{") && /"action"/.test(js)) { try { const j = JSON.parse(js); const id = aiDraft(j); if (id) return { r: "a", t: pick(["Done, here's the draft. Check it and confirm.", "Got it. Have a look and tap to save."]), dr: id } } catch (e) { } }
+  let raw; try { raw = await aiCall(AISYS(), contents) } catch (e) { if (ctl && ctl.dead) return null; SM.aiErr = e; toast("AI did not answer (" + String(e.message).slice(0, 60) + "). Using built-in analysis."); return null }
+  if (ctl && ctl.dead) return null;
+  if (/"action"\s*:/.test(raw)) { const mm = raw.match(/\{[\s\S]*\}/); try { const j = JSON.parse(mm[0]); const id = aiDraft(j); if (id) return { r: "a", t: pick(["Done, here's the draft. Check it and confirm.", "Got it. Have a look and tap to save."]), dr: id } } catch (e) { } return null }
   let chips = []; const m = raw.match(/\n?\s*CHIPS:\s*(.+)$/im); let body = raw; if (m) { chips = m[1].split("|").map(x => x.trim().replace(/[*_`]/g, "")).filter(Boolean).slice(0, 3); body = raw.slice(0, m.index) }
   SM.offer = chips[0] || ""; SM.last = "ai"; return { r: "a", t: aiFmt(body.trim()), ch: chips, ai: 1 };
 }

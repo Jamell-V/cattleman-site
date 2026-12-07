@@ -1,4 +1,4 @@
-const SMSITE = /\b(web ?site|web ?page|site|banner|homepage|home ?page|gallery|story|logo|section|layout|hero|worn by you|announcement|headline)\b/;
+const SMSITE = /\b(banner|homepage|home ?page|gallery|story|logo|section|layout|hero|worn by you|announcement|headline|top ?bar|(round|square|soft) corners|corners|\d columns|(web ?site|site) (words|text|colou?rs?|photos?|pictures?|images?)|categor\w* (photo|picture|image|cover|tile))\b/;
 /* ===== Smart Analysis part 2: actions (add product / expense), learning, long reports ===== */
 SM.dr = SM.dr || {}; SM.att = null; SM.atts = []; let smN = 0;
 const SMNOTES = () => { try { return JSON.parse(localStorage.getItem("cm_smnotes") || "[]") } catch (e) { return [] } };
@@ -49,7 +49,7 @@ function smParseProduct(raw, att) {
   const colour = Object.keys(PCOLS).find(c => new RegExp("\\b" + c + "\\b").test(t)) || "";
   let name = (raw.match(/(?:called|named)\s+["“]?([^"”,.\d]{3,40})/i) || raw.match(/["“]([^"”]{3,40})["”]/) || [])[1];
   if (!name) {
-    const stop = new Set(((colour ? colour + " " : "") + "add new product item stock arrival preorder pre-order pre to in into the app a an please this called named it is its my price cost selling sell at for zmw kw k pcs pieces units qty quantity with and of size sizes available description picture photo image upload put create inventory i want").split(" "));
+    const stop = new Set(((colour ? colour + " " : "") + "website site web under category categories section leather accessories accessory add new product item stock arrival preorder pre-order pre to in into the app a an please this called named it is its my price cost selling sell at for zmw kw k pcs pieces units qty quantity with and of size sizes available description picture photo image upload put create inventory i want").split(" "));
     name = raw.replace(/[,.:;]/g, " ").split(/\s+/).filter(w => w && !stop.has(w.toLowerCase()) && !/^(zmw|kw|k)?\d/.test(w.toLowerCase())).slice(0, 6).join(" ");
   }
   name = title((name || "").trim()); let auto = false; if (!name) { name = title((colour ? colour + " " : "") + (CATNOUN[cat] || "item")); auto = true }
