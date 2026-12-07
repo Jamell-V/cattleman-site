@@ -567,3 +567,6 @@ nav.main a:hover,nav.main a.on{color:var(--leather)}
 .hero.tallimg .hero-bg{display:none!important}
 .hero-art,.story-art,.card .ph,.tile .im,.gt{background:transparent}
 .story-art{background:var(--sand,#e8dcc6)}
+
+/* glass pill for product names (shop / featured) */
+#shop .card .nm a{border:1px solid var(--glass-line,rgba(255,255,255,.7))!important;background:linear-gradient(180deg,rgba(255,255,255,.78),rgba(222,206,184,.42))!important;-webkit-backdrop-filter:blur(18px) saturate(1.5);backdrop-filter:blur(18px) saturate(1.5);box-shadow:0 8px 22px rgba(60,38,20,.16),inset 0 1px 0 rgba(255,255,255,.95),inset 0 -1px 0 rgba(120,90,60,.12)!important;color:var(--ink)}
