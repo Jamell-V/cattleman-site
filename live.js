@@ -77,8 +77,8 @@ function applySettings(s){
  var ha=document.getElementById("heroArt");
  try{if(s.banners&&s.banners.length)localStorage.setItem("cm_bn",JSON.stringify(s.banners));else localStorage.removeItem("cm_bn")}catch(e){}
  if(ha)ha.classList.remove("wait");
- var same=ha&&s.banners&&s.banners.length&&[].map.call(ha.querySelectorAll("img"),function(i){return i.getAttribute("src")}).join("|")===s.banners.join("|");
- if(ha&&s.banners&&s.banners.length&&!same){ha.innerHTML="";s.banners.forEach(function(u,i){var im=document.createElement("img");im.src=u;im.alt="";if(i===0)im.className="on";im.style.objectPosition="50% 28%";ha.appendChild(im)})}
+ var same=ha&&s.banners&&s.banners.length&&[].map.call(ha.querySelectorAll("img"),function(i){return i.getAttribute("src")}).sort().join("|")===s.banners.slice().sort().join("|");
+ if(ha&&s.banners&&s.banners.length&&!same){ha.innerHTML="";var bl=s.banners.slice(),st=bl.length>1?Math.floor(Math.random()*bl.length):0;bl=bl.slice(st).concat(bl.slice(0,st));bl.forEach(function(u,i){var im=document.createElement("img");im.src=u;im.alt="";if(i===0)im.className="on";im.style.objectPosition="50% 28%";ha.appendChild(im)})}
  try{applyLook(s);applyCats(s);applyTexts(s)}catch(e){}
 }
 Promise.all([get("products?select=*&active=eq.true&order=sort.asc"),get("settings?select=value&key=eq.site")]).then(function(res){

@@ -448,3 +448,13 @@ nav.main a:hover,nav.main a.on{color:var(--leather)}
 @media(max-width:699px){nav.main{gap:10px;font-size:17px}}
 @media(max-width:359px){nav.main{gap:7px;font-size:15.5px}}
 @media(min-width:900px){nav.main{font-size:19px}}
+
+/* product name in a pill ring */
+.card .nm{margin:0}
+.card .nm a{display:inline-block;max-width:100%;padding:6px 15px;border:2px solid var(--ink);border-radius:22px;font-weight:800;font-size:15px;line-height:1.25}
+.card .meta .ct{margin-top:9px}
+/* category tiles: no arrow, name pill and count centred */
+.tile .lab .circ{display:none!important}
+.tile .lab{justify-content:center}
+.tile .lab>span:first-child{flex:1;display:flex;flex-direction:column;align-items:center;text-align:center}
+.tile .lab small{margin:7px 0 0!important;text-align:center;width:100%}

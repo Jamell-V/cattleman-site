@@ -375,16 +375,20 @@ upd();spy();
 /* ---------- every frame takes its photo's own shape: whole photo, no bars, no cropping ---------- */
 (function(){var hero=document.querySelector(".hero"),art=document.getElementById("heroArt");
  /* show the owner's current banner straight away (remembered from the last visit) so the old default photo never flashes */
- try{var cb=JSON.parse(localStorage.getItem("cm_bn")||"null");if(art&&cb&&cb.length){art.classList.remove("wait");art.innerHTML=cb.map(function(u,i){return '<img'+(i===0?' class="on"':'')+' src="'+u.replace(/"/g,"")+'" alt="" style="object-position:50% 28%">'}).join("")}
+ /* a different banner photo opens first on every refresh */
+ var pick=function(list){return list.length>1?Math.floor(Math.random()*list.length):0};
+ try{var cb=JSON.parse(localStorage.getItem("cm_bn")||"null");if(art&&cb&&cb.length){art.classList.remove("wait");var st=pick(cb);cb=cb.slice(st).concat(cb.slice(0,st));art.innerHTML=cb.map(function(u,i){return '<img'+(i===0?' class="on"':'')+' src="'+u.replace(/"/g,"")+'" alt="" style="object-position:50% 28%">'}).join("")}
   else if(art&&window.CATTLEMAN&&CATTLEMAN.supabaseUrl){art.classList.add("wait");setTimeout(function(){art.classList.remove("wait")},2500)}else if(art)art.classList.remove("wait")}catch(e){if(art)art.classList.remove("wait")}
+ if(art&&!(window.CATTLEMAN&&CATTLEMAN.supabaseUrl&&!localStorage.getItem("cm_bn"))){var ims=[].slice.call(art.querySelectorAll("img"));if(ims.length>1&&!art.dataset.shuf){art.dataset.shuf=1;var s0=pick(ims);ims.forEach(function(m){m.classList.remove("on")});ims.slice(s0).concat(ims.slice(0,s0)).forEach(function(m){art.appendChild(m)});art.querySelector("img").classList.add("on")}}
  function r(im){return im&&im.complete&&im.naturalWidth?im.naturalWidth/im.naturalHeight:0}
- var HK="cm_hr",lock=0;try{lock=+localStorage.getItem(HK)||0}catch(e){}
+ var HK="cm_hr2",lock=0,hm={};try{hm=JSON.parse(localStorage.getItem(HK)||"{}")||{}}catch(e){}
+ (function(){var f=art&&art.querySelector("img");if(f){var k0=hm[f.getAttribute("src")];if(k0>0)lock=k0}})();
  function heroApply(){if(!hero||!art||!lock)return;var h=hero.clientWidth/lock,mx=Math.max(520,innerHeight*.9),tall=h>mx;hero.classList.toggle("tallimg",tall);
   if(tall&&!document.querySelector(".hero-bg")){var b=document.createElement("div");b.className="hero-bg";var im=art.querySelector("img.on")||art.querySelector("img");b.style.backgroundImage='url("'+(im&&(im.currentSrc||im.src))+'")';art.insertBefore(b,art.firstChild)}
   hero.style.minHeight=Math.round(Math.min(h,mx))+"px"}
  /* the banner height is decided once (remembered from the last visit) and never changes while the page is open, so it cannot grow or shrink */
  function heroFit(){if(!hero||!art)return;var im=art.querySelector("img"),k=r(im);if(!k){if(im)im.addEventListener("load",heroFit,{once:true});return}
-  try{localStorage.setItem(HK,String(k))}catch(e){}
+  try{hm[im.getAttribute("src")]=k;localStorage.setItem(HK,JSON.stringify(hm))}catch(e){}
   if(!lock){lock=k;heroApply()}}
  heroApply();
  function gmFit(){var gm=document.getElementById("gm");if(!gm)return;var sl=gm.querySelectorAll(".slide"),i=(typeof D!=="undefined"&&D&&D.img)||0,im=sl[i]&&sl[i].querySelector("img"),k=r(im);if(k)gm.style.aspectRatio=String(k)}
