@@ -478,3 +478,7 @@ upd();spy();
 /* instant page opens: prefetch a product / collection page the moment it is touched or hovered */
 (function(){var done={};function pf(e){var a=e.target.closest&&e.target.closest("a[href]");if(!a)return;var u=a.href;if(!u||done[u]||a.target==="_blank"||u.indexOf(location.origin)!==0&&location.protocol!=="file:")return;if(/^(mailto|tel|javascript):/.test(u)||u.split("#")[0]===location.href.split("#")[0])return;done[u]=1;var l=document.createElement("link");l.rel="prefetch";l.href=u;document.head.appendChild(l)}
 document.addEventListener("touchstart",pf,{passive:true,capture:true});document.addEventListener("mouseover",pf,{passive:true,capture:true})})();
+
+/* never leave a button looking pressed when coming back to a page */
+(function(){function clr(){try{var a=document.activeElement;a&&a!==document.body&&a.blur&&a.blur()}catch(e){}document.documentElement.classList.add("nohov");setTimeout(function(){document.documentElement.classList.remove("nohov")},60)}
+window.addEventListener("pageshow",clr);window.addEventListener("pagehide",clr);document.addEventListener("visibilitychange",function(){if(!document.hidden)clr()})})();

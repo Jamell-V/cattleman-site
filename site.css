@@ -616,18 +616,17 @@ input,textarea{-webkit-user-select:text;user-select:text}
 
 /* touch = turns black, like the category tiles */
 .card .nm a,.heart,.cat{transition:background-color .12s ease,color .12s ease,transform .12s ease,border-color .12s ease}
-html #shop .card:active .nm a,html #shop .card .nm a:active,html #shop .card .nm a:hover{background:#111!important;color:#fff!important;border-color:#111!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html #shop .card:active .nm a,html #shop .card .nm a:active{background:#111!important;color:#fff!important;border-color:#111!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .heart:active{background:#111!important;color:#fff!important;transform:scale(.9)}
 .cat:active,.cat[aria-pressed=false]:active{background:#111!important;color:#fff!important;border-color:#111!important;transform:scale(.96)}
 .cat:active .c{color:#fff}
 .tile:active .lab b{background:#111;color:#fff}
 
-/* smooth, near-invisible page changes */
+/* page changes: no fade, no dip - the old page stays on screen until the next one is ready, then swaps instantly */
 @view-transition{navigation:auto}
-::view-transition-old(root){animation:vtOut .12s ease both}
-::view-transition-new(root){animation:vtIn .16s ease both}
-@keyframes vtOut{to{opacity:0}}@keyframes vtIn{from{opacity:0}}
+::view-transition-group(root),::view-transition-old(root),::view-transition-new(root){animation:none!important;mix-blend-mode:normal}
+::view-transition-old(root){display:none}
 html{background:var(--paper,#faf7f2)}
-body{animation:pgIn .18s ease both}
-@keyframes pgIn{from{opacity:.001}to{opacity:1}}
-@media(prefers-reduced-motion:reduce){body{animation:none}}
+
+html.nohov *{transition:none!important}
+html.nohov .card .nm a,html.nohov .heart,html.nohov .cat{transition:none!important}
