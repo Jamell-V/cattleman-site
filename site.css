@@ -580,3 +580,6 @@ nav.main a:hover,nav.main a.on{color:var(--leather)}
 
 /* name pills v3: grey glass, thin black outline, black text, "..." when too long */
 #shop .card .nm a{display:block!important;box-sizing:border-box;width:100%;height:46px;line-height:44px!important;padding:0 18px!important;text-align:center;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;border:1px solid #111!important;border-radius:999px;background:linear-gradient(180deg,rgba(214,209,202,.78),rgba(170,164,156,.62))!important;-webkit-backdrop-filter:blur(16px) saturate(1.4)!important;backdrop-filter:blur(16px) saturate(1.4)!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.65),0 6px 16px rgba(40,28,18,.16)!important;color:#111!important;text-shadow:none!important}
+
+/* name pills v4: faint grey glass, single thin black line, no white edge */
+#shop .card .nm a{background:rgba(205,201,195,.34)!important;-webkit-backdrop-filter:blur(20px) saturate(1.3)!important;backdrop-filter:blur(20px) saturate(1.3)!important;border:1px solid #111!important;box-shadow:0 4px 14px rgba(40,28,18,.07)!important;color:#111!important;font-weight:700}
