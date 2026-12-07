@@ -155,10 +155,46 @@ function renderChips(){var all=[{id:"all",s:"Featured"}].concat(CATS);
 /* colour pills */
 (function(){var fam={};P.forEach(function(p){p.col.forEach(function(c){fam[c.f]=1})});
  $("#colors").innerHTML=Object.keys(fam).sort().map(function(f){return '<button class="pill" data-color="'+f+'" aria-pressed="false">'+f+'</button>'}).join("")})();
-/* gallery */
-var GAL=[{ty:"hat",c:"#26221f",a:"#c8a36b",t:"#cdb99c",cap:"#OwnYourWestern",w:1},{ty:"boot",c:"#7b4528",a:"#e5c79a",t:"#e8dccb",cap:"Boots, broken in"},{ty:"shirt",c:"#eadfc9",a:"#8a5636",t:"#d4c3ab",cap:"Pearl snap Sundays"},{ty:"belt",c:"#5c3922",a:"#d6b98a",t:"#ece4d6",cap:"Belt and buckle",o:{tooled:1}},{ty:"bandana",c:"#9a2f27",a:"#f1e6d0",t:"#e3ded2",cap:"Neck-tied"}];
-$("#gal").innerHTML=GAL.map(function(g){return '<div class="gt'+(g.w?" w":"")+'" style="--t:'+g.t+'">'+(g.img?'<img src="'+g.img+'" alt="'+g.cap+'" loading="lazy">':'<span class="art">'+art(g.ty,g.c,g.a,g.o)+'</span>')+'<span class="cap glass">'+g.cap+'</span></div>'}).join("")+
- '<div class="gt cta"><h3>Wearing CATTLEMAN™?</h3><p>Tag us on Instagram with #OwnYourWestern and we will feature you.</p><a class="link" style="color:#e8c48e" href="'+CONFIG.social[0][1]+'" target="_blank" rel="noopener">Share your look '+ic("arrow")+'</a></div>';
+/* ---------- Instagram stories + Facebook page ---------- */
+(function(){
+ var SS=window.SITE_SETTINGS||{},ig=CONFIG.social[0][1],fb=CONFIG.social[1][1];
+ function real(u){try{var p=new URL(u).pathname.replace(/\/+$/,"");return p.length>1}catch(e){return false}}
+ function handle(u){try{var p=new URL(u).pathname.split("/").filter(Boolean);return p.length?p[p.length-1]:""}catch(e){return ""}}
+ $("#igIc").innerHTML=ic("ig");$("#fbIc").innerHTML=ic("fb");
+ $("#igFollow").href=ig;$("#fbFollow").href=fb;
+ if(real(ig))$("#igHandle").textContent="@"+handle(ig).replace(/^@/,"");else $("#igHandle").textContent="Stories";
+ if(real(fb))$("#fbHandle").textContent=handle(fb);else $("#fbHandle").textContent="Latest posts";
+ var items=[];
+ function esc(t){return String(t||"").replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+ function drawStories(){var box=$("#stories");
+  if(!items.length){box.innerHTML='<div class="sempty"><b>Stories show up here</b><span>Follow us on Instagram to see what is new at CATTLEMAN™.</span><a class="btn btn-dark" href="'+ig+'" target="_blank" rel="noopener">Open Instagram</a></div>';return}
+  box.innerHTML=items.map(function(it,i){return '<button class="story" data-story="'+i+'" aria-label="Open story: '+esc(it.cap||"story "+(i+1))+'"><span class="ring"><span class="pic"><img src="'+esc(it.img)+'" alt="" loading="lazy"></span></span><span class="lb">'+esc(it.cap||"")+'</span></button>'}).join("")}
+ /* manual stories added in the manager app (Website Editor > Photos) */
+ if(Array.isArray(SS.gal))SS.gal.forEach(function(g){if(g&&g.img)items.push({img:g.img,media:g.img,cap:g.cap,link:g.link||ig})});
+ drawStories();
+ /* automatic Instagram feed, when a feed link is saved in Store settings */
+ if(SS.igFeed&&/^https:\/\//.test(SS.igFeed)){fetch(SS.igFeed).then(function(r){return r.json()}).then(function(j){var a=Array.isArray(j)?j:(j.posts||j.data||[]);var feed=a.slice(0,12).map(function(p){var vid=p.mediaType==="VIDEO"||p.media_type==="VIDEO";var th=p.thumbnailUrl||p.thumbnail_url||(p.sizes&&p.sizes.medium&&p.sizes.medium.mediaUrl)||p.mediaUrl||p.media_url;return{img:th,media:p.mediaUrl||p.media_url||th,video:vid,cap:String(p.caption||"").split("\n")[0].slice(0,60),link:p.permalink||ig}}).filter(function(x){return x.img});if(feed.length){items=feed.concat(items);drawStories()}}).catch(function(){})}
+ /* viewer */
+ var v=null,cur=0,tm=null;
+ function build(){v=document.createElement("div");v.id="sv";v.innerHTML='<div class="sv-in"><div class="sv-bars"></div><div class="sv-top"><span class="sv-who"><i></i><b></b></span><button class="sv-x" aria-label="Close">&times;</button></div><div class="sv-media"></div><div class="sv-cap"></div><a class="sv-open fpill" target="_blank" rel="noopener">View on Instagram</a><button class="sv-prev" aria-label="Previous"></button><button class="sv-next" aria-label="Next"></button></div>';document.body.appendChild(v);
+  v.querySelector(".sv-x").onclick=close;v.querySelector(".sv-prev").onclick=function(){go(cur-1)};v.querySelector(".sv-next").onclick=function(){go(cur+1)};v.addEventListener("click",function(e){if(e.target===v)close()})}
+ function go(i){clearTimeout(tm);if(i<0)i=0;if(i>=items.length){close();return}cur=i;var it=items[i];
+  v.querySelector(".sv-bars").innerHTML=items.map(function(_,k){return '<span><i class="'+(k<i?"full":k===i?"run":"")+'"></i></span>'}).join("");
+  v.querySelector(".sv-who i").textContent="C";v.querySelector(".sv-who b").textContent=handle(ig)?"@"+handle(ig).replace(/^@/,""):"CATTLEMAN™";
+  var m=v.querySelector(".sv-media");m.innerHTML=it.video?'<video src="'+esc(it.media)+'" autoplay muted playsinline loop></video>':'<img src="'+esc(it.media||it.img)+'" alt="">';
+  v.querySelector(".sv-cap").textContent=it.cap||"";var o=v.querySelector(".sv-open");o.href=it.link||ig;
+  tm=setTimeout(function(){go(cur+1)},it.video?9000:5500)}
+ function open(i){if(!v)build();v.classList.add("on");document.body.style.overflow="hidden";go(i)}
+ function close(){clearTimeout(tm);if(v){v.classList.remove("on");v.querySelector(".sv-media").innerHTML=""}document.body.style.overflow=""}
+ document.addEventListener("keydown",function(e){if(!v||!v.classList.contains("on"))return;if(e.key==="Escape")close();if(e.key==="ArrowRight")go(cur+1);if(e.key==="ArrowLeft")go(cur-1)});
+ $("#stories").addEventListener("click",function(e){var b=e.target.closest("[data-story]");if(b)open(+b.dataset.story)});
+ /* Facebook page timeline (Facebook's own page plugin: no sign-in or key needed) */
+ var fbBox=$("#fbBox");
+ function drawFb(){if(!real(fb)){fbBox.innerHTML='<div class="sempty"><b>Facebook posts show up here</b><span>Add your Facebook page link in the manager app (Store settings) and your posts appear on this card.</span><a class="btn btn-dark" href="'+fb+'" target="_blank" rel="noopener">Open Facebook</a></div>';return}
+  var w=Math.max(180,Math.min(500,Math.floor(fbBox.clientWidth||340)));
+  fbBox.innerHTML='<iframe title="CATTLEMAN on Facebook" loading="lazy" style="border:0;overflow:hidden;width:100%;height:560px" scrolling="no" allow="encrypted-media" src="https://www.facebook.com/plugins/page.php?href='+encodeURIComponent(fb)+'&tabs=timeline&width='+w+'&height=560&small_header=true&adapt_container_width=true&hide_cover=false&show_facepile=false"></iframe>'}
+ if("IntersectionObserver" in window){var io=new IntersectionObserver(function(en){if(en[0].isIntersecting){io.disconnect();drawFb()}},{rootMargin:"300px"});io.observe(fbBox)}else drawFb();
+})();
 
 /* ---------- shop render ---------- */
 function filtered(){var q=S.q.trim().toLowerCase();
