@@ -813,3 +813,6 @@ html.nun .qa span{border-radius:16px;box-shadow:0 6px 12px -6px rgba(36,44,110,.
 
 /* keep every analytics card about the same height as the first one */
 .lgt{margin-top:6px}.slide .cbars{padding-top:0;gap:14px}.slide{min-height:0}
+/* screen changes: soft fade only, no sideways movement */
+@keyframes swl{from{opacity:0}to{opacity:1}}@keyframes swr{from{opacity:0}to{opacity:1}}
+#app.swl>*:not(.tb):not(nav),#app.swr>*:not(.tb):not(nav),#app.swl>main,#app.swr>main,#app.swl>.hhead,#app.swr>.hhead,#app.swl>.bar,#app.swr>.bar{animation:swl .22s ease-out;will-change:opacity}
