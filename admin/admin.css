@@ -793,3 +793,10 @@ html.nun .car{scroll-padding:0 16px}
 /* quick actions: no box, just a slightly less round icon square with a light shadow */
 html.nun .qa{background:none;border:0;box-shadow:none;border-radius:0;padding:0}
 html.nun .qa span{border-radius:16px;box-shadow:0 6px 12px -6px rgba(36,44,110,.28),0 1px 2px rgba(36,44,110,.08)}
+
+/* analytics: category bars */
+.cbars{display:grid;gap:16px;padding:6px 2px 4px}.cbt{display:flex;justify-content:space-between;gap:10px;margin-bottom:7px;font-weight:800}.cbt span{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cbt b{font-family:var(--hf);font-weight:900}
+.cbr{height:16px;border-radius:99px;background:#eceef6;overflow:hidden;box-shadow:inset 0 1px 2px rgba(36,44,110,.1)}.cbr i{display:block;height:100%;border-radius:99px;box-shadow:0 4px 10px -3px rgba(36,44,110,.35)}
+@keyframes swl{from{opacity:.25;transform:translateX(34px)}to{opacity:1;transform:none}}@keyframes swr{from{opacity:.25;transform:translateX(-34px)}to{opacity:1;transform:none}}
+#app.swl>main,#app.swl>.hhead,#app.swl>.bar{animation:swl .26s cubic-bezier(.2,.8,.2,1)}#app.swr>main,#app.swr>.hhead,#app.swr>.bar{animation:swr .26s cubic-bezier(.2,.8,.2,1)}
+.cbars{min-height:250px;align-content:center}

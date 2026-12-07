@@ -92,3 +92,18 @@
     const i = +b.dataset.cpick, c = S.sheet.p.col[i]; pickColour(c.c, hx => { c.c = hx; b.style.setProperty("--c", hx) });
   });
 })();
+
+/* ===== Swipe left / right to move between sections ===== */
+(function () {
+  const TABS_ = ["home", "orders", "products", "exp", "more"]; let x0 = 0, y0 = 0, t0 = 0, ok = false;
+  const hscroll = el => { for (; el && el !== document.body; el = el.parentElement) { if (el.matches && el.matches("input,textarea,select,[contenteditable],.cpsv,.cphue,.pk,.modal,.sheet,canvas")) return true; const cs = getComputedStyle(el); if (/(auto|scroll)/.test(cs.overflowX) && el.scrollWidth > el.clientWidth + 2) return true } return false };
+  addEventListener("touchstart", e => { if (e.touches.length !== 1) { ok = false; return } const t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); ok = typeof S !== "undefined" && !S.modal && !S.sheet && !hscroll(e.target) && !document.querySelector(".pk") }, { passive: true });
+  addEventListener("touchend", e => {
+    if (!ok) return; ok = false; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+    if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8 || Date.now() - t0 > 700) return;
+    const dir = dx < 0 ? 1 : -1, app = document.getElementById("app"), top = S.stack[S.stack.length - 1]; let moved = false;
+    if (!top) { const i = TABS_.indexOf(S.tab), n = TABS_[i + dir]; if (n) { reset(); S.tab = n; render(); scrollTo(0, 0); moved = true } }
+    else if (top.id === "webedit" && typeof WE !== "undefined") { const ids = WE.map(w => w[0]), i = ids.indexOf(S.we || "banner"), n = ids[i + dir]; if (n) { S.we = n; render(); scrollTo(0, 0); moved = true; setTimeout(() => document.querySelector(".wenav .chip.on")?.scrollIntoView({ inline: "center", block: "nearest" }), 30) } }
+    if (moved && app) { app.classList.remove("swl", "swr"); void app.offsetWidth; app.classList.add(dir > 0 ? "swl" : "swr"); setTimeout(() => app.classList.remove("swl", "swr"), 320); try { navigator.vibrate && navigator.vibrate(6) } catch (x) { } }
+  }, { passive: true });
+})();
