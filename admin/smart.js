@@ -222,27 +222,29 @@ async function smRemote(q, local) {
 const pickW = w => ({ sales: w.sales, cost: w.cost, gross: w.gp, expenses: w.exp, net: w.net, orders: w.n, margin: w.margin, topProducts: [...w.prod].sort((a, b) => b.r - a.r).slice(0, 8).map(p => ({ n: p.n, q: p.q, r: p.r, c: p.c })), expenseByCat: w.ec });
 
 /* ---- screen ---- */
-const SMQ = ["Business summary", "What is my profit this month?", "Best sellers", "Slow movers", "Lowest margins", "Expenses", "What should I improve?", "Who owes me?", "Best days", "Forecast"];
+const SMQ = ["Business summary", "Add a product", "Add an expense", "Download monthly report", "What is my profit this month?", "Best sellers", "Slow movers", "Lowest margins", "What should I improve?", "Who owes me?", "What have you learned?", "Forecast"];
 function smWelcome() {
   const D = smData(), hl = smHealth(D), ins = smInsights(D).slice(0, 3);
-  return `Hi ${esc((OWNER() || "").split(" ")[0])}, I'm your Smart Analysis assistant. I read your live sales, expenses, stock and customers.${hl ? `<div class="smscore"><div class="sc"><b>${hl.s}</b><small>/100</small></div><div><b>${hl.l}</b><small>Business health</small></div></div>` : ""}${ins.length ? "<p class='smh'>Right now</p>" + ul(ins.map(i => i.h)) : "<p class='hint'>Record a few sales and I'll start spotting patterns.</p>"}`;
+  return `Hi ${esc((OWNER() || "").split(" ")[0])}, I'm your Smart Analysis assistant. I read your live sales, expenses, stock and customers, and I can add things for you. Try <i>add a product</i> with a photo, <i>spent 300 on transport</i>, or <i>download monthly report</i>.${hl ? `<div class="smscore"><div class="sc"><b>${hl.s}</b><small>/100</small></div><div><b>${hl.l}</b><small>Business health</small></div></div>` : ""}${ins.length ? "<p class='smh'>Right now</p>" + ul(ins.map(i => i.h)) : "<p class='hint'>Record a few sales and I'll start spotting patterns.</p>"}`;
 }
-const smBubble = m => m.r === "u" ? `<div class="smu">${esc(m.t)}</div>` : `<div class="sma"><span class="smav">${ic("spark")}</span><div class="smb">${m.t}</div></div>`;
+const smBubble = m => m.r === "u" ? `<div class="smu">${m.img ? `<span class="smimg" style="background-image:url('${esc(m.img)}')"></span>` : ""}${esc(m.t)}</div>` : `<div class="sma"><span class="smav">${ic("spark")}</span><div class="smb${m.dr ? " dr" : ""}">${m.t}${m.dr ? smDraftCard(m.dr) : ""}</div></div>`;
 function smartPage() {
   if (!SM.msgs.length) SM.msgs.push({ r: "a", t: smWelcome() });
-  return `<div class="bar plain"><button class="sq" data-act="back" aria-label="Back">${ic("back")}</button><h1>Smart Analysis</h1><span class="smtag">${ic("spark")}AI</span></div>
+  return `<div class="smtop"><button class="sq" data-act="back" aria-label="Back">${ic("back")}</button><div class="smhd"><span class="smlogo">${ic("spark")}</span><div><h1>Smart Analysis</h1><small>Knows your shop</small></div></div><span class="smtag"><i></i>Live</span></div>
   <main class="smain"><div id="smmsgs">${SM.msgs.map(smBubble).join("")}</div></main>
   <div class="smdock"><div class="smchips">${SMQ.map(q => `<button data-sq="${esc(q)}">${esc(q)}</button>`).join("")}</div>
-  <div class="smbar"><input id="sminput" type="text" placeholder="Ask about sales, profit, stock…" autocomplete="off" enterkeyhint="send"><button class="smsend" data-ssend="1" aria-label="Send">${ic("send")}</button></div></div>`;
+  <div id="smatt" class="smatt${SM.att ? " on" : ""}">${SM.att ? `<span class="smth" style="background-image:url('${esc(SM.att)}')"></span><span>Photo attached</span><button data-sattx="1" aria-label="Remove">${ic("x")}</button>` : ""}</div>
+  <div class="smbar"><label class="smcam" aria-label="Add a photo">${ic("camera")}<input type="file" accept="image/*" data-sfile="1"></label><input id="sminput" type="text" placeholder="Ask, or add a product or expense…" autocomplete="off" enterkeyhint="send"><button class="smsend" data-ssend="1" aria-label="Send">${ic("send")}</button></div></div>`;
 }
 async function smSend(text) {
-  text = (text || "").trim(); if (!text || SM.busy) return; SM.busy = true;
-  const box = document.getElementById("smmsgs"), inp = document.getElementById("sminput"); if (inp) inp.value = "";
+  const att = SM.att; text = (text || "").trim(); if ((!text && !att) || SM.busy) return; if (!text) text = "Add this product";
+  SM.busy = true; const box = document.getElementById("smmsgs"), inp = document.getElementById("sminput"); if (inp) inp.value = "";
   const add = m => { SM.msgs.push(m); if (box) box.insertAdjacentHTML("beforeend", smBubble(m)); scrollTo({ top: document.body.scrollHeight, behavior: "smooth" }) };
-  add({ r: "u", t: text });
-  let a; try { a = smAnswer(text) } catch (e) { a = "Sorry, I couldn't work that out. Try another question." }
-  if ((window.CATTLEMAN || {}).aiUrl) { const hold = { r: "a", t: '<span class="smdots"><i></i><i></i><i></i></span>' }; SM.msgs.push(hold); if (box) box.insertAdjacentHTML("beforeend", smBubble(hold)); const r = await smRemote(text, a); SM.msgs.pop(); box?.lastElementChild?.remove(); if (r) a = r }
-  add({ r: "a", t: a }); SM.busy = false;
+  add({ r: "u", t: text, img: att });
+  const hold = { r: "a", t: '<span class="smdots"><i></i><i></i><i></i></span>' }; if (box) box.insertAdjacentHTML("beforeend", smBubble(hold)); scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+  await new Promise(r => setTimeout(r, 260));
+  let a, m; try { m = smAct(text); if (m && typeof m === "object") { m = { r: "a", t: m.lead, dr: m.dr } } else if (m) m = { r: "a", t: m }; else { const t = text.toLowerCase(); if (/report|download|document|pdf|printout/.test(t)) { const k = /daily|today|day/.test(t) ? "daily" : /week/.test(t) ? "weekly" : /year|annual/.test(t) ? "yearly" : /last month/.test(t) ? "lastmonth" : "monthly"; smDownload(k); m = { r: "a", t: `I built your <b>${RKIND[k][0].toLowerCase()}</b> and it is downloading now. It includes results, sales tables, what went well, what to fix, long recommendations and a 30-day plan.<div class="smdraft">${smReportCard()}</div>` } } else { a = smAnswer(text); if ((window.CATTLEMAN || {}).aiUrl) { const r = await smRemote(text, a); if (r) a = r } m = { r: "a", t: a } } } } catch (e) { m = { r: "a", t: "Sorry, I couldn't work that out. Try another question." } }
+  if (box) box.lastElementChild?.remove(); add(m); SM.busy = false;
 }
 document.addEventListener("click", e => {
   const c = e.target.closest("[data-sq]"); if (c) { smSend(c.dataset.sq); return }
