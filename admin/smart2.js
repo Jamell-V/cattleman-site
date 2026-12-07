@@ -51,9 +51,9 @@ function smParseProduct(raw, att) {
     const stop = new Set(((colour ? colour + " " : "") + "add new product item stock arrival preorder pre-order pre to in into the app a an please this called named it is its my price cost selling sell at for zmw kw k pcs pieces units qty quantity with and of size sizes available description picture photo image upload put create inventory i want").split(" "));
     name = raw.replace(/[,.:;]/g, " ").split(/\s+/).filter(w => w && !stop.has(w.toLowerCase()) && !/^(zmw|kw|k)?\d/.test(w.toLowerCase())).slice(0, 6).join(" ");
   }
-  name = title((name || "").trim()); if (!name) name = title((colour ? colour + " " : "") + (CATNOUN[cat] || "item"));
+  name = title((name || "").trim()); let auto = false; if (!name) { name = title((colour ? colour + " " : "") + (CATNOUN[cat] || "item")); auto = true }
   const ex = (raw.match(/(?:description|features?|it(?:'s| is| has)|made (?:of|from))\s*[:\-]?\s*(.{6,160})$/i) || [])[1] || "";
-  const d = { kind: "product", n: name, cat, colour: title(colour), price: +String(price || 0).replace(/,/g, "") || 0, cost: +String(cost || 0).replace(/,/g, "") || 0, qty: +qty || 0, preorder: /pre-?order/.test(t) ? 1 : 0, extra: ex.trim(), img: att || "", dirty: false, note: "", done: 0 };
+  const d = { kind: "product", autoName: auto, n: name, cat, colour: title(colour), price: +String(price || 0).replace(/,/g, "") || 0, cost: +String(cost || 0).replace(/,/g, "") || 0, qty: +qty || 0, preorder: /pre-?order/.test(t) ? 1 : 0, extra: ex.trim(), img: att || "", dirty: false, note: "", done: 0 };
   const P = smProfile().cats[cat], mg = P?.margin ?? .45;
   if (!d.price && d.cost) { d.price = rnd(d.cost / (1 - mg), 10); d.note = `Price suggested from your usual ${pc(mg)} margin on ${catName(cat).toLowerCase()}.` }
   else if (d.price && !d.cost) { d.cost = rnd(d.price * (1 - mg), 5); d.note = `Cost estimated from your usual ${pc(mg)} margin. Correct it if you know the real cost.` }
@@ -228,7 +228,7 @@ document.addEventListener("change", async e => {
   if (t.dataset.dr) { const d = SM.dr[t.dataset.dr], k = t.dataset.k; if (d && d.kind === "product" && (k === "cat" || k === "colour")) { if (k === "cat") d.cat = t.value; if (!d.dirty) d.d = smDescribe(d); smRedraw(t.dataset.dr) } return }
   if (t.dataset.sfile !== undefined) {
     const f = t.files[0]; if (!f) return; toast("Adding photo…");
-    try { const url = await api.upload(await resize(f, 1200)); SM.att = url; smAttRedraw(); toast("Photo attached. Now type the name and price.") } catch (er) { toast("Photo failed: " + er.message) } t.value = "";
+    try { const bl = await resize(f, 1200); const url = await api.upload(bl); SM.att = url; SM.attB64 = await new Promise(r => { const fr = new FileReader(); fr.onload = () => r(String(fr.result).split(",")[1]); fr.onerror = () => r(""); fr.readAsDataURL(bl) }); smAttRedraw(); toast("Photo attached. Now type the name and price.") } catch (er) { toast("Photo failed: " + er.message) } t.value = "";
   }
 });
 function smAttRedraw() { const el = document.getElementById("smatt"); if (el) el.innerHTML = SM.att ? `<span class="smth" style="background-image:url('${esc(SM.att)}')"></span><span>Photo attached</span><button data-sattx="1" aria-label="Remove">${ic("x")}</button>` : ""; if (el) el.classList.toggle("on", !!SM.att) }

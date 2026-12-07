@@ -1,0 +1,119 @@
+/* ===== Smart Analysis part 4: real AI (Google Gemini). The key is never in the website files. ===== */
+const AI = { key: null, loaded: false, models: null, bad: {} };
+async function aiKey(force) {
+  if (AI.loaded && !force) return AI.key; AI.loaded = true; let k = "";
+  try { k = await api.secret("gemini") } catch (e) { }
+  if (!k) { try { k = localStorage.getItem("cm_gk") || "" } catch (e) { } }
+  AI.key = k || ""; aiBadge(); return AI.key;
+}
+async function aiSave(k) { try { await api.setSecret("gemini", k); try { localStorage.removeItem("cm_gk") } catch (e) { } AI.key = k; aiBadge(); return "synced" } catch (e) { try { localStorage.setItem("cm_gk", k) } catch (x) { } AI.key = k; aiBadge(); return "local" } }
+async function aiDel() { try { await api.delSecret("gemini") } catch (e) { } try { localStorage.removeItem("cm_gk"); localStorage.removeItem("cm_gmodel") } catch (e) { } AI.key = ""; AI.models = null; aiBadge() }
+function aiBadge() { const b = document.querySelector(".smai"); if (b) b.classList.toggle("on", !!AI.key) }
+const GURL = "https://generativelanguage.googleapis.com/v1beta/";
+async function aiModels(key) {
+  if (AI.models) return AI.models;
+  const r = await fetch(GURL + "models?pageSize=200&key=" + encodeURIComponent(key));
+  if (!r.ok) { const j = await r.json().catch(() => ({})); const e = new Error(j.error?.message || "HTTP " + r.status); e.status = r.status; throw e }
+  const j = await r.json(), list = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes("generateContent") && /gemini-[\d.]+-flash/.test(m.name) && !/lite|image|live|tts|audio|embed|exp|thinking|vision-|robotics|computer/.test(m.name));
+  const ver = n => +((n.match(/gemini-([\d.]+)-flash/) || [])[1] || 0);
+  list.sort((a, b) => ver(b.name) - ver(a.name) || (/preview/.test(a.name) ? 1 : 0) - (/preview/.test(b.name) ? 1 : 0));
+  let names = list.map(m => m.name.replace(/^models\//, "")); const saved = (() => { try { return localStorage.getItem("cm_gmodel") } catch (e) { return "" } })();
+  if (saved && names.includes(saved)) names = [saved, ...names.filter(x => x !== saved)];
+  if (!names.length) names = ["gemini-flash-latest"]; AI.models = names; return names;
+}
+/* one call, trying the next model if one is not available on this key */
+async function aiCall(system, contents, opts = {}) {
+  const key = await aiKey(); if (!key) throw new Error("nokey");
+  const names = await aiModels(key); let last;
+  for (const n of names.slice(0, 4)) {
+    if (AI.bad[n] && Date.now() < AI.bad[n]) continue;
+    const body = { systemInstruction: { parts: [{ text: system }] }, contents, generationConfig: { temperature: opts.temp ?? .55, maxOutputTokens: opts.max || 1000, ...(opts.json ? { responseMimeType: "application/json" } : {}) } };
+    let r; try { r = await fetch(GURL + "models/" + n + ":generateContent?key=" + encodeURIComponent(key), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }) } catch (e) { last = new Error("network"); continue }
+    const j = await r.json().catch(() => ({}));
+    if (r.ok) { const t = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || "").join("").trim(); if (t) { try { localStorage.setItem("cm_gmodel", n) } catch (e) { } return t } last = new Error("empty"); continue }
+    last = new Error(j.error?.message || "HTTP " + r.status); last.status = r.status;
+    if (r.status === 400 && /API key/i.test(last.message) || r.status === 401) throw last;
+    if (r.status === 429 || r.status === 404 || r.status === 403) AI.bad[n] = Date.now() + (r.status === 429 ? 60e3 : 3600e3);
+  }
+  throw last || new Error("AI unavailable");
+}
+
+/* what the AI is allowed to know: totals and product facts, no phone numbers or addresses */
+function aiDigest() {
+  const D = smData(), P = smProfile(), w = x => ({ sales: Math.round(x.sales), cost: Math.round(x.cost), grossProfit: Math.round(x.gp), expenses: Math.round(x.exp), net: Math.round(x.net), orders: x.n, marginPct: Math.round(x.margin * 100), avgOrder: Math.round(x.aov), expenseByCategory: x.ec, salesByCategory: x.cat, topProducts: [...x.prod].sort((a, b) => b.r - a.r).slice(0, 8).map(p => ({ name: p.n, sold: p.q, revenue: Math.round(p.r), profit: Math.round(p.r - p.c) })) });
+  return {
+    today: new Date().toDateString(), currency: "ZMW", shop: BIZ(),
+    periods: { today: w(D.t), last7days: w(D.w), previous7days: w(D.pw), thisMonthSoFar: w(D.m), lastMonth: w(D.lm), last30days: w(D.d30), allTime: w(D.all) },
+    projectedMonthEnd: { sales: Math.round(D.proj.sales), net: Math.round(D.proj.net) },
+    stock: { valueAtCost: Math.round(D.stockCost), valueAtRetail: Math.round(D.stockRetail), lowStock: D.low.slice(0, 10).map(p => ({ name: p.n, left: stockTotal(p) })), notSelling30days: D.slow.slice(0, 10).map(p => ({ name: p.n, inStock: stockTotal(p) })), soldOut: D.out.slice(0, 8).map(p => p.n), withoutCostPrice: D.noCost.length },
+    catalogue: S.products.filter(p => p.active).slice(0, 60).map(p => ({ name: p.n, category: catName(p.cat), price: p.price, cost: p.cost || null, stock: tracked(p) ? stockTotal(p) : null, preorder: !!p.preorder })),
+    money: { customersOweYou: Math.round(D.owed), unpaidBills: Math.round(D.billsOpen), pendingWebsiteOrders: D.pend.length, billsDueSoon: D.billsDue.length },
+    customers: { total: D.cust.length, repeatBuyers: D.repeat, top: D.cust.slice(0, 5).map(c => ({ firstName: String(c.n).split(" ")[0], spent: Math.round(c.s), orders: c.o })) },
+    bestDays: DOWN.map((d, i) => ({ day: d, sales: Math.round(D.dow[i]) })), paymentMethods: D.pm, channels: D.ch,
+    learnedAboutShop: { categories: P.cats, ownerNotes: P.notes }
+  };
+}
+const AISYS = () => `You are the smart business assistant inside the CATTLEMAN manager app, for ${BIZ()}, a Western wear shop in Zambia. The owner is ${(OWNER() || "").split(" ")[0] || "the owner"}. Money is in ZMW (Zambian kwacha).
+Rules:
+- Use ONLY the DATA provided. Quote real numbers. If something is not in the data, say so plainly, never invent figures.
+- Talk like a sharp, friendly business advisor: short paragraphs, plain words, concrete next steps. Never use headings. Use **bold** for key numbers. Keep it under 160 words unless asked for detail.
+- When it helps, end with ONE natural follow-up question that builds on what you just said (not a generic one).
+- On the very last line write: CHIPS: option one | option two | option three  (2-3 short things the owner might tap next, each under 5 words).
+- If the owner asks you to RECORD AN EXPENSE or ADD A PRODUCT, reply with ONLY a JSON object and nothing else:
+  {"action":"expense","amount":number,"category":"Stock|Rent|Transport|Marketing|Packaging|Salaries|Utilities|Bills|Other","note":"text","date":"YYYY-MM-DD","method":"Cash|Mobile Money|Bank Transfer|Card"}
+  or {"action":"product","name":"text","category":"hats|boots|shirts|belts|acc","price":number,"cost":number,"qty":number,"colour":"text","preorder":true|false,"description":"2-3 sentences in the shop's style"}
+  Use 0 for unknown numbers. Today is ${todayStr()}.
+- Owner notes to respect: ${JSON.stringify(SMNOTES())}.`;
+function aiFmt(t) {
+  const lines = esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").split(/\n/); let out = "", ul_ = false;
+  for (const l0 of lines) { const l = l0.trim(), m = l.match(/^[-*•]\s+(.*)/); if (m) { if (!ul_) { out += "<ul>"; ul_ = true } out += `<li>${m[1]}</li>` } else { if (ul_) { out += "</ul>"; ul_ = false } if (l) out += `<p>${l}</p>` } }
+  return out + (ul_ ? "</ul>" : "");
+}
+async function aiReady() { return !!(await aiKey()) }
+async function smAI(text) {
+  const hist = SM.msgs.filter(m => m.t && !String(m.t).includes("smdots")).slice(-8).map(m => ({ role: m.r === "u" ? "user" : "model", parts: [{ text: plain(m.t).slice(0, 700) }] }));
+  while (hist.length && hist[0].role !== "user") hist.shift();
+  const contents = [...hist.filter((m, i) => i < hist.length - 0 && !(m.role === "user" && m.parts[0].text === text && i === hist.length - 1)), { role: "user", parts: [{ text: `DATA:\n${JSON.stringify(aiDigest())}\n\nOWNER SAYS: ${text}` }] }];
+  let raw; try { raw = await aiCall(AISYS(), contents) } catch (e) { SM.aiErr = e; return null }
+  const js = raw.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
+  if (js.startsWith("{") && /"action"/.test(js)) { try { const j = JSON.parse(js); const id = aiDraft(j); if (id) return { r: "a", t: pick(["Done, here's the draft. Check it and confirm.", "Got it. Have a look and tap to save."]), dr: id } } catch (e) { } }
+  let chips = []; const m = raw.match(/\n?\s*CHIPS:\s*(.+)$/im); let body = raw; if (m) { chips = m[1].split("|").map(x => x.trim().replace(/[*_`]/g, "")).filter(Boolean).slice(0, 3); body = raw.slice(0, m.index) }
+  SM.offer = chips[0] || ""; SM.last = "ai"; return { r: "a", t: aiFmt(body.trim()), ch: chips, ai: 1 };
+}
+function aiDraft(j) {
+  const id = "d" + (++smN);
+  if (j.action === "expense" && +j.amount > 0) { SM.dr[id] = { kind: "expense", amount: +j.amount, cat: EXPCATS.includes(j.category) ? j.category : "Other", date: /^\d{4}-\d\d-\d\d$/.test(j.date || "") ? j.date : todayStr(), method: ["Cash", "Mobile Money", "Bank Transfer", "Card"].includes(j.method) ? j.method : "Cash", note: j.note || "", done: 0 }; return id }
+  if (j.action === "product" && j.name) { const cat = CATNOUN[j.category] ? j.category : "hats"; const d = { kind: "product", n: title(String(j.name)), cat, colour: title(j.colour || ""), price: +j.price || 0, cost: +j.cost || 0, qty: +j.qty || 0, preorder: j.preorder ? 1 : 0, extra: "", img: SM.att || "", dirty: !!j.description, note: "", done: 0, d: j.description || "" }; const P = smProfile().cats[cat], mg = P?.margin ?? .45; if (!d.price && d.cost) d.price = rnd(d.cost / (1 - mg), 10); else if (d.price && !d.cost) { d.cost = rnd(d.price * (1 - mg), 5); d.note = `Cost estimated from your usual ${pc(mg)} margin.` } if (!d.d) d.d = smDescribe(d); SM.dr[id] = d; SM.att = null; SM.attB64 = null; smAttRedraw(); return id }
+  return null;
+}
+/* describe a product from its photo and fill the draft */
+async function aiDescribe(id, b64, mime) {
+  const d = SM.dr[id]; if (!d || d.kind !== "product") return;
+  const P = smProfile().cats, ex = S.products.filter(p => p.d).slice(0, 4).map(p => `${p.n}: ${p.d}`).join("\n");
+  const sys = `You write product listings for CATTLEMAN, a Western wear shop in Zambia. Look at the photo and return ONLY JSON: {"name":"short product name","category":"hats|boots|shirts|belts|acc","colour":"main colour word","materials":["..."],"description":"2-3 sentences"}. Match the voice of these existing descriptions (warm, plain, specific, no hype):\n${ex}`;
+  try {
+    const t = await aiCall(sys, [{ role: "user", parts: [{ inline_data: { mime_type: mime || "image/jpeg", data: b64 } }, { text: `The owner says: "${d.n}${d.price ? ", price " + d.price : ""}". Describe what you see.` }] }], { json: true, max: 500 });
+    const j = JSON.parse(t.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim());
+    if (CATNOUN[j.category] && d.catAuto !== false) d.cat = j.category; if (d.autoName && j.name) d.n = title(String(j.name)); if (j.colour && !d.colour) d.colour = title(String(j.colour));
+    if (j.description && !d.dirty) d.d = j.description; d.fromPhoto = 1; smRedraw(id); toast("Description written from your photo");
+  } catch (e) { toast(e.status === 429 ? "AI is busy, kept the quick description" : "Couldn't read the photo, kept the quick description") }
+}
+/* ---- connect card ---- */
+function smAiCard() {
+  return `<div class="smdraft" id="aicard"><div class="dh"><span class="dic">${ic("spark")}</span><div><b>Gemini AI</b><small>${AI.key ? "Connected. Answers use real AI." : "Not connected yet"}</small></div></div>
+  <label class="smf"><span>${AI.key ? "Replace your Gemini API key" : "Paste your Gemini API key"}</span><input type="password" id="aikey" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza…"></label>
+  <div class="smact"><button class="smbtn pri" data-aisave="1">Save and test</button>${AI.key ? '<button class="smbtn" data-aidel="1">Remove key</button>' : ""}</div>
+  <p class="hint">The key is stored in your private database, readable only when you are logged in. It is never in the website files. Free Gemini plans may let Google use what is sent to improve its products, so I only send totals and product facts, never phone numbers or addresses.</p></div>`;
+}
+document.addEventListener("click", async e => {
+  if (e.target.closest("[data-smai]")) { await aiKey(); const el = document.getElementById("smmsgs"); const m = { r: "a", t: smAiCard() }; SM.msgs.push(m); el?.insertAdjacentHTML("beforeend", smBubble(m)); scrollTo({ top: document.body.scrollHeight, behavior: "smooth" }); return }
+  const sv = e.target.closest("[data-aisave]");
+  if (sv) {
+    const inp = document.getElementById("aikey"), k = (inp?.value || "").trim(); if (!/^AIza[\w-]{20,}$/.test(k)) return toast("That doesn't look like a Gemini key. It starts with AIza.");
+    sv.disabled = true; sv.textContent = "Testing…"; AI.models = null;
+    try { const key0 = AI.key; AI.key = k; AI.loaded = true; await aiModels(k); const t = await aiCall("Reply with the single word: ready", [{ role: "user", parts: [{ text: "ping" }] }], { max: 20 }); const how = await aiSave(k); toast(how === "synced" ? "Gemini connected" : "Connected on this phone. Run the secrets SQL to keep it across devices."); const c = document.getElementById("aicard"); if (c) c.outerHTML = smAiCard(); }
+    catch (er) { AI.key = ""; AI.loaded = false; toast(er.status === 400 || er.status === 401 || /API key/i.test(er.message || "") ? "Gemini rejected that key. Check it and try again." : er.message === "network" ? "No internet, try again." : "Couldn't connect: " + String(er.message).slice(0, 80)); sv.disabled = false; sv.textContent = "Save and test" }
+    return;
+  }
+  if (e.target.closest("[data-aidel]")) { await aiDel(); const c = document.getElementById("aicard"); if (c) c.outerHTML = smAiCard(); toast("Key removed") }
+});

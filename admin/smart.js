@@ -230,8 +230,9 @@ function smWelcome() {
 const smChips = m => m.ch && m.ch.length ? `<div class="smfu">${m.ch.map(c => `<button data-sq="${esc(c)}">${esc(c)}</button>`).join("")}</div>` : "";
 const smBubble = m => m.r === "u" ? `<div class="smu">${m.img ? `<span class="smimg" style="background-image:url('${esc(m.img)}')"></span>` : ""}${esc(m.t)}</div>` : `<div class="sma"><span class="smav">${ic("spark")}</span><div class="smcol"><div class="smb${m.dr ? " dr" : ""}">${m.t}${m.dr ? smDraftCard(m.dr) : ""}</div>${m.q ? `<div class="smq">${m.q}</div>` : ""}${smChips(m)}</div></div>`;
 function smartPage() {
+  if (typeof aiKey === "function") aiKey();
   if (!SM.msgs.length) SM.msgs.push({ r: "a", t: smWelcome() });
-  return `<div class="smtop"><button class="sq" data-act="back" aria-label="Back">${ic("back")}</button><div class="smhd"><span class="smlogo">${ic("spark")}</span><div><h1>Smart Analysis</h1><small>Knows your shop</small></div></div><button class="smspk" data-smspk="1" aria-label="Read answers aloud">${ic("sound")}</button><span class="smtag"><i></i>Live</span></div>
+  return `<div class="smtop"><button class="sq" data-act="back" aria-label="Back">${ic("back")}</button><div class="smhd"><span class="smlogo">${ic("spark")}</span><div><h1>Smart Analysis</h1><small>Knows your shop</small></div></div><button class="smspk" data-smspk="1" aria-label="Read answers aloud">${ic("sound")}</button><button class="smai${AI.key ? " on" : ""}" data-smai="1" aria-label="AI settings"><i></i>AI</button></div>
   <main class="smain"><div id="smmsgs">${SM.msgs.map(smBubble).join("")}</div></main>
   <div class="smdock"><div class="smchips">${SMQ.map(q => `<button data-sq="${esc(q)}">${esc(q)}</button>`).join("")}</div>
   <div id="smatt" class="smatt${SM.att ? " on" : ""}">${SM.att ? `<span class="smth" style="background-image:url('${esc(SM.att)}')"></span><span>Photo attached</span><button data-sattx="1" aria-label="Remove">${ic("x")}</button>` : ""}</div>

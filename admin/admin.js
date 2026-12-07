@@ -55,6 +55,9 @@ const api = REMOTE ? (() => {
       store({ access_token: j.access_token, refresh_token: j.refresh_token, email });
     },
     logout() { store(null) },
+    async secret(k) { const r = await req("/rest/v1/secrets?select=value&key=eq." + encodeURIComponent(k)); return r[0]?.value || "" },
+    async setSecret(k, v) { await req("/rest/v1/secrets", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, json: { key: k, value: v } }) },
+    async delSecret(k) { await req("/rest/v1/secrets?key=eq." + encodeURIComponent(k), { method: "DELETE", headers: { Prefer: "return=minimal" } }) },
     async products() { return (await req("/rest/v1/products?select=*&order=sort.asc")).map(rowToP) },
     async saveProduct(p) {
       const { id, active, genders, stock, sort, ...data } = p; delete data.i; delete data.out; delete data.genders;
@@ -101,7 +104,7 @@ const api = REMOTE ? (() => {
   const save = () => { try { localStorage.setItem("cm_demo", JSON.stringify(db)) } catch (e) { toast("Browser storage is full. Delete some demo photos.") } };
   const adj = (o, dir) => o.items.forEach(it => { const p = db.products.find(x => x.id === it.id), k = (it.ci || 0) + "|" + it.size; if (p && k in p.stock) p.stock[k] = Math.max(0, p.stock[k] - dir * it.qty) });
   return {
-    demo: true, email: () => "demo", has: () => true, async login() { }, logout() { },
+    demo: true, email: () => "demo", has: () => true, async login() { }, logout() { }, async secret(k) { throw new Error("demo") }, async setSecret() { throw new Error("demo") }, async delSecret() { throw new Error("demo") },
     async products() { return structuredClone(db.products) },
     async saveProduct(p) { const i = db.products.findIndex(x => x.id === p.id); const c = structuredClone(p); if (i < 0) { c.sort = db.products.length; db.products.push(c) } else db.products[i] = c; save() },
     async deleteProduct(id) { db.products = db.products.filter(p => p.id !== id); save() },

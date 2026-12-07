@@ -645,3 +645,6 @@ html[data-ui="frosted"] .bar,html[data-ui="glass"] .bar,html[data-ui="frosted"] 
 .orb{display:flex;gap:3px;align-items:center;height:26px}.orb i{width:4px;border-radius:3px;background:#e5484d;animation:smwave 1s ease-in-out infinite}.orb i:nth-child(1){height:10px}.orb i:nth-child(2){height:22px;animation-delay:.15s}.orb i:nth-child(3){height:14px;animation-delay:.3s}@keyframes smwave{50%{transform:scaleY(.4)}}
 .smbar{gap:8px}.smbar input{min-width:0}.smcam,.smmic,.smsend{width:50px;height:50px}.smbar input{height:50px}
 .smhd h1{white-space:nowrap;font-size:18px}.smhd small{white-space:nowrap}.smtop .smtag{display:none}.smtop{gap:10px}
+
+.smai{display:inline-flex;align-items:center;gap:6px;padding:9px 13px;border-radius:99px;background:#fff;color:var(--mute);font-weight:800;font-size:13px;box-shadow:0 6px 14px -6px rgba(21,27,46,.3);flex:none}.smai i{width:8px;height:8px;border-radius:50%;background:#c4c9d8}.smai.on{color:#12a05f}.smai.on i{background:#16a34a;box-shadow:0 0 0 4px rgba(22,163,74,.2)}
+.smdraft-wrap{margin-top:6px}
