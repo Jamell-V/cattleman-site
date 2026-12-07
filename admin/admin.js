@@ -520,7 +520,7 @@ function analytics() {
     sl("#14b8a6", "Busiest days", dowBest, dowSvg)
   ];
   const byP = {}; st.os.forEach(o => o.items.forEach(i => { (byP[i.id] ||= { id: i.id, n: i.name, q: 0, r: 0 }); byP[i.id].q += i.qty; byP[i.id].r += i.qty * i.price })); const top = Object.values(byP).sort((a, b) => b.r - a.r).slice(0, 5);
-  return `<div class="sech"><h2>Analytics</h2><span class="anv"><button data-car="-1" aria-label="Previous chart">${ic("chev")}</button><button data-car="1" aria-label="Next chart">${ic("chev")}</button></span><button class="lnk" data-act="page" data-v="reports">Details ${ic("chev")}</button></div>
+  return `<div class="sech"><h2>Analytics</h2><button class="lnk" data-act="page" data-v="reports">Details ${ic("chev")}</button></div>
   <div class="car" id="car">${slides.join("")}</div><div class="dots" id="dots">${slides.map((_, i) => `<i class="${i ? "" : "on"}" data-cgo="${i}"></i>`).join("")}</div>
   <div class="sech"><h2>Top Products</h2></div>
   ${top.length ? `<div class="card flush">${top.map((x, i) => { const p = prodOf(x.id); return `<div class="row"><span class="rk">${i + 1}</span>${p ? `<span class="th" style="${thumb(p)}"></span>` : ""}<span class="m"><b>${esc(x.n)}</b><small>${x.q} sold</small></span><span class="r"><b>${mk(x.r)}</b></span></div>` }).join("")}</div>` : `<div class="card nosale"><span class="exi">${ic("cart")}</span><b>No Sales Yet</b><p>Start selling to see activity here</p></div>`}`;
@@ -965,7 +965,7 @@ function profilePage() {
 }
 const SCREENS = { gsearch: gsPage, fx: fxPage, look: lookPage, smart: smartPage, profile: profilePage, pickq: pickqScreen, webedit: webeditPage, pos: posScreen, pay: payScreen, product: productScreen, preorder: preorderPage, customers: customersPage, suppliers: suppliersPage, bills: billsPage, quotes: quotesPage, close: closePage, reports: reportsPage, notifs: notifsPage, install: installPage, settings: settingsPage };
 /* ---------------- events ---------------- */
-const push = s => { (S.scrAt ||= {})[S.stack.length] = scrollY; S.stack.push(s); S.sheet = null; S.modal = null; render(); scrollTo(0, 0) };
+const push = s => { (S.scrAt ||= {})[S.stack.length] = scrollY; S.stack.push(s); S.sheet = null; S.modal = null; render(); scrollTo(0, 0); window.cmSlide && cmSlide(1) };
 const reset = () => { S.scrAt = {}; S.stack = []; S.sheet = null; S.modal = null };
 function firstVariant(p) { for (let ci = 0; ci < p.col.length; ci++) for (const s of p.sz) if (varStock(p, ci, s) > 0) return [ci, s]; return [0, p.sz[0]] }
 function refocus(id) { const n = $("#" + id); if (n && document.activeElement !== n) { n.focus({ preventScroll: true }); const v = n.value; try { n.setSelectionRange(v.length, v.length) } catch (e) { n.value = ""; n.value = v } } }
@@ -982,9 +982,9 @@ document.addEventListener("click", async e => {
       case "reload": await load(); return;
       case "seed": { b.disabled = true; toast("Loading products… please wait"); let i = 0; for (const p of P) { const { i: _i, out, ...d } = p; const stock = {}; p.col.forEach((c, ci) => p.sz.forEach(s => { stock[ci + "|" + s] = out.includes(s) ? 0 : 10 })); await api.saveProduct({ ...d, id: p.id, active: true, genders: p.genders || [], stock, sort: i++ }) } S.products = await api.products(); toast("Done. " + S.products.length + " products loaded"); render(); return }
       case "eye": S.hide = !S.hide; persist(); render(); return;
-      case "tab": reset(); S.tab = v; render(); scrollTo(0, 0); return;
+      case "tab": { const TO = ["home", "orders", "products", "exp", "more"], dd = TO.indexOf(v) - TO.indexOf(S.tab); reset(); S.tab = v; render(); scrollTo(0, 0); if (dd) window.cmSlide && cmSlide(dd > 0 ? 1 : -1) } return;
       case "page": push({ id: v }); return;
-      case "back": if (S.pay && S.stack.at(-1)?.id === "pay") { } S.stack.pop(); S.modal = null; render(); { const y = (S.scrAt || {})[S.stack.length] || 0; scrollTo(0, y); requestAnimationFrame(() => scrollTo(0, y)) } return;
+      case "back": if (S.pay && S.stack.at(-1)?.id === "pay") { } S.stack.pop(); S.modal = null; render(); window.cmSlide && cmSlide(-1); { const y = (S.scrAt || {})[S.stack.length] || 0; scrollTo(0, y); requestAnimationFrame(() => scrollTo(0, y)) } return;
       case "close": S.sheet = null; render(); return;
       case "gosales": reset(); S.tab = "orders"; if (v) S.sfilter = v; render(); scrollTo(0, 0); return;
       case "gostock": reset(); S.tab = "products"; if (v) S.pcat = v; render(); scrollTo(0, 0); return;

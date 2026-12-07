@@ -807,3 +807,6 @@ html.nun .qa span{border-radius:16px;box-shadow:0 6px 12px -6px rgba(36,44,110,.
 /* analytics arrows + clickable dots + legend */
 .sech .anv{margin-left:auto;margin-right:10px;display:flex;gap:8px}.anv button{width:38px;height:38px;border-radius:13px;background:#fff;box-shadow:var(--sh1);display:grid;place-items:center}.anv button svg{width:18px;stroke:var(--pri);fill:none}.anv button:first-child svg{transform:rotate(180deg)}.anv button:active{transform:scale(.92)}
 .dots i{cursor:pointer}.plg{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:center;margin-top:4px;font-weight:800;font-size:13.5px;color:var(--mute)}.plg span{display:inline-flex;align-items:center;gap:7px}.plg i{width:12px;height:12px;border-radius:50%}
+
+@keyframes swl{from{opacity:.4;transform:translateX(46px)}to{opacity:1;transform:none}}@keyframes swr{from{opacity:.4;transform:translateX(-46px)}to{opacity:1;transform:none}}
+#app.swl>*,#app.swr>*{will-change:transform,opacity}#app.swl>*:not(.tb):not(nav){animation:swl .3s cubic-bezier(.22,.9,.28,1)}#app.swr>*:not(.tb):not(nav){animation:swr .3s cubic-bezier(.22,.9,.28,1)}

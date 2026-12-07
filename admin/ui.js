@@ -46,7 +46,7 @@
     if (typeof S === "undefined") return;
     if (S.modal) { S.modal = null; render(); return keep() }
     if (S.sheet) { S.sheet = null; render(); return keep() }
-    if (S.stack && S.stack.length) { S.stack.pop(); render(); const y = (S.scrAt || {})[S.stack.length] || 0; scrollTo(0, y); requestAnimationFrame(() => scrollTo(0, y)); return keep() }
+    if (S.stack && S.stack.length) { S.stack.pop(); render(); window.cmSlide && cmSlide(-1); const y = (S.scrAt || {})[S.stack.length] || 0; scrollTo(0, y); requestAnimationFrame(() => scrollTo(0, y)); return keep() }
     if (S.tab && S.tab !== "home") { S.tab = "home"; render(); scrollTo(0, 0); return keep() }
     leaving = true; history.back();
   });
@@ -103,7 +103,8 @@
     if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8 || Date.now() - t0 > 700) return;
     const dir = dx < 0 ? 1 : -1, app = document.getElementById("app"), top = S.stack[S.stack.length - 1]; let moved = false;
     if (!top) { const i = TABS_.indexOf(S.tab), n = TABS_[i + dir]; if (n) { reset(); S.tab = n; render(); scrollTo(0, 0); moved = true } }
-    else if (top.id === "webedit" && typeof WE !== "undefined") { const ids = WE.map(w => w[0]), i = ids.indexOf(S.we || "banner"), n = ids[i + dir]; if (n) { S.we = n; render(); scrollTo(0, 0); moved = true; setTimeout(() => document.querySelector(".wenav .chip.on")?.scrollIntoView({ inline: "center", block: "nearest" }), 30) } }
+    else if (top.id === "webedit" && typeof WE !== "undefined") { const ids = WE.map(w => w[0]), i = ids.indexOf(S.we || "banner"), n = ids[i + dir]; if (n) { S.we = n; render(); scrollTo(0, 0); moved = true; setTimeout(() => document.querySelector(".wenav .chip.on")?.scrollIntoView({ inline: "center", block: "nearest" }), 30) } else if (dir < 0) { history.back(); return } }
+    else if (dir < 0 && top.id !== "pos") { history.back(); return }
     if (moved && app) { app.classList.remove("swl", "swr"); void app.offsetWidth; app.classList.add(dir > 0 ? "swl" : "swr"); setTimeout(() => app.classList.remove("swl", "swr"), 320); try { navigator.vibrate && navigator.vibrate(6) } catch (x) { } }
   }, { passive: true });
 })();
@@ -117,3 +118,15 @@ document.addEventListener("click", e => {
   const sl = [...car.children], pos = el => el.offsetLeft - sl[0].offsetLeft; let cur = 0, best = 1e9; sl.forEach((el, i) => { const dd = Math.abs(pos(el) - car.scrollLeft); if (dd < best) { best = dd; cur = i } });
   const to = d ? +d.dataset.cgo : Math.max(0, Math.min(sl.length - 1, cur + +a.dataset.car)); car.scrollTo({ left: pos(sl[to]), behavior: "smooth" });
 });
+
+/* smooth slide between screens */
+window.cmSlide = dir => { const app = document.getElementById("app"); if (!app) return; app.classList.remove("swl", "swr"); void app.offsetWidth; app.classList.add(dir > 0 ? "swl" : "swr"); setTimeout(() => app.classList.remove("swl", "swr"), 340) };
+/* analytics cards: if the browser did not scroll them, move one card ourselves */
+(function () {
+  let sx = 0, sy = 0, sl = 0, on = false;
+  addEventListener("touchstart", e => { const c = e.target.closest && e.target.closest("#car"); on = !!c && e.touches.length === 1; if (on) { sx = e.touches[0].clientX; sy = e.touches[0].clientY; sl = c.scrollLeft } }, { passive: true });
+  addEventListener("touchend", e => {
+    if (!on) return; on = false; const c = document.getElementById("car"); if (!c) return; const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy; if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.4) return;
+    setTimeout(() => { if (Math.abs(c.scrollLeft - sl) > 20) return; const k = [...c.children], pos = el => el.offsetLeft - k[0].offsetLeft; let cur = 0, best = 1e9; k.forEach((el, i) => { const d = Math.abs(pos(el) - c.scrollLeft); if (d < best) { best = d; cur = i } }); const to = Math.max(0, Math.min(k.length - 1, cur + (dx < 0 ? 1 : -1))); if (to !== cur) c.scrollTo({ left: pos(k[to]), behavior: "smooth" }) }, 260);
+  }, { passive: true });
+})();
