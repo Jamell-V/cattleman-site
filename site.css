@@ -385,3 +385,5 @@ body.pp main{padding-top:8px}
 
 .hero{min-height:500px}
 @media(min-width:900px){.hero{min-height:540px}}
+.hero{width:min(1600px,calc(100vw - 12px));margin-left:50%;transform:translateX(-50%)}
+@media(min-width:900px){.hero{width:min(1600px,calc(100vw - 48px))}}
