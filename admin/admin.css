@@ -843,3 +843,6 @@ main{padding-bottom:calc(120px + var(--safe-b) + var(--nav-h,0px))}
 .cbar{left:16px;right:16px;width:auto;max-width:520px;margin:0 auto;transform:none!important;border-radius:999px;padding:0 22px;height:60px;box-shadow:0 12px 22px -14px rgba(13,71,161,.8);font-size:17px;white-space:nowrap}
 .cbar span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .cbar svg.i{width:22px;height:22px;flex:none}
+.cbar{left:0;right:0;width:fit-content;min-width:250px;max-width:calc(100% - 48px);height:54px;padding:0 22px;gap:14px;font-size:16px}
+.cbar b{font-size:17px;margin-left:10px}
+.cbar span{flex:none}
