@@ -229,7 +229,7 @@ function cardHTML(p){var liked=wish.indexOf(p.id)>-1;
  '<button class="heart glass" data-heart="'+p.id+'" aria-pressed="'+liked+'" aria-label="Save '+p.n+'">'+ic("heart")+'</button>'+
  '</div>'+
  '<div class="meta"><p class="nm"><a href="'+pageUrl(p.id)+'">'+p.n+'</a></p><p class="ct">'+catById[p.cat].n+' · '+p.col.length+' colour'+(p.col.length>1?'s':'')+'</p><span class="price">'+money(p.price)+'</span>'+(p.preorder?'<span class="sold pre">'+(p.eta?'Ready '+p.eta:'Pre-order')+'</span>':(inStock(p)?'':'<span class="sold">Sold out</span>'))+'</div></article>'}
-function render(){var def=isDefault(),r;if(def){if(!FEAT)buildFeat();r=FEAT.filter(function(p){return byId[p.id]})}else r=filtered();
+function render(){var def=isDefault(),r;if(def){if(!FEAT||!FEAT.length)buildFeat();r=FEAT.filter(function(p){return byId[p.id]});if(!r.length){FEAT=null;def=false;r=filtered()}}else r=filtered();
  $("#grid").innerHTML=r.length?r.map(cardHTML).join(""):(S.g==="kids"?'<div class="empty"><b>Kids range coming soon</b>We are adding Western wear for little cowboys and cowgirls. Ask us on WhatsApp for what is available.<br><br><a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/'+CONFIG.wa+'?text='+encodeURIComponent("Hello CATTLEMAN™! Do you have anything for kids?")+'">Ask on WhatsApp</a></div>':'<div class="empty"><b>No pieces match</b>Try a different search or clear the filters.<br><br><button class="btn btn-line" id="clr">Clear filters</button></div>');
  $("#count").textContent=def?"A fresh mix for you · pick a category to see everything":r.length+" piece"+(r.length===1?"":"s")+(S.cat!=="all"?" in "+catById[S.cat].n:"");
  renderChips()}
