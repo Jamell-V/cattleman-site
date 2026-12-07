@@ -956,8 +956,8 @@ function profilePage() {
 }
 const SCREENS = { gsearch: gsPage, fx: fxPage, look: lookPage, smart: smartPage, profile: profilePage, pickq: pickqScreen, webedit: webeditPage, pos: posScreen, pay: payScreen, product: productScreen, preorder: preorderPage, customers: customersPage, suppliers: suppliersPage, bills: billsPage, quotes: quotesPage, close: closePage, reports: reportsPage, notifs: notifsPage, install: installPage, settings: settingsPage };
 /* ---------------- events ---------------- */
-const push = s => { S.stack.push(s); S.sheet = null; S.modal = null; render(); scrollTo(0, 0) };
-const reset = () => { S.stack = []; S.sheet = null; S.modal = null };
+const push = s => { (S.scrAt ||= {})[S.stack.length] = scrollY; S.stack.push(s); S.sheet = null; S.modal = null; render(); scrollTo(0, 0) };
+const reset = () => { S.scrAt = {}; S.stack = []; S.sheet = null; S.modal = null };
 function firstVariant(p) { for (let ci = 0; ci < p.col.length; ci++) for (const s of p.sz) if (varStock(p, ci, s) > 0) return [ci, s]; return [0, p.sz[0]] }
 function refocus(id) { const n = $("#" + id); if (n && document.activeElement !== n) { n.focus({ preventScroll: true }); const v = n.value; try { n.setSelectionRange(v.length, v.length) } catch (e) { n.value = ""; n.value = v } } }
 const keepSheet = () => { const y = $("#sheet")?.scrollTop; render(); if ($("#sheet")) $("#sheet").scrollTop = y };
@@ -975,7 +975,7 @@ document.addEventListener("click", async e => {
       case "eye": S.hide = !S.hide; persist(); render(); return;
       case "tab": reset(); S.tab = v; render(); scrollTo(0, 0); return;
       case "page": push({ id: v }); return;
-      case "back": if (S.pay && S.stack.at(-1)?.id === "pay") { } S.stack.pop(); S.modal = null; render(); scrollTo(0, 0); return;
+      case "back": if (S.pay && S.stack.at(-1)?.id === "pay") { } S.stack.pop(); S.modal = null; render(); { const y = (S.scrAt || {})[S.stack.length] || 0; scrollTo(0, y); requestAnimationFrame(() => scrollTo(0, y)) } return;
       case "close": S.sheet = null; render(); return;
       case "gosales": reset(); S.tab = "orders"; if (v) S.sfilter = v; render(); scrollTo(0, 0); return;
       case "gostock": reset(); S.tab = "products"; if (v) S.pcat = v; render(); scrollTo(0, 0); return;

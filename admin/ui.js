@@ -46,7 +46,7 @@
     if (typeof S === "undefined") return;
     if (S.modal) { S.modal = null; render(); return keep() }
     if (S.sheet) { S.sheet = null; render(); return keep() }
-    if (S.stack && S.stack.length) { S.stack.pop(); render(); scrollTo(0, 0); return keep() }
+    if (S.stack && S.stack.length) { S.stack.pop(); render(); const y = (S.scrAt || {})[S.stack.length] || 0; scrollTo(0, y); requestAnimationFrame(() => scrollTo(0, y)); return keep() }
     if (S.tab && S.tab !== "home") { S.tab = "home"; render(); scrollTo(0, 0); return keep() }
     leaving = true; history.back();
   });
