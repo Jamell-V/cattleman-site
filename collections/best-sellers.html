@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Best sellers | CATTLEMAN™ Zambia</title>
+<meta name="description" content="Best sellers — Our most loved hats, boots, shirts and leather goods. Pick one and order in a minute. Prices in ZMW. Order on WhatsApp.">
+<link rel="canonical" href="https://cattlemanzm.com/collections/best-sellers.html">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700;800;900&display=swap">
+<link rel="stylesheet" href="../site.css">
+<script>/* apply the owner's saved layout and colours instantly (remembered from the last visit), so nothing resizes or changes colour after the page opens */
+try{var _lc=localStorage.getItem("cm_lay");if(_lc){var _st=document.createElement("style");_st.id="layCss";_st.textContent=_lc;document.head.appendChild(_st)}
+ var _th=JSON.parse(localStorage.getItem("cm_th")||"{}"),_tm={leather:["--leather"],leatherD:["--leather-d"],paper:["--paper"],cream:["--cream"],sand:["--sand"],ink:["--ink","--char"],mute:["--mute"]};
+ Object.keys(_tm).forEach(function(k){var v=_th[k];if(/^#[0-9a-f]{3,8}$/i.test(v||""))_tm[k].forEach(function(n){document.documentElement.style.setProperty(n,v)})})}catch(e){}
+</script>
+</head>
+<body class="pp">
+<div class="announce">Order on WhatsApp &middot; <b>Free Lusaka delivery over ZMW 2,500</b></div>
+
+<header class="site">
+  <div class="hbar">
+    <a class="brand" href="../index.html" aria-label="CATTLEMAN home"><span class="mono">C</span><span class="word" data-brand>CATTLEMAN<sup>™</sup></span></a>
+    <nav class="main" aria-label="Main">
+      <a href="../index.html" class="on" data-nav="home">Home</a><a href="../collections/men.html" data-nav="men">Men</a><a href="../collections/women.html" data-nav="women">Women</a><a href="../collections/kids.html" data-nav="kids">Kids</a>
+    </nav>
+    <div class="hact">
+      <button class="iconbtn s-btn" id="hSearch" aria-label="Search products"></button>
+      <button class="iconbtn" id="hCart" aria-label="Open bag"><span class="badge" data-n="0">0</span></button>
+    </div>
+  </div>
+</header>
+
+<main id="top"><div class="wrap"><section id="shop">
+    <div class="shead"><div><nav class="crumbs" aria-label="Breadcrumb"><a href="../index.html">Home</a><span>/</span><b>Best sellers</b></nav><span class="eyebrow">Collection</span><h1 style="margin-top:8px">Best sellers</h1><p class="lead">Our most loved hats, boots, shirts and leather goods. Pick one and order in a minute.</p></div></div>
+    <div class="toolbar">
+      <label class="search"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="sr">Search products</span><input id="q" type="search" placeholder="Search hats, boots, belts…" autocomplete="off" enterkeyhint="search"><button class="fbtn" id="fbtn" type="button" aria-expanded="false" aria-controls="panel" aria-label="Filters"></button></label>
+    </div>
+    <div class="panel" id="panel" hidden>
+      <div><label for="sort">Sort by</label><select id="sort"><option value="feat">Featured</option><option value="lo">Price: low to high</option><option value="hi">Price: high to low</option><option value="az">Name A–Z</option></select></div>
+      <div><span class="lbl">Max price</span><input id="maxp" type="range" min="100" max="3500" step="50" value="3500" aria-label="Maximum price"><div class="rv"><span>ZMW 100</span><b id="maxv">ZMW 3,500</b></div></div>
+      <div><span class="lbl">Colour</span><div class="pills" id="colors"></div></div>
+      <div><button class="pill" id="stock" aria-pressed="false">In stock only</button> <button class="pill" id="reset" type="button">Reset</button></div>
+    </div>
+    <div class="cats" id="cats" role="group" aria-label="Categories"></div>
+    <div class="count"><span id="count"></span></div>
+    <div class="grid" id="grid"></div>
+  </section>
+
+  <!-- CATEGORIES -->
+  <section id="categories">
+    <div class="shead"><div><span class="eyebrow" data-edit="catEyebrow">Collections</span><h2 style="margin-top:8px" data-edit="catTitle">Shop by category</h2></div><a class="link" href="collections/all.html" data-cat="all"><span data-edit="catLink">View everything</span> <svg class="ico" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div>
+    <div class="tiles" id="tiles"></div>
+  </section>
+
+  </div></main>
+<footer id="contact">
+  <div class="fgrid">
+    <div class="fb footer-brand"><a class="brand" href="../index.html"><span class="mono" style="display:grid">C</span><span class="word" style="display:inline">CATTLEMAN<sup>™</sup></span></a>
+      <p data-edit="footAbout">Proudly Zambian Western wear. Hats, boots, shirts and leather goods with authentic cowboy roots.</p>
+      <div class="soc" id="soc"></div></div>
+    <div><h4 data-edit="footShopH">Shop</h4><ul id="fshop"></ul></div>
+    <div><h4 data-edit="footSupH">Support</h4><ul>
+      <li><button class="l" data-info="delivery">Delivery information</button></li>
+      <li><button class="l" data-info="sizes">Size guide</button></li>
+      <li><button class="l" data-info="returns">Returns &amp; exchanges</button></li>
+      <li><button class="l" data-info="faq">How ordering works</button></li></ul></div>
+    <div><h4 data-edit="footConH">Contact</h4><ul>
+      <li><a id="fwa" href="#" target="_blank" rel="noopener">WhatsApp: +260 76 612 7803</a></li>
+      <li><a id="fmail" href="mailto:cattlemanwear@gmail.com" data-edit="footMail">cattlemanwear@gmail.com</a></li>
+      <li data-edit="footLoc">Lusaka, Zambia</li>
+      <li data-edit="footHours">Mon–Sat · 09:00–18:00</li></ul></div>
+  </div>
+  <div class="legal"><span data-edit="legal1">© 2026 CATTLEMAN™. All rights reserved.</span><span data-edit="legal2">Prices in Zambian Kwacha (ZMW)</span></div>
+</footer>
+<!-- cart -->
+<div class="ov" id="cart" role="dialog" aria-modal="true" aria-label="Shopping bag"><div class="scrim" data-close></div><div class="sheet" id="cartSheet"></div></div>
+<!-- info -->
+<div class="ov" id="info" role="dialog" aria-modal="true" aria-label="Information"><div class="scrim" data-close></div><div class="sheet" id="infoSheet"></div></div>
+<div id="toasts" aria-live="polite"></div>
+
+<script>window.BASE="../";window.CATEGORY="best-sellers";</script>
+<script src="../data.js"></script>
+<script src="../config.js"></script>
+<script src="../app.js"></script>
+<script src="../live.js"></script>
+</body>
+</html>

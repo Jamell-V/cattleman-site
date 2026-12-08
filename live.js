@@ -20,7 +20,7 @@ function applyLook(s){
  if(s.font&&+s.font.scale>0&&+s.font.scale!==1)r.style.fontSize=(16*s.font.scale)+"px";
 }
 function applyTexts(s){
- var T=s.texts||{},h=s.hero||{};
+ var T=s.texts||{},h=s.hero||{};if(T.storyBtn==="Explore collection")T.storyBtn="Explore products";
  var m={heroChip:h.chip,heroTitle:h.title,heroLead:h.lead,heroBtn:h.btn};
  Object.keys(T).forEach(function(k){if(T[k]!=null&&T[k]!=="")m[k]=T[k]});
  [].forEach.call(document.querySelectorAll("[data-edit]"),function(e){var v=m[e.getAttribute("data-edit")];if(v==null||v==="")return;e.innerHTML=esc(v).replace(/\n/g,"<br>")});

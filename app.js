@@ -154,7 +154,7 @@ $("#storyArt").insertAdjacentHTML("afterbegin",'<div class="a1">'+art("hat","#bd
 $("#tiles").innerHTML=CATS.map(function(c){var n=P.filter(function(p){return p.cat===c.id}).length;
  return '<button class="tile" data-cat="'+c.id+'" style="--t:'+c.t+'" aria-label="Shop '+c.n+'"><span class="im"><span class="art'+(c.img?" photo":"")+'">'+(c.img?'<img src="'+(/^(https?:|data:)/.test(c.img)?c.img:BASE+c.img)+'" alt="" loading="lazy">':art(c.ty,c.c,c.a,c.o))+'</span></span><span class="lab"><span><b>'+c.n+'</b><small>'+n+' '+tx("tilePieces","pieces")+'</small></span><span class="circ">'+ic("arrow")+'</span></span></button>'}).join("");
 /* category chips */
-function renderChips(){var all=[{id:"all",s:tx("featChip","Featured")}].concat(CATS);
+function renderChips(){var all=[{id:"all",s:(CATEGORY==="all"||CATEGORY==="best-sellers")?"All":tx("featChip","Featured")}].concat(CATS);
  $("#cats").innerHTML=all.map(function(c){return '<button class="cat" data-chip="'+c.id+'" aria-pressed="'+(S.cat===c.id)+'"><span class="c">'+ic("c_"+c.id)+'</span>'+c.s+'</button>'}).join("")}
 /* colour pills */
 (function(){var fam={};P.forEach(function(p){p.col.forEach(function(c){fam[c.f]=1})});
@@ -162,11 +162,40 @@ function renderChips(){var all=[{id:"all",s:tx("featChip","Featured")}].concat(C
 /* gallery */
 var GAL=[{ty:"hat",c:"#26221f",a:"#c8a36b",t:"#cdb99c",cap:"#OwnYourWestern",w:1},{ty:"boot",c:"#7b4528",a:"#e5c79a",t:"#e8dccb",cap:"Boots, broken in"},{ty:"shirt",c:"#eadfc9",a:"#8a5636",t:"#d4c3ab",cap:"Pearl snap Sundays"},{ty:"belt",c:"#5c3922",a:"#d6b98a",t:"#ece4d6",cap:"Belt and buckle",o:{tooled:1}},{ty:"bandana",c:"#9a2f27",a:"#f1e6d0",t:"#e3ded2",cap:"Neck-tied"}];
 $("#gal").innerHTML=GAL.map(function(g){return '<div class="gt'+(g.w?" w":"")+'" style="--t:'+g.t+'">'+(g.img?'<img src="'+g.img+'" alt="'+g.cap+'" loading="lazy">':'<span class="art">'+art(g.ty,g.c,g.a,g.o)+'</span>')+'<span class="cap glass">'+g.cap+'</span></div>'}).join("")+
- '<div class="gt cta"><h3>'+tx("ctaTitle","Wearing CATTLEMAN™?")+'</h3><p>'+tx("ctaText","Tag us on Instagram with #OwnYourWestern and we will feature you.")+'</p><a class="link" style="color:#e8c48e" href="'+CONFIG.social[0][1]+'" target="_blank" rel="noopener">'+tx("ctaBtn","Share your look")+' '+ic("arrow")+'</a></div>';
+ '<div class="gt cta"><div class="ctaw"><span class="ctak" id="ctaK"></span><h3 id="ctaT"></h3><p class="ctab" id="ctaB"></p></div><p class="ctag">'+tx("ctaText","Tag us on Instagram and Facebook with #OwnYourWestern and we will feature you.")+'</p><div class="ctab2"><a class="link" style="color:#e8c48e" href="'+CONFIG.social[0][1]+'" target="_blank" rel="noopener">'+tx("ctaBtn","Share on Instagram")+' '+ic("arrow")+'</a><a class="link" style="color:#e8c48e" href="'+CONFIG.social[1][1]+'" target="_blank" rel="noopener">'+tx("ctaBtn2","Share on Facebook")+' '+ic("arrow")+'</a></div></div>';
+var TIPS=[
+["Hat care","Brush it, never scrub it","Use a soft horsehair brush and work around the crown in the direction of the nap. Water and rough rubbing ruin felt."],
+["Hat care","Hold it by the brim","Always pick your hat up by the crown or brim edge, never by the pinch. Pinching in the same spot wears the felt thin."],
+["Hat care","Crown down, brim up","Rest a felt hat on its crown when you put it down. Setting it on the brim bends the shape out of line."],
+["Hat care","If it gets wet, let it breathe","Shake off the water, reshape it and let it dry slowly at room temperature. Never use a hairdryer or direct sun."],
+["Hat care","Keep the sweatband fresh","Sprinkle a little baking soda inside, leave it overnight and brush it out. Your hat will smell fresh again."],
+["Hat care","Store it right","Keep your hat in a box or on a hat peg, away from heat. Never pile things on top of it or leave it in a hot car."],
+["Boot care","Clean first, then condition","Wipe the dust off with a damp cloth, let the leather dry, then work in a little conditioner. Leather drinks what it needs."],
+["Boot care","Rotate your boots","Give leather a day to dry out between wears. Boots that rest last twice as long."],
+["Boot care","Stuff them to keep the shape","Slide in boot trees or rolled newspaper overnight. It keeps the shaft standing and soaks up moisture."],
+["Belt care","Let the leather age","A leather belt gets better with age. Wipe it with a soft cloth and a little conditioner now and then. Skip the polish."],
+["Style tip","Match your leathers","Wear your belt and boots in the same tone. It pulls the whole outfit together without trying."],
+["Style tip","One statement piece","Let one item do the talking, like a fringe hat or a big buckle. Keep the rest clean and simple."],
+["Style tip","Denim and a crisp shirt","A pearl snap shirt tucked into dark denim, finished with a good belt. It never goes out of style."],
+["Style tip","Get the hat brim right","The brim should sit about two fingers above your eyebrows. Not too low, not too high."],
+["Style tip","Bandanas are not just for show","Knot one at the neck, tie it on your bag or use it as a pocket square. One cloth, a hundred looks."],
+["Cowboy wisdom","Do it with pride","Dress for the work you do and wear it proud. That is the cowboy way."],
+["Cowboy wisdom","Good boots take you far","A well made pair of boots will walk you through dust, rain and years. Buy once, buy well."],
+["Cowboy wisdom","Ride for the brand","Be loyal, work honest and look after your people. Style follows character."],
+["Saying","Cowboy up","When the day gets hard, you stand up, dust off your hat and keep going."],
+["Saying","The hat makes the cowboy, the heart makes the legend","Wear the look. Live the spirit."],
+["Saying","Big sky, big boots, bigger dreams","Zambia has the open land. Own your Western."]];
+(function(){var T=document.getElementById("ctaT"),K=document.getElementById("ctaK"),B=document.getElementById("ctaB"),W=document.querySelector(".ctaw");if(!T||!W)return;var o=shuf(TIPS),n=0;
+function show(){var t=o[n%o.length];n++;K.textContent=t[0];T.textContent=t[1];B.textContent=t[2]}
+function step(){W.classList.add("sw");setTimeout(function(){show();W.classList.remove("sw")},350)}
+show();setInterval(function(){if(!document.hidden)step()},5000)})();
 
 /* ---------- shop render ---------- */
-function filtered(){var q=S.q.trim().toLowerCase();
+var BEST_ON=false;
+function bestSet(){var f=P.filter(function(p){return p.best&&!p.preorder&&inStock(p)});if(f.length)return f;return P.filter(function(p){return !p.preorder&&inStock(p)}).slice(0,12)}
+function filtered(){var q=S.q.trim().toLowerCase(),bs=BEST_ON?bestSet():null;
  var r=P.filter(function(p){
+  if(bs&&bs.indexOf(p)<0)return false;
   if(S.pre&&!p.preorder)return false;
   if(S.g&&(p.genders||[]).indexOf(S.g)<0)return false;
   if(S.cat!=="all"&&p.cat!==S.cat)return false;
@@ -190,7 +219,7 @@ function buildFeat(){var live=P.filter(function(p){return !p.preorder&&inStock(p
  out=shuf(out);
  var tail=shuf(P.filter(function(p){return p.preorder||!inStock(p)})).slice(0,FEAT_TAIL);
  FEAT=out.concat(tail)}
-function isDefault(){return S.cat==="all"&&!S.q.trim()&&!S.g&&!S.pre&&!S.color&&!S.stock&&S.max>=3500&&S.sort==="feat"}
+function isDefault(){return CATEGORY!=="all"&&CATEGORY!=="best-sellers"&&S.cat==="all"&&!S.q.trim()&&!S.g&&!S.pre&&!S.color&&!S.stock&&S.max>=3500&&S.sort==="feat"}
 function cardHTML(p){var liked=wish.indexOf(p.id)>-1;
  return '<article class="card" data-id="'+p.id+'" tabindex="0" role="link" aria-label="'+p.n+', '+money(p.price)+'"><div class="ph'+(p.col[0].img?" photo":"")+'" style="--t:'+p.tone+'"><span class="art">'+pArt(p)+'</span>'+
  (p.preorder?'<span class="tag glass">'+tx("tagPre","Pre-order")+'</span>':(p.isNew?'<span class="tag glass">'+tx("tagNew","New")+'</span>':''))+
@@ -435,7 +464,7 @@ document.addEventListener("keydown",function(e){if(e.key==="Escape"&&Q("#co")&&Q
 
 /* ---------- start ---------- */
 var qs=new URLSearchParams(location.search);
-if(CATEGORY){if(CATEGORY==='preorder')S.pre=true;else if(GEN)S.g=CATEGORY;else S.cat=CATEGORY;render();$$("nav.main a").forEach(function(a){a.classList.toggle("on",(a.getAttribute("href")||"").split("/").pop()===location.pathname.split("/").pop())});if(qs.get("search"))setTimeout(function(){$("#q").focus()},350)}
+if(CATEGORY){if(CATEGORY==='best-sellers')BEST_ON=true;else if(CATEGORY==='preorder')S.pre=true;else if(GEN)S.g=CATEGORY;else S.cat=CATEGORY;render();$$("nav.main a").forEach(function(a){a.classList.toggle("on",(a.getAttribute("href")||"").split("/").pop()===location.pathname.split("/").pop())});if(qs.get("search"))setTimeout(function(){$("#q").focus()},350)}
 else if(IS_HOME){
  var qc=qs.get("cat");if(qc&&catById[qc])S.cat=qc;
  render();
