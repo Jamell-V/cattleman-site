@@ -721,3 +721,6 @@ body.pp #pdpPage{padding-top:0}
 .hero-art video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover!important;object-position:50% 30%;opacity:0;transition:opacity 1.2s ease;pointer-events:none;background:#1a1411}
 .hero-art video.on{opacity:1}
 .hero-art.wait video{opacity:0!important}
+/* loved hearts are red */
+html .heart[aria-pressed="true"]{color:#e11d48!important;background:#fff!important}
+html .heart[aria-pressed="true"] .ico,html .heart[aria-pressed="true"] svg{fill:#e11d48!important;stroke:#e11d48!important;color:#e11d48!important}
