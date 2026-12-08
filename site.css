@@ -616,7 +616,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
 
 /* touch = turns black, like the category tiles */
 .card .nm a,.heart,.cat{transition:background-color .12s ease,color .12s ease,transform .12s ease,border-color .12s ease}
-html #shop .card:active .nm a,html #shop .card .nm a:active{background:#111!important;color:#fff!important;border-color:#111!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html #shop .card .nm a:active{background:#111!important;color:#fff!important;border-color:#111!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .heart:active{background:#111!important;color:#fff!important;transform:scale(.9)}
 .cat:active,.cat[aria-pressed=false]:active{background:#111!important;color:#fff!important;border-color:#111!important;transform:scale(.96)}
 .cat:active .c{color:#fff}
@@ -703,3 +703,8 @@ body.pp section{padding-block-start:4px!important}
 body.pp .crumbs{padding-top:10px;padding-bottom:12px}
 body.pp #pdpPage{padding-top:0}
 @media(min-width:900px){body.pp section{padding-block-start:14px!important}}
+
+/* Featured: pressing the photo only presses the photo; the name pill turns black only when the pill itself is pressed */
+#shop .card .ph{transition:transform .12s ease}
+#shop .card:active .ph{transform:scale(.97)!important}
+#shop .card:active .nm a:not(:active){background:rgba(205,201,195,.55)!important;color:#111!important;border-color:#111!important}
