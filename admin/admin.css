@@ -1007,3 +1007,5 @@ svg.i:not(.s),.pko i svg,.pkdi svg{stroke-width:2.9!important}
 .srt .m{flex:1;min-width:0}.srt b{display:block;font-size:16px;font-weight:800;color:var(--ink)}.srt small{display:block;font-size:13px;font-weight:600;color:var(--mute)}
 .srt .rd{width:26px;height:26px;border-radius:50%;border:2px solid #cfd3e4;display:grid;place-items:center;flex:none;color:#fff}
 .srt button.on{background:#eeeefe;border-color:var(--pri)}.srt button.on .si{background:var(--grad);color:#fff}.srt button.on .rd{background:var(--pri);border-color:var(--pri)}.srt .rd svg.i{width:16px;height:16px}
+/* thicker description text under titles, same size */
+#app small,#app .mrow .m small{font-weight:800!important}
