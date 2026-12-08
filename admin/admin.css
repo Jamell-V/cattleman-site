@@ -650,7 +650,7 @@ html[data-ui="frosted"] .bar,html[data-ui="glass"] .bar,html[data-ui="frosted"] 
 .smdraft-wrap{margin-top:6px}
 
 /* compact scale: everything a little smaller, less zoomed-in */
-:root{--z:.92}html{zoom:var(--z)}
+:root{--z:.99}html{zoom:var(--z)}
 .dsh,.dsh+main,.hgrad{zoom:.9}
 .modal>:not(.grab){zoom:.9}
 
@@ -992,3 +992,5 @@ svg.i.s{fill:currentColor!important;stroke:none!important;fill-rule:evenodd}
 .nav svg.i.s{width:27px;height:27px}
 .nav .mid svg.i.s{width:28px;height:28px}
 .t-g{color:#10b981}.t-r{color:#ef4444}.t-t{color:#0f9488}.t-p{color:#6366f1}.t-v{color:#7c3aed}.t-b{color:#0ea5e9}.t-o{color:#f59e0b}.t-q{background:#dcf4f1;color:#14b8a6}
+/* line glyphs (arrows, ticks, plus, close) drawn heavy to match */
+svg.i:not(.s),.pko i svg,.pkdi svg{stroke-width:2.9!important}
