@@ -1031,3 +1031,6 @@ html.nun .today .lbl{font-size:14px!important}
 .foot .b-line,.foot .b-main{padding-left:14px;padding-right:14px}
 .chip-d,.vt,.vt button,[class*="seg"] button,.hcard button{border-radius:999px}
 .wpay .btns{justify-content:center}.wpay .btns .b-main.fit{flex:0 0 auto;width:auto;height:50px;padding:0 30px}
+/* soft fade at the screen edges instead of a hard cut-off line */
+#edge-t,#edge-b{position:fixed;left:0;right:0;height:22px;z-index:29;pointer-events:none}
+#edge-t{top:0}#edge-b{bottom:0}

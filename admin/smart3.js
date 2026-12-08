@@ -145,10 +145,27 @@ document.addEventListener("click", e => {
 });
 function smSpeak(html) { if (!SM.speak || !window.speechSynthesis) return; try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(plain(html).slice(0, 320)); u.lang = navigator.language || "en-US"; u.rate = 1.02; speechSynthesis.speak(u) } catch (e) { } }
 
-/* ---- status bar follows the screen colour ---- */
-function themeBar() {
-  const m = document.querySelector('meta[name="theme-color"]'); if (!m) return;
-  const top = S.stack[S.stack.length - 1], onHero = !top && S.tab === "home" && scrollY < 30, glass = document.documentElement.dataset.ui && document.documentElement.dataset.ui !== "normal";
-  const c = onHero ? "#5b5ce6" : glass ? "#eef0fb" : "#f8f9fc"; if (m.content !== c) m.content = c;
+/* ---- the phone's top and bottom edges follow whatever colour is on screen there ---- */
+function edgeColour(y) {
+  const layers = []; let el = document.elementFromPoint(3, y);
+  for (; el; el = el.parentElement) {
+    const c = getComputedStyle(el), g = c.backgroundImage.startsWith("linear-gradient") && c.backgroundImage.match(/rgba?\([^)]+\)/);
+    const v = (g ? g[0] : c.backgroundColor).match(/[\d.]+/g); if (!v) continue;
+    const a = v.length > 3 ? +v[3] : 1; if (a > 0) layers.push([+v[0], +v[1], +v[2], a]); if (a >= .99) break;
+  }
+  let out = [248, 249, 252]; for (const [r, g, b, a] of layers.reverse()) out = [r, g, b].map((x, i) => Math.round(x * a + out[i] * (1 - a)));
+  return "#" + out.map(x => x.toString(16).padStart(2, "0")).join("");
 }
-addEventListener("scroll", () => { clearTimeout(themeBar.t); themeBar.t = setTimeout(themeBar, 60) }, { passive: true });
+function themeBar() {
+  const m = document.querySelector('meta[name="theme-color"]'); if (!m || document.getElementById("splash")) return;
+  const t = edgeColour(1), b = edgeColour(innerHeight - 2), r = document.documentElement;
+  if (m.content !== t) m.content = t;
+  for (const [id, c] of [["edge-t", t], ["edge-b", b]]) {
+    let e = document.getElementById(id); if (!e) { e = document.createElement("div"); e.id = id; e.setAttribute("aria-hidden", "true"); document.body.appendChild(e) }
+    if (e.dataset.c !== c) { e.dataset.c = c; e.style.background = `linear-gradient(${id === "edge-t" ? "180deg" : "0deg"},${c},${c}00)` }
+  }
+  if (r.dataset.edge !== b) { r.dataset.edge = b; r.style.backgroundColor = b }
+}
+const edgeSoon = () => { if (!edgeSoon.t) edgeSoon.t = setTimeout(() => { edgeSoon.t = 0; themeBar() }, 90) };
+new MutationObserver(l => { if (l.some(x => !/^edge-/.test(x.target.id))) { edgeSoon(); setTimeout(themeBar, 600) } }).observe(document.body, { childList: true, subtree: true });
+addEventListener("scroll", edgeSoon, { passive: true, capture: true }); addEventListener("resize", edgeSoon);
