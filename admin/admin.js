@@ -68,6 +68,7 @@ const api = REMOTE ? (() => {
     async settings() { const r = await req("/rest/v1/settings?select=value&key=eq.site"); return r[0]?.value || {} },
     async saveSettings(v) { await req("/rest/v1/settings", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, json: { key: "site", value: v, updated_at: new Date().toISOString() } }) },
     async orders() { return req("/rest/v1/orders?select=*&order=created_at.desc&limit=2000") },
+    async webStats(from, to, tz) { return req("/rest/v1/rpc/web_stats", { method: "POST", json: { p_from: from, p_to: to, p_tz: tz } }) },
     async records(kind) { return (await req("/rest/v1/records?select=*&kind=eq." + kind + "&order=created_at.desc&limit=2000")).map(r => ({ ...r.data, id: r.id, created_at: r.created_at })) },
     async saveRecord(kind, r) { const { id, created_at, ...data } = r; if (id) await req("/rest/v1/records?id=eq." + id, { method: "PATCH", headers: { Prefer: "return=minimal" }, json: { data } }); else await req("/rest/v1/records", { method: "POST", headers: { Prefer: "return=minimal" }, json: { kind, data } }) },
     async deleteRecord(id) { await req("/rest/v1/records?id=eq." + id, { method: "DELETE" }) },
@@ -118,6 +119,7 @@ const api = REMOTE ? (() => {
     async updateOrder(id, patch) { const o = db.orders.find(x => x.id === id); Object.assign(o, structuredClone(patch)); save() },
     async setStatus(id, status) { const o = db.orders.find(x => x.id === id); if (COUNTED.includes(status) && !o.stock_applied) { adj(o, 1); o.stock_applied = true } else if (!COUNTED.includes(status) && o.stock_applied) { adj(o, -1); o.stock_applied = false } o.status = status; save() },
     async addSale(o) { const r = { ...o, id: "m" + Date.now(), created_at: o.created_at || new Date().toISOString(), status: "pending", source: "manual", stock_applied: false }; db.orders.push(r); save(); await this.setStatus(r.id, "confirmed") },
+    async webStats() { return { totals: { visitors: 0, visits: 0, pageviews: 0, clicks: 0, loves: 0, views: 0, bags: 0, orders: 0 }, days: [], pages: [], items: [], labels: [], demo: true } },
     async upload(blob) { return new Promise(res => { const f = new FileReader(); f.onload = () => res(f.result); f.readAsDataURL(blob) }) }
   };
 })();
@@ -183,6 +185,7 @@ const waLink = (phone, text) => "https://wa.me/" + (phone || "").replace(/\D/g, 
 
 /* ---------------- icons ---------------- */
 const IC = {
+  heart: '<path d="M12 20.500S4 15.600 3 10.200A4.900 4.900 0 0112 7.100a4.900 4.900 0 019 3.100C20 15.600 12 20.500 12 20.500z"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3M9 21h6"/>', sound: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 010 6M18.500 6.500a8 8 0 010 11"/>',
   spark: '<path d="M12 3l1.9 5.1L19 10l-5.100 1.900L12 17l-1.900-5.100L5 10l5.100-1.900z"/><path d="M19 16l.8 2.200L22 19l-2.200.8L19 22l-.8-2.200L16 19l2.200-.8z"/>', send: '<path d="M21 3L10 14"/><path d="M21 3l-7 18-4-7-7-4z"/>',
   diag: '<path d="M7 17L17 7M8 7h9v9"/>', userplus: '<circle cx="9.5" cy="8" r="3.6"/><path d="M3 20c.4-3.6 3.2-5.6 6.5-5.6S15.600 16.400 16 20M18.500 8v6M15.500 11h6"/>',
@@ -672,10 +675,103 @@ function moreTab() {
   <button class="smcard" data-act="page" data-v="smart"><span class="smic">${ic("spark")}</span><span class="m"><b>Smart Analysis</b><small>Add products by photo, log expenses, get long reports</small></span>${ic("chev")}</button>
   ${grp("Business", [["search", "Search", "Find products, customers, orders and pages", "page", "gsearch", "t-p"], ["report", "Currency & calculator", "Live rates to Kwacha, converter, calculators", "page", "fx", "t-g"], ["store", "Pre-order", S.products.filter(p => p.preorder).length + " items open for pre-order", "page", "preorder", "t-o"], ["users", "Customers", "Everyone who buys from you", "page", "customers", "t-p"], ["truck", "Suppliers", "Who you buy stock from", "page", "suppliers", "t-v"], ["quote", "Quotations", "Price quotes for customers", "page", "quotes", "t-g"], ["bill", "Bills", "Money you owe", "page", "bills", "t-b"]])}
   ${grp("Stock & Sales", [["sales", "Transactions", "Every sale and order", "gosales", "", "t-g"], ["reorder", "Reorder suggestions", "Products running low", "gostock", "low", "t-r"], ["daycl", "Close the day", "Today's takings and expenses", "page", "close", "t-t"], ["report", "Reports", "Profit, sales and payments", "page", "reports", "t-s"], ["dl", "Export Data", "Orders as a spreadsheet", "csv", "", "t-t"]])}
-  ${grp("Website", [["web", "Website Editor", "Banner, categories, words, colours, font, menu", "page", "webedit", "t-p"], ["sliders", "Store settings", "Delivery fees, WhatsApp, social links", "page", "settings", "t-o"], ["bell", "Notifications", notifCount() + " things need attention", "page", "notifs", "t-r"]])}
+  ${grp("Website", [["web", "Website Editor", "Banner, categories, words, colours, font, menu", "page", "webedit", "t-p"], ["report", "Website analytics", "Visitors, clicks and loves", "page", "webstats", "t-g"], ["sliders", "Store settings", "Delivery fees, WhatsApp, social links", "page", "settings", "t-o"], ["bell", "Notifications", notifCount() + " things need attention", "page", "notifs", "t-r"]])}
   ${grp("App", [["sliders", "Appearance", "Normal, frosted or glass look", "page", "look", "t-v"], ["dl", "Backup & restore", "Save all your settings to a file", "page", "backup", "t-s"], ["out", REMOTE ? "Log out" : "Reset demo data", REMOTE ? "Sign out of this device" : "Clear practice data", REMOTE ? "logout" : "resetdemo", "", "t-r"]])}${builtBy()}</main>`;
 }
 const TABS = { home: homeTab, orders: salesTab, products: stockTab, exp: expensesTab, more: moreTab };
+
+
+/* ---------------- WEBSITE ANALYTICS ---------------- */
+const WS_SQL = `-- Run once in Supabase > SQL Editor. Adds website analytics (visitors, clicks, loves).
+-- The public website can only ADD anonymous events. Only a logged-in manager can read the numbers.
+create table if not exists web_events (
+  id bigserial primary key,
+  created_at timestamptz not null default now(),
+  kind text not null,           -- visit, page, click, love, view, bag, order
+  vid text,                     -- random anonymous visitor id (no names, no IP)
+  page text,
+  item text,                    -- product id when relevant
+  label text                    -- what was clicked
+);
+create index if not exists web_events_time on web_events (created_at);
+alter table web_events enable row level security;
+drop policy if exists "admin reads web events" on web_events;
+create policy "admin reads web events" on web_events for select to authenticated using (true);
+
+create or replace function track_event(e jsonb) returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if e is null or (e->>'k') is null or (e->>'k') not in ('visit','page','click','love','view','bag','order') then return; end if;
+  insert into web_events (kind, vid, page, item, label)
+  values (e->>'k', left(e->>'v', 40), left(e->>'p', 120), left(e->>'i', 80), left(e->>'l', 80));
+end $$;
+grant execute on function track_event(jsonb) to anon, authenticated;
+
+create or replace function web_stats(p_from timestamptz, p_to timestamptz, p_tz text default 'Africa/Lusaka') returns jsonb
+language plpgsql security definer set search_path = public as $$
+declare r jsonb;
+begin
+  if auth.role() is distinct from 'authenticated' then raise exception 'login'; end if;
+  with e as (select * from web_events where created_at >= p_from and created_at < p_to),
+  dd as (select to_char(created_at at time zone p_tz, 'YYYY-MM-DD') as d, count(distinct vid) as visitors,
+                count(*) filter (where kind = 'click') as clicks, count(*) filter (where kind = 'love') as loves from e group by 1),
+  pgs as (select page as p, count(*) as n from e where kind = 'page' and page is not null group by 1 order by 2 desc limit 8),
+  its as (select item as i, count(*) filter (where kind = 'view') as views, count(*) filter (where kind = 'love') as loves,
+                 count(*) filter (where kind = 'click') as clicks, count(*) filter (where kind = 'bag') as bags
+          from e where item is not null group by 1 order by 2 desc, 3 desc limit 10),
+  lbs as (select label as l, count(*) as n from e where kind in ('click','order') and label is not null group by 1 order by 2 desc limit 10)
+  select jsonb_build_object(
+    'totals', (select jsonb_build_object('visitors', count(distinct vid), 'visits', count(*) filter (where kind = 'visit'),
+        'pageviews', count(*) filter (where kind = 'page'), 'clicks', count(*) filter (where kind = 'click'),
+        'loves', count(*) filter (where kind = 'love'), 'views', count(*) filter (where kind = 'view'),
+        'bags', count(*) filter (where kind = 'bag'), 'orders', count(*) filter (where kind = 'order')) from e),
+    'days',  coalesce((select jsonb_agg(to_jsonb(dd) order by dd.d) from dd), '[]'::jsonb),
+    'pages', coalesce((select jsonb_agg(to_jsonb(pgs) order by pgs.n desc) from pgs), '[]'::jsonb),
+    'items', coalesce((select jsonb_agg(to_jsonb(its) order by its.views desc, its.loves desc) from its), '[]'::jsonb),
+    'labels',coalesce((select jsonb_agg(to_jsonb(lbs) order by lbs.n desc) from lbs), '[]'::jsonb)
+  ) into r;
+  return r;
+end $$;
+grant execute on function web_stats(timestamptz, timestamptz, text) to authenticated;
+`;
+const WS_PER = [["today", "Today"], ["7d", "7 days"], ["30d", "30 days"], ["month", "This month"], ["all", "All time"]];
+function wsRange(per) {
+  const n = new Date(), d0 = new Date(n.getFullYear(), n.getMonth(), n.getDate()), day = 864e5, end = new Date(d0.getTime() + day);
+  const st = { today: d0, "7d": new Date(d0.getTime() - 6 * day), "30d": new Date(d0.getTime() - 29 * day), month: new Date(n.getFullYear(), n.getMonth(), 1), all: new Date(2020, 0, 1) }[per] || d0;
+  return [st, end];
+}
+async function wsLoad() {
+  const per = S.wsper || (S.wsper = "7d"), [a, b] = wsRange(per); S.ws = { loading: true, per }; render();
+  try { const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "Africa/Lusaka"; const r = await api.webStats(a.toISOString(), b.toISOString(), tz); if ((S.wsper || "7d") === per) S.ws = { data: r, per, a, b } }
+  catch (e) { S.ws = { err: e.message || "error", per, setup: /404|PGRST202|web_stats|function|schema cache/i.test(e.message || "") } }
+  render();
+}
+function webstatsPage() {
+  const per = S.wsper || "7d", w = S.ws || {}, chips = `<div class="wenav" style="position:static;padding:4px 0 14px;background:none;border:0"><div class="chips">${WS_PER.map(([k, l]) => `<button class="chip ${per === k ? "on" : ""}" data-act="wsper" data-v="${k}">${l}</button>`).join("")}</div></div>`;
+  let body;
+  if (!w.data && !w.err) body = `<div class="card" style="text-align:center;color:var(--mute)">Loading numbers…</div>`;
+  else if (w.err) body = `<div class="card"><b style="font-size:19px">${w.setup ? "One quick setup is needed" : "Could not load the numbers"}</b>
+    <p style="color:var(--mute);margin:8px 0 12px">${w.setup ? "Your website database needs the analytics tables once. Copy the box below, open <b>Supabase</b> in your browser, go to <b>SQL Editor</b>, paste it and press <b>Run</b>. Then come back here and tap <b>Check again</b>. After that the website starts counting visitors, clicks and loves." : esc(w.err)}</p>
+    ${w.setup ? `<button class="btn" data-act="wscopy" style="width:100%">Copy the setup text</button><button class="btn line" data-act="wsper" data-v="${per}" style="width:100%;margin-top:10px">Check again</button><textarea readonly style="width:100%;height:120px;margin-top:10px;border-radius:14px;border:1.5px solid var(--line);padding:10px;font-size:11px;color:var(--mute)">${esc(WS_SQL)}</textarea>` : `<button class="btn" data-act="wsper" data-v="${per}" style="width:100%">Try again</button>`}</div>`;
+  else {
+    const d = w.data, t = d.totals || {}, days = d.days || [], nf = x => (+x || 0).toLocaleString("en-US");
+    const card = (l, v, c, ic_) => `<div class="wsc"><span class="wsi" style="background:${c}1f;color:${c}">${ic(ic_)}</span><b>${nf(v)}</b><small>${l}</small></div>`;
+    const map = {}; days.forEach(x => map[x.d] = x); const series = []; let cur = new Date(w.a); const lim = per === "all" ? 90 : 366; const last = new Date(w.b.getTime() - 864e5);
+    let st = new Date(w.a); if (per === "all" && days.length) { st = new Date(days[0].d + "T00:00:00"); const mx = new Date(last.getTime() - 89 * 864e5); if (st < mx) st = mx } cur = st;
+    for (let i = 0; i < lim && cur <= last; i++) { const k = cur.getFullYear() + "-" + String(cur.getMonth() + 1).padStart(2, "0") + "-" + String(cur.getDate()).padStart(2, "0"); series.push({ k, v: (map[k] || {}).visitors || 0, c: (map[k] || {}).clicks || 0, l: (map[k] || {}).loves || 0, dt: new Date(cur) }); cur = new Date(cur.getTime() + 864e5) }
+    const mxv = Math.max(1, ...series.map(x => x.v)), many = series.length > 31;
+    const chart = series.length ? `<div class="wsbars">${series.map(x => `<span title="${x.k}: ${x.v} visitors, ${x.c} clicks, ${x.l} loves"><i style="height:${Math.max(x.v ? 6 : 2, Math.round(x.v / mxv * 100))}%"></i>${many ? "" : `<em>${series.length <= 8 ? x.dt.toLocaleDateString("en-GB", { weekday: "short" }) : x.dt.getDate()}</em>`}</span>`).join("")}</div>` : "";
+    const nm = id => (S.products.find(p => p.id === id) || {}).n || id;
+    const rowsOf = (arr, f) => arr.length ? arr.map(f).join("") : `<p style="color:var(--mute);margin:6px 0 0">Nothing yet for this period.</p>`;
+    body = `<div class="wsg">${card("Visitors", t.visitors, "#5b5ce6", "user")}${card("Visits", t.visits, "#0e9f6e", "web")}${card("Clicks", t.clicks, "#f59e0b", "spark")}${card("Loves", t.loves, "#e11d48", "heart")}${card("Product views", t.views, "#0ea5e9", "eye")}${card("Added to bag", t.bags, "#8b5cf6", "cart")}</div>
+    <div class="card" style="margin-top:12px"><b>Visitors per day</b>${chart || `<p style="color:var(--mute)">No visits yet.</p>`}<p style="color:var(--mute);font-size:12.5px;margin:8px 0 0">${nf(t.pageviews)} pages opened · ${nf(t.orders)} order taps (WhatsApp or Place order)</p></div>
+    <div class="card" style="margin-top:12px"><b>Most popular products</b>${rowsOf(d.items || [], x => `<div class="wsr"><span>${esc(nm(x.i))}</span><small>${nf(x.views)} views · ${nf(x.loves)} loves · ${nf(x.clicks)} clicks</small></div>`)}</div>
+    <div class="card" style="margin-top:12px"><b>Most tapped buttons</b>${rowsOf(d.labels || [], x => `<div class="wsr"><span>${esc(x.l)}</span><small>${nf(x.n)}</small></div>`)}</div>
+    <div class="card" style="margin-top:12px"><b>Most visited pages</b>${rowsOf(d.pages || [], x => `<div class="wsr"><span>${esc(x.p)}</span><small>${nf(x.n)}</small></div>`)}</div>
+    <p style="color:var(--mute);font-size:12.5px;text-align:center;margin:14px 8px 0">Counts are anonymous (no names or phone numbers). Your own visits are not counted while you are signed in to this app on this phone.${api.demo ? " Demo mode shows no numbers." : ""}</p>`;
+  }
+  return pageBar("Website analytics") + `<main style="padding-top:12px">${chips}${body}</main>`;
+}
 
 /* ---------------- shell ---------------- */
 function loginView() {
@@ -1069,7 +1165,7 @@ function profilePage() {
   <a class="btn line wide" style="margin-top:16px" href="../index.html" target="_blank" rel="noopener">${ic("web")} View website</a>
   ${REMOTE ? '<button class="btn bad wide" style="margin-top:12px" data-act="logout">Log out</button>' : '<button class="btn bad wide" style="margin-top:12px" data-act="resetdemo">Reset demo data</button>'}${builtBy()}</main>`;
 }
-const SCREENS = { smhist: smHistPage, gsearch: gsPage, fx: fxPage, look: lookPage, smart: smartPage, profile: profilePage, pickq: pickqScreen, webedit: webeditPage, pos: posScreen, pay: payScreen, product: productScreen, preorder: preorderPage, customers: customersPage, suppliers: suppliersPage, bills: billsPage, quotes: quotesPage, close: closePage, reports: reportsPage, notifs: notifsPage, install: installPage, backup: backupPage, settings: settingsPage };
+const SCREENS = { webstats: webstatsPage, smhist: smHistPage, gsearch: gsPage, fx: fxPage, look: lookPage, smart: smartPage, profile: profilePage, pickq: pickqScreen, webedit: webeditPage, pos: posScreen, pay: payScreen, product: productScreen, preorder: preorderPage, customers: customersPage, suppliers: suppliersPage, bills: billsPage, quotes: quotesPage, close: closePage, reports: reportsPage, notifs: notifsPage, install: installPage, backup: backupPage, settings: settingsPage };
 /* ---------------- events ---------------- */
 const push = s => { (S.scrAt ||= {})[S.stack.length] = scrollY; S.stack.push(s); S.sheet = null; S.modal = null; render(); scrollTo(0, 0); window.cmSlide && cmSlide(1) };
 const reset = () => { S.scrAt = {}; S.stack = []; S.sheet = null; S.modal = null };
@@ -1083,7 +1179,7 @@ document.addEventListener("click", async e => {
     switch (a) {
       case "scrim": case "mclose": S.modal = null; render(); return;
       case "login": { const em = $("#le").value.trim(), pw = $("#lp").value; if (!em || !pw) { $("#lerr").textContent = "Enter your email and password."; return } b.disabled = true; try { await api.login(em, pw); S.err = ""; await load() } catch (er) { S.err = er.message; render() } return }
-      case "logout": api.logout(); S.products = []; S.orders = []; reset(); render(); return;
+      case "logout": try { localStorage.removeItem("cm_notrack") } catch (e) { } api.logout(); S.products = []; S.orders = []; reset(); render(); return;
       case "bkdl": {
         const b = bkMake(), d = new Date(), nm = "CATTLEMAN-backup-" + d.toISOString().slice(0, 10) + ".json", json = JSON.stringify(b, null, 2), file = new File([json], nm, { type: "application/json" });
         const mark = () => { try { localStorage.setItem("cm_bkat", b.at) } catch (e) { } };
@@ -1100,7 +1196,9 @@ document.addEventListener("click", async e => {
       case "seed": { b.disabled = true; toast("Loading products… please wait"); let i = 0; for (const p of P) { const { i: _i, out, ...d } = p; const stock = {}; p.col.forEach((c, ci) => p.sz.forEach(s => { stock[ci + "|" + s] = out.includes(s) ? 0 : 10 })); await api.saveProduct({ ...d, id: p.id, active: true, genders: p.genders || [], stock, sort: i++ }) } S.products = await api.products(); toast("Done. " + S.products.length + " products loaded"); render(); return }
       case "eye": S.hide = !S.hide; persist(); render(); return;
       case "tab": { const TO = ["home", "orders", "products", "exp", "more"], dd = TO.indexOf(v) - TO.indexOf(S.tab); reset(); S.tab = v; render(); scrollTo(0, 0); if (dd) window.cmSlide && cmSlide(dd > 0 ? 1 : -1) } return;
-      case "page": push({ id: v }); return;
+      case "page": push({ id: v }); if (v === "webstats") wsLoad(); return;
+      case "wsper": S.wsper = v; wsLoad(); return;
+      case "wscopy": { try { await navigator.clipboard.writeText(WS_SQL); toast("SQL copied. Paste it in Supabase, SQL Editor, then Run.") } catch (e) { toast("Could not copy. Press and hold the box to copy.") } return }
       case "back": if (S.pay && S.stack.at(-1)?.id === "pay") { } S.stack.pop(); S.modal = null; render(); window.cmSlide && cmSlide(-1); { const y = (S.scrAt || {})[S.stack.length] || 0; scrollTo(0, y); requestAnimationFrame(() => scrollTo(0, y)) } return;
       case "close": S.sheet = null; render(); return;
       case "gosales": reset(); S.tab = "orders"; if (v) S.sfilter = v; render(); scrollTo(0, 0); return;
@@ -1327,6 +1425,7 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) naviga
   addEventListener("scroll", () => { clearTimeout(tm); tm = setTimeout(save, 250) }, { passive: true });
   addEventListener("pagehide", save); document.addEventListener("visibilitychange", () => { if (document.hidden) save() });
 })();
+try { if (REMOTE && api.has()) localStorage.setItem("cm_notrack", "1") } catch (e) { }
 api.has() ? load() : render();
 
 /* touch feel: light tap vibration and soft ripple */

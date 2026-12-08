@@ -4,6 +4,27 @@ var C=window.CATTLEMAN||{},on=!!(C.supabaseUrl&&C.anonKey),started=false;
 function go(){if(started)return;started=true;window.startStore();try{if(window.SITE_SETTINGS){applyTexts(window.SITE_SETTINGS);applyLayout(window.SITE_SETTINGS)}}catch(e){}}
 function H(){var h={apikey:C.anonKey,"Content-Type":"application/json"};if(C.anonKey.indexOf("sb_")!==0)h.Authorization="Bearer "+C.anonKey;return h}
 window.saveOrder=function(o){if(!on)return;try{fetch(C.supabaseUrl+"/rest/v1/rpc/place_order",{method:"POST",headers:H(),body:JSON.stringify({payload:o}),keepalive:true}).catch(function(){})}catch(e){}};
+/* Anonymous visit / click / love counter (no names, no IP). Skipped when the owner is signed in to the manager app on this device. */
+(function(){if(!on)return;var NT;try{NT=localStorage.getItem("cm_notrack")==="1"||sessionStorage.getItem("cm_t0")==="1"}catch(e){}if(NT)return;
+ var vid;try{vid=localStorage.getItem("cm_vid");if(!vid){vid=Math.random().toString(36).slice(2,10)+Date.now().toString(36);localStorage.setItem("cm_vid",vid)}}catch(e){vid="x"+Math.random().toString(36).slice(2,10)}
+ var q=new URLSearchParams(location.search),path=location.pathname.replace(/index\.html$/,"").replace(/\/+$/,"")||"/";if(!path||path.charAt(0)!=="/")path="/"+path;
+ var last={};
+ function send(k,i,l){var key=k+"|"+(i||"")+"|"+(l||"");var n=Date.now();if(last[key]&&n-last[key]<700)return;last[key]=n;
+  try{fetch(C.supabaseUrl+"/rest/v1/rpc/track_event",{method:"POST",headers:H(),keepalive:true,body:JSON.stringify({e:{k:k,v:vid,p:path,i:i||null,l:l?String(l).slice(0,60):null}})}).then(function(r){if(r.status===404){try{sessionStorage.setItem("cm_t0","1")}catch(e){}}}).catch(function(){})}catch(e){}}
+ var fresh=false;try{if(!sessionStorage.getItem("cm_ses")){sessionStorage.setItem("cm_ses","1");fresh=true}}catch(e){}
+ if(fresh)send("visit");send("page");
+ var pid=/product\.html$/.test(location.pathname)?q.get("id"):null;if(pid)send("view",pid);
+ function txt(el){return (el.getAttribute("data-track")||el.getAttribute("aria-label")||el.textContent||"").replace(/\s+/g," ").trim().slice(0,50)}
+ document.addEventListener("click",function(e){var t=e.target;if(!t||!t.closest)return;
+  var h=t.closest("[data-heart]");if(h){if(h.getAttribute("aria-pressed")!=="true")send("love",h.getAttribute("data-heart"));return}
+  var el=t.closest("a,button,.card,.tile,[data-act]");if(!el)return;
+  var card=el.closest(".card"),cid=card&&card.getAttribute("data-id"),lab=txt(el),href=el.getAttribute&&el.getAttribute("href")||"";
+  if(/wa\.me|whatsapp/i.test(href)){send("order",cid||pid,"WhatsApp");return}
+  if(el.hasAttribute("data-cogo")||/place order|pay now/i.test(lab)){send("order",null,"Place order");return}
+  if(/add to bag/i.test(lab)){send("bag",pid||cid,"Add to bag");return}
+  if(card&&!el.closest(".heart")){send("click",cid,"Product: "+(card.getAttribute("aria-label")||"").split(",")[0].slice(0,40));return}
+  var tile=el.closest(".tile");if(tile){send("click",null,"Category: "+((tile.getAttribute("aria-label")||"").replace(/^Shop\s+/,"")||lab));return}
+  if(lab)send("click",pid,lab)},true)})();
 if(!on){go();return}
 var timer=setTimeout(go,3500);
 function get(p){return fetch(C.supabaseUrl+"/rest/v1/"+p,{headers:H()}).then(function(r){return r.ok?r.json():Promise.reject()}).catch(function(){return null})}
