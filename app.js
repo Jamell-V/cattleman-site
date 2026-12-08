@@ -157,7 +157,7 @@ $("#storyArt").insertAdjacentHTML("afterbegin",'<div class="a1">'+art("hat","#bd
 $("#tiles").innerHTML=CATS.map(function(c){var n=P.filter(function(p){return p.cat===c.id}).length;
  return '<button class="tile" data-cat="'+c.id+'" style="--t:'+c.t+'" aria-label="Shop '+c.n+'"><span class="im"><span class="art'+(c.img?" photo":"")+'">'+(c.img?'<img src="'+(/^(https?:|data:)/.test(c.img)?c.img:BASE+c.img)+'" alt="" loading="lazy" decoding="async">':art(c.ty,c.c,c.a,c.o))+'</span></span><span class="lab"><span><b>'+c.n+'</b><small>'+n+' '+tx("tilePieces","pieces")+'</small></span><span class="circ">'+ic("arrow")+'</span></span></button>'}).join("");
 /* category chips */
-function renderChips(){var all=[{id:"all",s:(CATEGORY==="all"||CATEGORY==="best-sellers")?"All":tx("featChip","Featured")}].concat(CATS).concat(IS_CAT_PAGE?[]:[{id:"fav",s:"Favourites"}]);
+function renderChips(){var all=[{id:"all",s:(CATEGORY==="all"||CATEGORY==="best-sellers")?"All":tx("featChip","Featured")}].concat(CATS);
  $("#cats").innerHTML=all.map(function(c){return '<button class="cat" data-chip="'+c.id+'" aria-pressed="'+(S.cat===c.id)+'"><span class="c">'+ic(c.id==="fav"?"heart":"c_"+c.id)+'</span>'+c.s+'</button>'}).join("")}
 /* colour pills */
 (function(){var fam={};P.forEach(function(p){p.col.forEach(function(c){fam[c.f]=1})});
@@ -223,10 +223,10 @@ function buildFeat(){var live=P.filter(function(p){return !p.preorder&&inStock(p
  var tail=shuf(P.filter(function(p){return p.preorder||!inStock(p)})).slice(0,FEAT_TAIL);
  FEAT=out.concat(tail)}
 function isDefault(){return CATEGORY!=="all"&&CATEGORY!=="best-sellers"&&S.cat==="all"&&!S.q.trim()&&!S.g&&!S.pre&&!S.color&&!S.stock&&S.max>=3500&&S.sort==="feat"}
-function cardHTML(p){var liked=wish.indexOf(p.id)>-1;
+function cardHTML(p){
  return '<article class="card" data-id="'+p.id+'" tabindex="0" role="link" aria-label="'+p.n+', '+money(p.price)+'"><div class="ph'+(p.col[0].img?" photo":"")+'" style="--t:'+p.tone+'"><span class="art">'+pArt(p)+'</span>'+
  (p.preorder?'<span class="tag glass pre">'+tx("tagPre","Pre-order")+'</span>':(p.isNew?'<span class="tag glass">'+tx("tagNew","New")+'</span>':''))+
- '<button class="heart glass" data-heart="'+p.id+'" aria-pressed="'+liked+'" aria-label="Save '+p.n+'">'+ic("heart")+'</button>'+
+ 
  '</div>'+
  '<div class="meta"><p class="nm"><a href="'+pageUrl(p.id)+'">'+p.n+'</a></p><p class="ct">'+catById[p.cat].n+' · '+p.col.length+' colour'+(p.col.length>1?'s':'')+'</p>'+rvLine(p)+'<span class="price">'+money(p.price)+'</span>'+'</div></article>'}
 function render(){var def=isDefault(),r;if(def){if(!FEAT||!FEAT.length)buildFeat();r=FEAT.filter(function(p){return byId[p.id]});if(!r.length){FEAT=null;def=false;r=filtered()}}else r=filtered();

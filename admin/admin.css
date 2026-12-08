@@ -985,3 +985,4 @@ button.wsk{background:none;padding:10px 6px;margin:0 -6px;border-radius:16px;wid
 .rvchip{padding:4px 12px;border-radius:999px;font-size:12.5px;font-weight:800}.rvchip.ok{background:#e4f6ec;color:#16784a}.rvchip.wait{background:#fff1d9;color:#a8660c}
 .rvph{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.rvph i{width:64px;height:64px;border-radius:12px;background-size:cover;background-position:center}
 .rvbtns{display:flex;gap:8px;margin-top:12px}.rvbtns .btn{flex:1}
+.wsg>:last-child:nth-child(odd){grid-column:1/-1}

@@ -25,12 +25,12 @@ window.saveOrder=function(o){if(!on)return;try{fetch(C.supabaseUrl+"/rest/v1/rpc
  var pid=/product\.html$/.test(location.pathname)?q.get("id"):null;if(pid)send("view",pid);
  function txt(el){return (el.getAttribute("data-track")||el.getAttribute("aria-label")||el.textContent||"").replace(/\s+/g," ").trim().slice(0,50)}
  document.addEventListener("click",function(e){var t=e.target;if(!t||!t.closest)return;
-  var h=t.closest("[data-heart]");if(h){if(h.getAttribute("aria-pressed")!=="true")send("love",h.getAttribute("data-heart"));return}
+  
   var el=t.closest("a,button,.card,.tile,[data-act]");if(!el)return;
   var card=el.closest(".card"),cid=card&&card.getAttribute("data-id"),lab=txt(el),href=el.getAttribute&&el.getAttribute("href")||"";
   if(/wa\.me|whatsapp/i.test(href)){send("order",cid||pid,"WhatsApp");return}
   if(el.hasAttribute("data-cogo")||/place order|pay now/i.test(lab)){send("order",null,"Place order");return}
-  if(/add to bag/i.test(lab)){send("bag",pid||cid,"Add to bag");return}
+  if(el.getAttribute("data-act")==="add"||/add to bag/i.test(lab)){send("bag",pid||cid,"Add to bag");return}
   if(card&&!el.closest(".heart")){send("click",cid,"Product: "+(card.getAttribute("aria-label")||"").split(",")[0].slice(0,40));return}
   var tile=el.closest(".tile");if(tile){send("click",null,"Category: "+((tile.getAttribute("aria-label")||"").replace(/^Shop\s+/,"")||lab));return}
   if(lab)send("click",pid,lab)},true)})();
