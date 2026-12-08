@@ -26,7 +26,7 @@ function applyTexts(s){
  [].forEach.call(document.querySelectorAll("[data-edit]"),function(e){var v=m[e.getAttribute("data-edit")];if(v==null||v==="")return;e.innerHTML=esc(v).replace(/\n/g,"<br>")});
  var n=s.nav||{};[].forEach.call(document.querySelectorAll("[data-nav]"),function(a){var k=a.getAttribute("data-nav");if(n[k])a.textContent=n[k];if(n[k+"Hide"])a.style.display="none"});
  if(s.brand){[].forEach.call(document.querySelectorAll(".brand .word"),function(w){w.innerHTML=esc(s.brand)+"<sup>™</sup>"})}
- if(s.logo){[].forEach.call(document.querySelectorAll(".brand .mono"),function(m){m.innerHTML='<img src="'+esc(s.logo)+'" alt="" style="width:100%;height:100%;object-fit:contain;border-radius:inherit">';m.style.overflow="hidden";m.style.padding="0"})}
+ if(s.logo&&s.logoV===2){[].forEach.call(document.querySelectorAll(".brand .mono"),function(m){var f=!!m.closest("footer");if(f)return;m.innerHTML='<img src="'+esc(s.logo)+'" alt="CATTLEMAN">'})}
  var mail=document.getElementById("fmail");if(mail&&T.footMail)mail.href="mailto:"+T.footMail;
 }
 function applyCats(s){

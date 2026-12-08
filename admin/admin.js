@@ -77,8 +77,8 @@ const api = REMOTE ? (() => {
       await this.setStatus(r[0].id, "confirmed");
     },
     async upload(blob) {
-      const path = "p/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + ".jpg";
-      await req("/storage/v1/object/product-photos/" + path, { method: "POST", headers: { "Content-Type": "image/jpeg" }, body: blob });
+      const png = blob.type === "image/png", path = "p/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + (png ? ".png" : ".jpg");
+      await req("/storage/v1/object/product-photos/" + path, { method: "POST", headers: { "Content-Type": png ? "image/png" : "image/jpeg" }, body: blob });
       return base + "/storage/v1/object/public/product-photos/" + path;
     }
   };
@@ -278,6 +278,31 @@ function editor(p) {
 
 
 /* ---------------- photo resize ---------------- */
+/* logo: remove the background (and any circle) around it, keep only the logo, crop tight, save as transparent PNG */
+function logoPng(file, big) {
+  return new Promise((res, rej) => {
+    const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, (big || 900) / Math.max(img.width, img.height)), w = Math.round(img.width * k), h = Math.round(img.height * k), c = document.createElement("canvas"); c.width = w; c.height = h;
+      const x = c.getContext("2d", { willReadFrequently: true }); x.drawImage(img, 0, 0, w, h); URL.revokeObjectURL(u);
+      const d = x.getImageData(0, 0, w, h), p = d.data, g = (i) => [p[i], p[i + 1], p[i + 2], p[i + 3]];
+      const cn = [g(0), g((w - 1) * 4), g((h - 1) * w * 4), g(((h - 1) * w + w - 1) * 4)], bg = [0, 1, 2].map(j => Math.round(cn.reduce((s, q) => s + q[j], 0) / 4)), transp = cn.every(q => q[3] < 20);
+      const dist = (r, gg, b, ref) => Math.hypot(r - ref[0], gg - ref[1], b - ref[2]);
+      let x0 = w, y0 = h, x1 = 0, y1 = 0;
+      for (let i = 0, n = w * h; i < n; i++) {
+        const o = i * 4, r = p[o], gg = p[o + 1], b = p[o + 2];
+        let a = p[o + 3] / 255;
+        if (a > 0) { let dm; if (transp) dm = dist(r, gg, b, [255, 255, 255]); else { const vx = 255 - bg[0], vy = 255 - bg[1], vz = 255 - bg[2], L2 = vx * vx + vy * vy + vz * vz || 1, tt = Math.max(0, Math.min(1, ((r - bg[0]) * vx + (gg - bg[1]) * vy + (b - bg[2]) * vz) / L2)); dm = dist(r, gg, b, [bg[0] + vx * tt, bg[1] + vy * tt, bg[2] + vz * tt]) } const t = Math.max(0, Math.min(1, (dm - 30) / 90)); a *= t }
+        p[o + 3] = Math.round(a * 255);
+        if (p[o + 3] > 24) { const px = i % w, py = (i / w) | 0; if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py }
+      }
+      if (x1 <= x0 || y1 <= y0) { rej(new Error("Could not find the logo in that picture")); return }
+      x.putImageData(d, 0, 0); const m = 4, cw = x1 - x0 + 1 + m * 2, ch = y1 - y0 + 1 + m * 2, o2 = document.createElement("canvas"); o2.width = cw; o2.height = ch;
+      o2.getContext("2d").drawImage(c, x0 - m, y0 - m, cw, ch, 0, 0, cw, ch); o2.toBlob(b => b ? res(b) : rej(new Error("logo")), "image/png");
+    };
+    img.onerror = () => rej(new Error("That file is not a picture")); img.src = u;
+  });
+}
 function resize(file, big) {
   return new Promise((res, rej) => {
     const img = new Image(), u = URL.createObjectURL(file);
@@ -951,7 +976,7 @@ function webeditPage() {
   <link rel="stylesheet" href="${FONT_CSS}">
   <div class="fsamples">${[getPath(s, "font.head") || getPath(s, "font.name") || "Nunito"].map(f => `<div class="fsamp" style="font-family:${fontStack(f)}"><b style="font-size:28px;line-height:1.15;display:block">OWN YOUR WESTERN.</b><span style="font-size:16px">Hats, boots, shirts and leather goods, priced in Zambian Kwacha. 0123456789</span></div>`).join("")}</div>
   <p class="hint">Tap Save, then open the website to see the new font. Preview above shows your headings font.</p></div>`; }
-  else h = `<div class="card"><b>Logo</b><p class="hint" style="margin:4px 0 0">Replaces the round "C" in the website header and footer.</p><div class="photos">${s.logo ? `<div class="ph" style="background-image:url('${esc(imgSrc(s.logo))}')"><button data-act="dellogo" aria-label="Remove">×</button></div>` : ""}<label class="add-ph" aria-label="Upload logo">＋<input type="file" accept="image/*" data-upl="1"></label></div>${inp("brand", "Brand name in the header", "CATTLEMAN")}</div>
+  else h = `<div class="card"><b>Logo</b><p class="hint" style="margin:4px 0 0">The logo in the website header. Upload your logo on any background: the background and any circle around it are removed automatically, and only the logo is kept.</p><div class="photos">${s.logo ? `<div class="ph" style="background-image:url('${esc(imgSrc(s.logo))}');background-size:contain;background-repeat:no-repeat;background-position:center;background-color:#fff"><button data-act="dellogo" aria-label="Remove">×</button></div>` : ""}<label class="add-ph" aria-label="Upload logo">＋<input type="file" accept="image/*" data-upl="1"></label></div>${inp("brand", "Brand name in the header", "CATTLEMAN")}</div>
   <div class="card" style="margin-top:12px"><b>Menu names</b><p class="hint" style="margin:4px 0 0">Rename the links at the top of the website, or hide one.</p>${[["home", "Home"], ["men", "Men"], ["women", "Women"], ["kids", "Kids"]].map(([k, d]) => inp("nav." + k, d + " link", d) + (k === "home" ? "" : tg("nav." + k + "Hide", "Hide " + d, ""))).join("")}</div>
   <div class="card" style="margin-top:12px"><b>Contact</b>${inp("loc", "Business location (shown in the app)", "Lusaka, Zambia")}</div>`;
   return pageBar("Website editor") + `<div class="wenav"><div class="chips">${WE.map(([k, l, i]) => `<button class="chip ${sec === k ? "on" : ""}" data-act="we" data-v="${k}">${ic(i)}${l}</button>`).join("")}</div></div><main style="padding-top:8px">${h}</main>
@@ -1101,7 +1126,7 @@ document.addEventListener("click", async e => {
       case "catup": case "catdn": { const cs = (S.settings.cats ||= catsEff()), i = +v, j = a === "catup" ? i - 1 : i + 1; if (j < 0 || j >= cs.length) return; [cs[i], cs[j]] = [cs[j], cs[i]]; rr(); return }
       case "cathide": { const c = (S.settings.cats ||= catsEff())[+v]; c.hide = !c.hide; rr(); return }
       case "catdel": { const cs = (S.settings.cats ||= catsEff()); if (S.products.some(p => p.cat === cs[+v].id)) { toast("Move its products to another category first"); return } cs.splice(+v, 1); syncCats(); rr(); return }
-      case "dellogo": delete S.settings.logo; rr(); return;
+      case "dellogo": delete S.settings.logo; delete S.settings.logoV; rr(); return;
       case "delreceipt": if (S.sheet?.d) { delete S.sheet.d.r.receipt; keepSheet() } return;
       case "newsale": push({ id: "pos" }); return;
       case "prod": S.ptab = "batches"; push({ id: "product", pid: id }); return;
@@ -1247,9 +1272,9 @@ document.addEventListener("change", async e => {
     try { for (const f of files) { upBar("Uploading " + (++n) + " of " + files.length + "…"); const url = await api.upload(await resize(f, 1800)); (S.settings.banners ||= []).push(url) } upBar(""); toast("Photos added. Press Save to publish.") } catch (er) { upBar(""); toast("Upload failed: " + er.message) }
     render(); return;
   }
-  const one = async (key, big, after) => { const f = t.files[0]; if (!f) return; upBar("Uploading photo…"); try { const url = await api.upload(await resize(f, big)); after(url); if (key === "av") await api.saveSettings(S.settings); upBar(""); toast(key === "av" ? "Profile picture updated" : "Photo added. Press Save & publish.") } catch (er) { upBar(""); toast("Upload failed: " + er.message) } rr() };
+  const one = async (key, big, after, isLogo) => { const f = t.files[0]; if (!f) return; upBar("Uploading photo…"); try { const url = await api.upload(isLogo ? await logoPng(f, big) : await resize(f, big)); after(url); if (key === "av") await api.saveSettings(S.settings); upBar(""); toast(key === "av" ? "Profile picture updated" : "Photo added. Press Save & publish.") } catch (er) { upBar(""); toast("Upload failed: " + er.message) } rr() };
   if (t.dataset.upav !== undefined) { await one("av", 600, u => S.settings.avatar = u); return }
-  if (t.dataset.upl !== undefined) { await one("logo", 600, u => S.settings.logo = u); return }
+  if (t.dataset.upl !== undefined) { await one("logo", 900, u => { S.settings.logo = u; S.settings.logoV = 2 }, true); return }
   if (t.dataset.upx !== undefined) { const k = t.dataset.upx; await one("x", 1400, u => { if (k === "story") S.settings.storyImg = u; else if (k.startsWith("gal:")) { const g = S.settings.gal = structuredClone(galEff()); g[+k.slice(4)].img = u } }); return }
   if (t.dataset.upc !== undefined) { const i = +t.dataset.upc; await one("cat", 1000, u => (S.settings.cats ||= catsEff())[i].img = u); return }
   if (t.dataset.upr !== undefined && S.sheet?.type === "rec") { await one("rc", 1200, u => S.sheet.d.r.receipt = u); return }
