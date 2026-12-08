@@ -824,3 +824,6 @@ body.pp main{padding-bottom:0}
 #reviews .rvf input,#reviews .rvf textarea{font-size:18px;font-weight:600}
 #reviews .btn{font-size:17px;font-weight:800}
 #reviews .stars i{width:17px;height:17px}
+html .card .meta .ct,html .card .meta .rate,html .card .meta .rate *,html .card .meta .sold,html .tools .count,html #count{font-weight:700!important}
+html .card .meta .ct{color:var(--ink,#1a1a1a)!important;opacity:.72}
+html .card .meta .price{font-weight:800!important}
