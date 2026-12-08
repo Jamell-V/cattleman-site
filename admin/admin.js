@@ -880,7 +880,7 @@ function render() {
   app.classList.toggle("opening", !!opening); app.classList.toggle("entering", !!entering && !opening); app.classList.toggle("push", !!top);
   app.querySelectorAll("img").forEach(n => { const o = (oldImg[n.getAttribute("src")] || []).shift(); if (o && o.complete && o.naturalWidth) { o.className = n.className; o.alt = n.alt; o.style.cssText = n.style.cssText; n.replaceWith(o) } });
   app.querySelectorAll("img").forEach(i => { const k = i.getAttribute("src"); if (k && k.length < 3e6 && !keepImg.has(k)) { if (keepImg.size > 30) keepImg.delete(keepImg.keys().next().value); keepImg.set(k, i) } });
-  restoreFocus(fk); typeof themeBar === "function" && requestAnimationFrame(themeBar);
+  restoreFocus(fk); typeof themeBar === "function" && themeBar();
   if (!(S.loading && !S.products.length) && window.hideSplash) hideSplash();
 }
 /* ---------------- POINT OF SALE ---------------- */
