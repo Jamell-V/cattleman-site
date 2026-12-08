@@ -1025,3 +1025,8 @@ html.nun .today .lbl{font-size:14px!important}
 .pcl{width:100%;min-width:0;gap:12px}.pcl .th,.pcl strong,.pcl .add{flex:none}
 .pcl .m b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.25;overflow-wrap:anywhere}
 .pos .chips{flex-wrap:wrap;overflow:visible}.pos .chip{max-width:100%}
+/* all text buttons: fully round ends, words centred even when they wrap */
+.b-line,.b-main,.b-ok,.b-bad,.btn,.pbtn,.smbtn,.opt,.attach,.cpb .pkc,.cpb .pkok,.foot .btns>*,.modal .btns>*{border-radius:999px;text-align:center;justify-content:center;line-height:1.25;text-wrap:balance}
+.b-line,.b-main,.b-ok,.b-bad,.btn{padding-left:18px;padding-right:18px}
+.foot .b-line,.foot .b-main{padding-left:14px;padding-right:14px}
+.chip-d,.vt,.vt button,[class*="seg"] button,.hcard button{border-radius:999px}
