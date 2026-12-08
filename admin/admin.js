@@ -761,18 +761,33 @@ function webstatsPage() {
     for (let i = 0; i < lim && cur <= last; i++) { const k = cur.getFullYear() + "-" + String(cur.getMonth() + 1).padStart(2, "0") + "-" + String(cur.getDate()).padStart(2, "0"); series.push({ k, v: (map[k] || {}).visitors || 0, c: (map[k] || {}).clicks || 0, l: (map[k] || {}).loves || 0, dt: new Date(cur) }); cur = new Date(cur.getTime() + 864e5) }
     const mxv = Math.max(1, ...series.map(x => x.v)), many = series.length > 14;
     const bars = series.length ? `<div class="wsbars">${series.map(x => `<span title="${x.k}: ${x.v} visitors"><i style="height:${Math.max(x.v ? 8 : 3, Math.round(x.v / mxv * 100))}%"></i>${many ? "" : `<em>${series.length <= 8 ? x.dt.toLocaleDateString("en-GB", { weekday: "short" }) : x.dt.getDate()}</em>`}</span>`).join("")}</div>` : "";
-    const tile = (l, v, c, ic_) => `<div class="wst"><span class="wsi" style="background:${c}1c;color:${c}">${ic(ic_)}</span><b>${nf(v)}</b><small>${l}</small></div>`;
+    const tile = (l, v, c, ic_, m) => m ? `<button class="wst tap" data-act="wsmet" data-v="${m}"><span class="wsi" style="background:${c}1c;color:${c}">${ic(ic_)}</span><b>${nf(v)}</b><small>${l}</small><span class="wsgo">${ic("chev")}</span></button>` : `<div class="wst"><span class="wsi" style="background:${c}1c;color:${c}">${ic(ic_)}</span><b>${nf(v)}</b><small>${l}</small></div>`;
     const nm = id => (S.products.find(p => p.id === id) || {}).n || id;
-    const rank = (arr, name, val, sub, empty) => { if (!arr.length) return `<p class="wsp" style="margin:8px 0 0">${empty}</p>`; const m = Math.max(1, ...arr.map(val)); return arr.map((x, k) => `<div class="wsk"><span class="wsn">${k + 1}</span><div class="wsm"><div class="wsl"><b>${esc(name(x))}</b><small>${sub(x)}</small></div><div class="wsb"><i style="width:${Math.max(6, Math.round(val(x) / m * 100))}%"></i></div></div></div>`).join("") };
+    const rank = (arr, name, val, sub, empty, pid) => { if (!arr.length) return `<p class="wsp" style="margin:8px 0 0">${empty}</p>`; const m = Math.max(1, ...arr.map(val)); return arr.map((x, k) => `<${pid && S.products.some(p => p.id === x.i) ? 'button data-act="prod" data-id="' + esc(x.i) + '"' : "div"} class="wsk${pid ? " tap" : ""}"><span class="wsn">${k + 1}</span><div class="wsm"><div class="wsl"><b>${esc(name(x))}</b><small>${sub(x)}</small></div><div class="wsb"><i style="width:${Math.max(6, Math.round(val(x) / m * 100))}%"></i></div></div>${pid ? '<span class="wsgo2">' + ic("chev") + "</span>" : ""}</${pid && S.products.some(p => p.id === x.i) ? "button" : "div"}>`).join("") };
     body = `<div class="wshero"><div class="wsht"><span>Visitors</span><em>${WS_PER.find(x => x[0] === per)[1]}</em></div><b>${nf(t.visitors)}</b><p>${nf(t.visits)} visits · ${nf(t.pageviews)} pages opened</p>${bars}</div>
-    <div class="wsg">${tile("Clicks", t.clicks, "#f59e0b", "spark")}${tile("Loves", t.loves, "#e11d48", "heart")}${tile("Product views", t.views, "#0ea5e9", "eye")}${tile("Added to bag", t.bags, "#8b5cf6", "cart")}</div>
+    <div class="wsg">${tile("Clicks", t.clicks, "#f59e0b", "spark", "clicks")}${tile("Loves", t.loves, "#e11d48", "heart", "loves")}${tile("Product views", t.views, "#0ea5e9", "eye", "views")}${tile("Added to bag", t.bags, "#8b5cf6", "cart", "bags")}</div>
     <div class="wsorder"><span class="wsi" style="background:#0e9f6e1c;color:#0e9f6e">${ic("check")}</span><div><b>${nf(t.orders)}</b><small>order taps (WhatsApp or Place order)</small></div></div>
-    <div class="wscard"><div class="wsh"><b>Most popular products</b></div>${rank(d.items || [], x => nm(x.i), x => x.views + x.loves + x.clicks, x => `${nf(x.views)} views · ${nf(x.loves)} loves`, "Nothing yet for this period.")}</div>
+    <div class="wscard"><div class="wsh"><b>Most popular products</b></div>${rank(d.items || [], x => nm(x.i), x => x.views + x.loves + x.clicks, x => `${nf(x.views)} views · ${nf(x.loves)} loves`, "Nothing yet for this period.", 1)}</div>
     <div class="wscard"><div class="wsh"><b>Most tapped buttons</b></div>${rank(d.labels || [], x => x.l, x => x.n, x => nf(x.n), "Nothing yet for this period.")}</div>
     <div class="wscard"><div class="wsh"><b>Most visited pages</b></div>${rank(d.pages || [], x => x.p, x => x.n, x => nf(x.n), "Nothing yet for this period.")}</div>
     <p class="wsfoot">Counts are anonymous (no names or phone numbers). Your own visits are not counted while you are signed in to this app on this phone.${api.demo ? " Demo mode shows no numbers." : ""}</p>`;
   }
   return pageBar("Website analytics") + `<main class="wsmain" style="padding-top:12px">${chips}${body}</main>`;
+}
+
+const WS_MET = { loves: ["Most loved products", "loves", "#e11d48", "heart", "loves"], clicks: ["Most clicked products", "clicks", "#f59e0b", "spark", "clicks"], views: ["Most viewed products", "views", "#0ea5e9", "eye", "views"], bags: ["Most added to bag", "bags", "#8b5cf6", "cart", "added to bag"] };
+function wsMetPage(top) {
+  const m = WS_MET[top.m] || WS_MET.loves, w = S.ws || {}, per = WS_PER.find(x => x[0] === (S.wsper || "7d"))[1];
+  if (!w.data && !w.err && !w.loading) setTimeout(wsLoad, 0);
+  let body;
+  if (!w.data) body = w.err ? `<div class="wscard"><p class="wsp" style="margin:0">Could not load the numbers.</p></div>` : `<div class="wsload"><i></i><i></i><i></i></div>`;
+  else {
+    const arr = (w.data.items || []).filter(x => +x[top.m] > 0).sort((a, b) => b[top.m] - a[top.m]), mx = Math.max(1, ...arr.map(x => x[top.m])), total = (w.data.totals || {})[top.m] || 0;
+    body = `<div class="wsorder"><span class="wsi" style="background:${m[2]}1c;color:${m[2]}">${ic(m[3])}</span><div><b>${(+total).toLocaleString("en-US")}</b><small>${m[4]} · ${per}</small></div></div>
+    <div class="wscard"><div class="wsh"><b>${m[0]}</b></div>${arr.length ? arr.map((x, k) => { const p = S.products.find(q => q.id === x.i); return `<${p ? 'button data-act="prod" data-id="' + esc(x.i) + '"' : "div"} class="wsk${p ? " tap" : ""}"><span class="wsn">${k + 1}</span>${p ? `<span class="wsth" style="${thumb(p)}"></span>` : ""}<div class="wsm"><div class="wsl"><b>${esc(p ? p.n : x.i)}</b><small>${(+x[top.m]).toLocaleString("en-US")}</small></div><div class="wsb"><i style="width:${Math.max(6, Math.round(x[top.m] / mx * 100))}%"></i></div></div>${p ? '<span class="wsgo2">' + ic("chev") + "</span>" : ""}</${p ? "button" : "div"}>` }).join("") : `<p class="wsp" style="margin:8px 0 0">Nothing yet for this period.</p>`}</div>
+    <p class="wsfoot">Tap a product to open it.</p>`;
+  }
+  return pageBar(m[0]) + `<main class="wsmain" style="padding-top:12px">${body}</main>`;
 }
 
 /* ---------------- shell ---------------- */
@@ -1167,7 +1182,7 @@ function profilePage() {
   <a class="btn line wide" style="margin-top:16px" href="../index.html" target="_blank" rel="noopener">${ic("web")} View website</a>
   ${REMOTE ? '<button class="btn bad wide" style="margin-top:12px" data-act="logout">Log out</button>' : '<button class="btn bad wide" style="margin-top:12px" data-act="resetdemo">Reset demo data</button>'}${builtBy()}</main>`;
 }
-const SCREENS = { webstats: webstatsPage, smhist: smHistPage, gsearch: gsPage, fx: fxPage, look: lookPage, smart: smartPage, profile: profilePage, pickq: pickqScreen, webedit: webeditPage, pos: posScreen, pay: payScreen, product: productScreen, preorder: preorderPage, customers: customersPage, suppliers: suppliersPage, bills: billsPage, quotes: quotesPage, close: closePage, reports: reportsPage, notifs: notifsPage, install: installPage, backup: backupPage, settings: settingsPage };
+const SCREENS = { webstats: webstatsPage, wsmet: wsMetPage, smhist: smHistPage, gsearch: gsPage, fx: fxPage, look: lookPage, smart: smartPage, profile: profilePage, pickq: pickqScreen, webedit: webeditPage, pos: posScreen, pay: payScreen, product: productScreen, preorder: preorderPage, customers: customersPage, suppliers: suppliersPage, bills: billsPage, quotes: quotesPage, close: closePage, reports: reportsPage, notifs: notifsPage, install: installPage, backup: backupPage, settings: settingsPage };
 /* ---------------- events ---------------- */
 const push = s => { (S.scrAt ||= {})[S.stack.length] = scrollY; S.stack.push(s); S.sheet = null; S.modal = null; render(); scrollTo(0, 0); window.cmSlide && cmSlide(1) };
 const reset = () => { S.scrAt = {}; S.stack = []; S.sheet = null; S.modal = null };
@@ -1200,6 +1215,7 @@ document.addEventListener("click", async e => {
       case "tab": { const TO = ["home", "orders", "products", "exp", "more"], dd = TO.indexOf(v) - TO.indexOf(S.tab); reset(); S.tab = v; render(); scrollTo(0, 0); if (dd) window.cmSlide && cmSlide(dd > 0 ? 1 : -1) } return;
       case "page": push({ id: v }); if (v === "webstats") wsLoad(); return;
       case "wsper": S.wsper = v; wsLoad(); return;
+      case "wsmet": push({ id: "wsmet", m: v }); return;
       case "wscopy": { try { await navigator.clipboard.writeText(WS_SQL); toast("SQL copied. Paste it in Supabase, SQL Editor, then Run.") } catch (e) { toast("Could not copy. Press and hold the box to copy.") } return }
       case "back": if (S.pay && S.stack.at(-1)?.id === "pay") { } S.stack.pop(); S.modal = null; render(); window.cmSlide && cmSlide(-1); { const y = (S.scrAt || {})[S.stack.length] || 0; scrollTo(0, y); requestAnimationFrame(() => scrollTo(0, y)) } return;
       case "close": S.sheet = null; render(); return;

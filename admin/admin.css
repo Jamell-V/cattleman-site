@@ -966,3 +966,13 @@ html.kb .foot,html.kb .cbar{display:none!important}
 .wshero .wsbars{height:60px;margin-top:10px}
 .wshero .wsbars em{font-size:10px;margin-top:3px}
 .wsht{font-size:14px}.wsht em{font-size:12px;padding:4px 10px}
+
+/* analytics: tappable tiles and product rows */
+button.wst,button.wsk{border:0;font:inherit;text-align:left;width:100%;cursor:pointer;background:#fff;color:inherit;-webkit-tap-highlight-color:transparent}
+button.wst{position:relative}
+.wsg button.wst{padding:16px}
+.wst.tap:active,.wsk.tap:active{transform:scale(.98);background:#f4f5ff}
+.wsgo{position:absolute;right:14px;top:16px;width:30px;height:30px;border-radius:50%;background:#f1f2fb;color:#4a49d8;display:grid;place-items:center}.wsgo svg{width:16px;height:16px}
+button.wsk{background:none;padding:10px 6px;margin:0 -6px;border-radius:16px;width:calc(100% + 12px)}
+.wsgo2{width:28px;height:28px;border-radius:50%;background:#f1f2fb;color:#4a49d8;display:grid;place-items:center;flex:none}.wsgo2 svg{width:15px;height:15px}
+.wsth{width:46px;height:46px;border-radius:14px;flex:none;background-size:cover;background-position:center;background-color:#f1ece4}
