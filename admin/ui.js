@@ -130,3 +130,59 @@ window.cmSlide = dir => { const app = document.getElementById("app"); if (!app) 
     setTimeout(() => { if (Math.abs(c.scrollLeft - sl) > 20) return; const k = [...c.children], pos = el => el.offsetLeft - k[0].offsetLeft; let cur = 0, best = 1e9; k.forEach((el, i) => { const d = Math.abs(pos(el) - c.scrollLeft); if (d < best) { best = d; cur = i } }); const to = Math.max(0, Math.min(k.length - 1, cur + (dx < 0 ? 1 : -1))); if (to !== cur) c.scrollTo({ left: pos(k[to]), behavior: "smooth" }) }, 260);
   }, { passive: true });
 })();
+
+/* ===== Drag to reorder banner / story photos and videos (hold, then drag; or just drag with a mouse) ===== */
+(function () {
+  let st = null, timer = null, noClick = 0, sx = 0, sy = 0, pend = null;
+  const tileOf = el => { const t = el && el.closest && el.closest(".photos .ph"); return t && t.querySelector('[data-act="delbanner"],[data-act="delstory"]') ? t : null };
+  const actOf = t => t.querySelector('[data-act="delbanner"],[data-act="delstory"]').dataset.act;
+  const arrOf = act => act === "delbanner" ? (S.settings.banners || []) : (typeof storyEff === "function" ? storyEff() : (S.settings.storyImgs || []));
+  function arm(tile, x, y) {
+    const r = tile.getBoundingClientRect(), g = tile.cloneNode(true);
+    g.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;margin:0;z-index:9999;pointer-events:none;opacity:.95;transform:scale(1.06);box-shadow:0 14px 34px rgba(30,30,60,.35);transition:none`;
+    document.body.appendChild(g); tile.style.opacity = ".25";
+    st = { tile, g, grid: tile.parentElement, dx: x - r.left, dy: y - r.top, act: actOf(tile) };
+    document.body.style.overflow = "hidden"; try { navigator.vibrate && navigator.vibrate(12) } catch (e) { }
+  }
+  function move(x, y) {
+    st.g.style.left = (x - st.dx) + "px"; st.g.style.top = (y - st.dy) + "px";
+    const el = document.elementFromPoint(x, y), t = el && el.closest(".photos .ph");
+    if (t && t !== st.tile && t.parentElement === st.grid && t.querySelector('[data-act="' + st.act + '"]')) {
+      const kids = [...st.grid.querySelectorAll(".ph")], a = kids.indexOf(st.tile), b = kids.indexOf(t);
+      st.grid.insertBefore(st.tile, a < b ? t.nextSibling : t);
+    }
+    st.edge = y < 150 ? -14 : (y > innerHeight - 170 ? 14 : 0);
+  }
+  function end(drop) {
+    if (!st) return; const s = st; st = null; document.body.style.overflow = ""; s.g.remove(); s.tile.style.opacity = "";
+    noClick = Date.now() + 500;
+    if (!drop) return;
+    const order = [...s.grid.querySelectorAll(".ph")].map(t => +t.querySelector('[data-act="' + s.act + '"]').dataset.v), arr = arrOf(s.act).slice();
+    if (order.every((v, i) => v === i)) return;
+    const next = order.map(i => arr[i]);
+    if (s.act === "delbanner") S.settings.banners = next; else { S.settings.storyImgs = next; delete S.settings.storyImg }
+    render(); typeof toast === "function" && toast("Order changed. Press Save to publish.");
+  }
+  setInterval(() => { if (st && st.edge) scrollBy(0, st.edge) }, 16);
+  addEventListener("touchstart", e => {
+    clearTimeout(timer); pend = null; if (e.touches.length !== 1) { end(false); return }
+    const t = tileOf(e.target); if (!t || e.target.closest("button")) return;
+    const p = e.touches[0]; sx = p.clientX; sy = p.clientY; pend = t;
+    timer = setTimeout(() => { if (pend) { arm(pend, sx, sy); pend = null } }, 320);
+  }, { passive: true });
+  addEventListener("touchmove", e => {
+    const p = e.touches[0];
+    if (st) { e.preventDefault(); move(p.clientX, p.clientY); return }
+    if (pend && Math.hypot(p.clientX - sx, p.clientY - sy) > 9) { clearTimeout(timer); pend = null }
+  }, { passive: false });
+  addEventListener("touchend", () => { clearTimeout(timer); pend = null; end(true) }, { passive: true });
+  addEventListener("touchcancel", () => { clearTimeout(timer); pend = null; end(false) }, { passive: true });
+  addEventListener("mousedown", e => { if (e.button) return; const t = tileOf(e.target); if (!t || e.target.closest("button")) return; sx = e.clientX; sy = e.clientY; pend = t }, true);
+  addEventListener("mousemove", e => {
+    if (st) { move(e.clientX, e.clientY); return }
+    if (pend && Math.hypot(e.clientX - sx, e.clientY - sy) > 6) { arm(pend, sx, sy); pend = null; move(e.clientX, e.clientY) }
+  }, true);
+  addEventListener("mouseup", () => { pend = null; end(true) }, true);
+  addEventListener("click", e => { if (Date.now() < noClick) { e.stopPropagation(); e.preventDefault() } }, true);
+  addEventListener("contextmenu", e => { if (tileOf(e.target)) e.preventDefault() });
+})();

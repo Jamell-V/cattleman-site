@@ -904,3 +904,7 @@ main{padding-bottom:calc(120px + var(--safe-b) + var(--nav-h,0px))}
 
 .smseg.lay:has(button:nth-child(6)){display:grid;grid-template-columns:repeat(3,1fr);border-radius:24px;gap:4px}
 .fsamp{margin-top:12px;padding:16px;border-radius:18px;background:#f6f1e9;color:#1f1b18}
+
+/* draggable photo and video tiles */
+.photos .ph{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.photos .ph video{-webkit-user-drag:none}
