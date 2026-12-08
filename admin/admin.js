@@ -1552,3 +1552,20 @@ document.addEventListener("pointerdown", e => {
   };
 })();
 
+/* Sideways button rows: a tap redraws the screen, so put every row back where it was */
+(function () {
+  const _render = render, Q = ".chips:not(.wenav .chips),.fxchips,.smchips,.smths,.car";
+  const rows = () => { const n = {}; return [...document.querySelectorAll(Q)].map(el => { const c = el.className; n[c] = (n[c] || 0) + 1; return [c + "#" + n[c], el] }) };
+  render = function () {
+    const nk = S.__nk, old = new Map(rows().map(([k, el]) => [k, el.scrollLeft]));
+    const out = _render.apply(this, arguments);
+    if (S.__nk === nk) rows().forEach(([k, el]) => {
+      if (!old.get(k)) return;
+      el.scrollLeft = old.get(k);
+      const on = !el.matches(".car") && el.querySelector(".on"); if (!on) return;
+      const a = on.getBoundingClientRect(), b = el.getBoundingClientRect();
+      if (a.left < b.left - 1) el.scrollLeft -= b.left - a.left; else if (a.right > b.right + 1) el.scrollLeft += a.right - b.right;
+    });
+    return out;
+  };
+})();

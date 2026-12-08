@@ -158,7 +158,7 @@ $("#tiles").innerHTML=CATS.map(function(c){var n=P.filter(function(p){return p.c
  return '<button class="tile" data-cat="'+c.id+'" style="--t:'+c.t+'" aria-label="Shop '+c.n+'"><span class="im"><span class="art'+(c.img?" photo":"")+'">'+(c.img?'<img src="'+(/^(https?:|data:)/.test(c.img)?c.img:BASE+c.img)+'" alt="" loading="lazy" decoding="async">':art(c.ty,c.c,c.a,c.o))+'</span></span><span class="lab"><span><b>'+c.n+'</b><small>'+n+' '+tx("tilePieces","pieces")+'</small></span><span class="circ">'+ic("arrow")+'</span></span></button>'}).join("");
 /* category chips */
 function renderChips(){var all=[{id:"all",s:(CATEGORY==="all"||CATEGORY==="best-sellers")?"All":tx("featChip","Featured")}].concat(CATS);
- $("#cats").innerHTML=all.map(function(c){return '<button class="cat" data-chip="'+c.id+'" aria-pressed="'+(S.cat===c.id)+'"><span class="c">'+ic(c.id==="fav"?"heart":"c_"+c.id)+'</span>'+c.s+'</button>'}).join("")}
+ var row=$("#cats"),at=row.scrollLeft;try{if(!row.firstChild){at=+sessionStorage.getItem("cm_row")||0;sessionStorage.removeItem("cm_row")}}catch(e){}row.innerHTML=all.map(function(c){return '<button class="cat" data-chip="'+c.id+'" aria-pressed="'+(S.cat===c.id)+'"><span class="c">'+ic(c.id==="fav"?"heart":"c_"+c.id)+'</span>'+c.s+'</button>'}).join("");row.scrollLeft=at;var on=row.querySelector('[aria-pressed="true"]');if(on){var a=on.getBoundingClientRect(),b=row.getBoundingClientRect();if(a.right>b.right+1)row.scrollLeft+=a.right-b.right+4;else if(a.left<b.left-1)row.scrollLeft-=b.left-a.left+4}}
 /* colour pills */
 (function(){var fam={};P.forEach(function(p){p.col.forEach(function(c){fam[c.f]=1})});
  $("#colors").innerHTML=Object.keys(fam).sort().map(function(f){return '<button class="pill" data-color="'+f+'" aria-pressed="false">'+f+'</button>'}).join("")})();
@@ -291,7 +291,7 @@ function renderPDP(){if(RV.pid!==D.p.id){RV.pid=D.p.id;RV.ph={};RV.form=0;RV.sen
   '<div class="det"><details open><summary>Product details</summary><ul>'+p.mat.map(function(m){return '<li>'+m+'</li>'}).join("")+'<li>Category: '+catById[p.cat].n+'</li></ul></details><details><summary>Care</summary><p>'+p.care+'</p></details><details><summary>Delivery and payment</summary><p>Collect in Lusaka for free, or get delivery in 1 to 5 days. Pay by mobile money, bank transfer or cash on delivery once we have confirmed your order. <button style="color:var(--leather);text-decoration:underline;font-weight:700" data-info="delivery">Delivery details</button></p></details></div></div></div>'+
  rvSection(p)+'<section class="rel"><h2>You may also like</h2><div class="relrow">'+rel.map(cardHTML).join("")+'</div></section>'+
  '';
- $("#pdpPage").innerHTML=h;updPDP();window.scrollTo(0,y)}
+ var th=$(".gal-thumbs"),tx0=th&&RV.shown===p.id?th.scrollLeft:0;$("#pdpPage").innerHTML=h;RV.shown=p.id;updPDP();th=$(".gal-thumbs");if(th)th.scrollLeft=tx0;window.scrollTo(0,y)}
 function updPDP(){var p=D.p,col=p.col[D.ci],tot=money(p.price*D.qty);
  $$("[data-qv]").forEach(function(o){o.textContent=D.qty});$$("[data-total]").forEach(function(o){o.textContent=tot});
  var href="https://wa.me/"+CONFIG.wa+"?text="+encodeURIComponent("Hello CATTLEMAN™! I'd like to "+(p.preorder?"pre-order (estimated delivery "+etaDates()+"):":"order:")+"\n"+p.n+" — "+col.n+(D.size?", "+D.size:"")+" × "+D.qty+" — "+tot+"\n\nPlease confirm availability and delivery.");
@@ -373,7 +373,7 @@ document.addEventListener("click",function(e){var t=e.target,b;
  if(t.closest("#cart")||t.closest("#info"))return;
  if(b=t.closest("[data-heart]")){e.stopPropagation();e.preventDefault();toggleHeart(b);return}
  if(b=t.closest(".card")){if(t.closest("a"))return;location.href=pageUrl(b.dataset.id);return}
- if(b=t.closest("[data-chip]")){if(IS_CAT_PAGE)location.href=catUrl(b.dataset.chip);else setCat(b.dataset.chip);return}
+ if(b=t.closest("[data-chip]")){if(IS_CAT_PAGE){try{sessionStorage.setItem("cm_row",$("#cats").scrollLeft)}catch(e){}location.href=catUrl(b.dataset.chip)}else setCat(b.dataset.chip);return}
  if(b=t.closest("[data-cat]")){e.preventDefault();location.href=catUrl(b.dataset.cat);return}
  if(t.closest("#clr")){resetF();return}
  if(b=t.closest("[data-go]")){e.preventDefault();$("#"+b.dataset.go).scrollIntoView({behavior:"smooth"})}});
