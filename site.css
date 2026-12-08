@@ -661,3 +661,10 @@ footer{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))!important}
 @media(max-width:600px){.brand .mono img{height:15px;max-width:92px}nav.main{font-size:16px!important;gap:11px!important}.hbar{gap:2px}}
 @media(max-width:380px){.brand .mono img{height:13px;max-width:80px}nav.main{font-size:15px!important;gap:9px!important}}
 @media(max-width:600px){.brand{margin-right:12px}}
+
+/* header: no search icon; thicker bag icon like the bold menu words */
+#hSearch{display:none!important}
+.iconbtn .ico,#hCart .ico{stroke-width:2.8!important}
+#hCart{width:48px;height:48px}
+@media(max-width:600px){.brand .mono img{height:18px;max-width:112px}nav.main{font-size:17px!important;gap:13px!important}.hbar{gap:6px}}
+@media(max-width:380px){.brand .mono img{height:15px;max-width:92px}nav.main{font-size:16px!important;gap:10px!important}}
