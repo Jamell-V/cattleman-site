@@ -1,3 +1,6 @@
+/* On phones, hand WhatsApp and social links straight to their apps. Opening them in a new tab flashes a small box. */
+document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[target="_blank"]');
+ if(a&&window.matchMedia&&matchMedia("(pointer:coarse)").matches&&/^https:\/\/(www\.)?(wa\.me|api\.whatsapp\.com|instagram\.com|facebook\.com|tiktok\.com)\//i.test(a.href))a.removeAttribute("target")},true);
 /* Loads live products and site settings from Supabase (when configured), saves WhatsApp orders, then starts the store. */
 (function(){
 var C=window.CATTLEMAN||{},on=!!(C.supabaseUrl&&C.anonKey),started=false;
