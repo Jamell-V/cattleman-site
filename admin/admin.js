@@ -875,7 +875,7 @@ function render() {
   app.innerHTML = `${api.demo ? '<div class="demo">Demo mode: practice data on this phone only</div>' : ""}${body}${top ? "" : navHTML()}${cb}${sheetHTML()}${modalHTML()}`;
   document.body.style.overflow = S.sheet || S.modal ? "hidden" : "";
   app.classList.toggle("opening", !!opening); app.classList.toggle("entering", !!entering && !opening); app.classList.toggle("push", !!top);
-  restoreFocus(fk);
+  restoreFocus(fk); typeof themeBar === "function" && themeBar();
   if (!(S.loading && !S.products.length) && window.hideSplash) hideSplash();
 }
 /* ---------------- POINT OF SALE ---------------- */

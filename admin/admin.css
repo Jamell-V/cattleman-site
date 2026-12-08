@@ -1052,3 +1052,5 @@ html,body{overscroll-behavior-y:none}
 .hhead{background:linear-gradient(180deg,#6d6ef2 0,#6d6ef2 10px,#5455e4 62%,#4a4bd8 100%)}
 /* content melts into the page colour above the phone's bottom bar instead of being sliced off; fixed, never changes */
 body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:34px;z-index:29;pointer-events:none;background:linear-gradient(0deg,#f7f8fc 0,#f7f8fc 12px,rgba(247,248,252,0))}
+
+html{background:#f7f8fc}

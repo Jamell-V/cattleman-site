@@ -158,16 +158,10 @@ function edgeColour(y) {
   let out = [248, 249, 252]; for (const [r, g, b, a] of layers.reverse()) out = [r, g, b].map((x, i) => Math.round(x * a + out[i] * (1 - a)));
   return "#" + out.map(x => x.toString(16).padStart(2, "0")).join("");
 }
-/* the phone's status bar takes the page colour in the same frame as the page itself: no overlays, no delays */
+/* the phone's top bar colour is set once per page and never follows touches or scrolling */
 function themeBar() {
-  const m = document.querySelector('meta[name="theme-color"]'); if (!m || document.getElementById("splash")) return;
-  const sh = document.querySelector("#app .sheet:not(.bs)");
-  const t = sh ? "#" + (getComputedStyle(sh).backgroundColor.match(/\d+/g) || [247, 248, 252]).slice(0, 3).map(x => (+x).toString(16).padStart(2, "0")).join("") : edgeColour(1);
-  const b = edgeColour(innerHeight - 2), r = document.documentElement;
+  const m = document.querySelector('meta[name="theme-color"]'); if (!m || document.getElementById("splash") || typeof S === "undefined") return;
+  const home = !S.stack.length && S.tab === "home" && !S.sheet && document.querySelector("#app>.hhead");
+  const t = home ? "#6d6ef2" : S.sheet ? "#f8f9fc" : "#f7f8fc";
   if (m.content !== t) m.content = t;
-  if (r.dataset.edge !== b) { r.dataset.edge = b; r.style.backgroundColor = b }
 }
-const edgeSoon = () => { edgeSoon.f = edgeSoon.f || requestAnimationFrame(() => { edgeSoon.f = 0; themeBar() }) };
-new MutationObserver(themeBar).observe(document.body, { childList: true, subtree: true });
-addEventListener("scroll", edgeSoon, { passive: true, capture: true }); addEventListener("resize", edgeSoon);
-addEventListener("animationend", edgeSoon, true);
