@@ -1307,6 +1307,26 @@ document.addEventListener("change", async e => {
 document.addEventListener("scroll", e => { const c = e.target; if (c.id === "car") { const k = Math.round(c.scrollLeft / (c.clientWidth * .9)); $$("#dots i").forEach((d, i) => d.classList.toggle("on", i === k)) } }, true);
 document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id === "lp") $('[data-act="login"]').click() });
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => { });
+/* Remember where you are, so a refresh (or reopening the app soon after) puts you back on the same page */
+(function () {
+  const K = "cm_nav", SKIP = ["pay", "pickq"], KEYS = ["we", "ptab", "pcat", "sfilter", "period", "gfilter", "ofilter"];
+  const save = () => { try { if (!api.has()) { localStorage.removeItem(K); return } const o = { t: Date.now(), tab: S.tab, stack: S.stack.map(x => { const c = {}; for (const k in x) if (/^(string|number|boolean)$/.test(typeof x[k])) c[k] = x[k]; return c }), y: scrollY }; KEYS.forEach(k => { if (S[k] != null && typeof S[k] !== "object") o[k] = S[k] }); localStorage.setItem(K, JSON.stringify(o)) } catch (e) { } };
+  try {
+    const o = JSON.parse(localStorage.getItem(K) || "null");
+    if (o && Date.now() - o.t < 12 * 3600 * 1000 && api.has()) {
+      let ids = null; try { const c = JSON.parse(localStorage.getItem(CK) || "null"); ids = c && c.p ? c.p.map(p => p.id) : null } catch (e) { }
+      const TABSOK = ["home", "orders", "products", "exp", "more"];
+      if (TABSOK.includes(o.tab)) S.tab = o.tab;
+      S.stack = (o.stack || []).filter(x => x && SCREENS[x.id] && !SKIP.includes(x.id) && (x.id !== "product" || (ids && ids.includes(x.pid))));
+      KEYS.forEach(k => { if (o[k] !== undefined) S[k] = o[k] });
+      S.__restoreY = +o.y || 0;
+    }
+  } catch (e) { }
+  const _r = render; let tm = null;
+  render = function () { const out = _r.apply(this, arguments); if (S.__restoreY != null && !S.loading) { const y = S.__restoreY; S.__restoreY = null; requestAnimationFrame(() => scrollTo(0, y)) } clearTimeout(tm); tm = setTimeout(save, 150); return out };
+  addEventListener("scroll", () => { clearTimeout(tm); tm = setTimeout(save, 250) }, { passive: true });
+  addEventListener("pagehide", save); document.addEventListener("visibilitychange", () => { if (document.hidden) save() });
+})();
 api.has() ? load() : render();
 
 /* touch feel: light tap vibration and soft ripple */
