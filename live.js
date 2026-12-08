@@ -164,31 +164,19 @@ function fix(img){
  o.onload=function(){try{
   var W=o.naturalWidth,H=o.naturalHeight;if(!W||!H)return;var k=Math.min(1,640/Math.max(W,H)),w=Math.max(8,Math.round(W*k)),h=Math.max(8,Math.round(H*k));
   var c=document.createElement("canvas");c.width=w;c.height=h;var x=c.getContext("2d");x.drawImage(o,0,0,w,h);
-  var d=x.getImageData(0,0,w,h),a=d.data,N=w*h,t=Math.max(1,Math.round(Math.min(w,h)*.01));
-  function L(i){return a[i*4]*.3+a[i*4+1]*.59+a[i*4+2]*.11}
-  /* typical edge colour */
-  var m=[0,0,0],cnt=0;function ed(px,py){var i=(py*w+px)*4;m[0]+=a[i];m[1]+=a[i+1];m[2]+=a[i+2];cnt++}
-  for(var s=0;s<w;s+=2){ed(s,t);ed(s,h-1-t)}for(s=0;s<h;s+=2){ed(t,s);ed(w-1-t,s)}m=[m[0]/cnt,m[1]/cnt,m[2]/cnt];
-  if(m[0]*.3+m[1]*.59+m[2]*.11<150)return;               /* dark edge: a scene photo, leave it */
-  if(Math.min(m[0],m[1],m[2])>=246)return;               /* plain white blends in by itself */
-  function dist(i,r,g,b){var x1=a[i*4]-r,y1=a[i*4+1]-g,z1=a[i*4+2]-b;return Math.sqrt(x1*x1+y1*y1+z1*z1)}
-  function lite(i){var r=a[i*4],g=a[i*4+1],b=a[i*4+2],mx=Math.max(r,g,b),mn=Math.min(r,g,b);return r*.3+g*.59+b*.11>150&&mx-mn<46}
-  var M=new Uint8Array(N),stack=[],edgeHit=0,edgeTot=0;
-  function seed(px,py){var i=py*w+px;edgeTot++;if(!M[i]&&lite(i)){M[i]=1;stack.push(i);edgeHit++}}
-  for(s=0;s<w;s++){seed(s,0);seed(s,h-1)}for(s=0;s<h;s++){seed(0,s);seed(w-1,s)}
-  if(edgeHit<edgeTot*.7)return;                          /* edges are busy */
-  while(stack.length){var c0=stack.pop(),cx=c0%w,cy=(c0-cx)/w,nb=[cx>0?c0-1:-1,cx<w-1?c0+1:-1,cy>0?c0-w:-1,cy<h-1?c0+w:-1];
-   for(var k=0;k<4;k++){var n=nb[k];if(n<0||M[n])continue;
-    if(dist(n,a[c0*4],a[c0*4+1],a[c0*4+2])<=7&&lite(n)){M[n]=1;stack.push(n)}}}
-  var cov=0;for(var q2=0;q2<N;q2++)cov+=M[q2];if(cov<N*.08||cov>N*.9)return;
-  var cf=0,ct=0;for(var yy=Math.floor(h*.35);yy<h*.65;yy++)for(var xx=Math.floor(w*.35);xx<w*.65;xx++){ct++;cf+=M[yy*w+xx]}
-  if(cf>ct*.35)return;                                   /* the product itself would be wiped out (pale product): leave the photo as it is */
-  /* soften the mask edge so no halo is left around the product */
-  var F=new Float32Array(N),T=new Float32Array(N);for(q2=0;q2<N;q2++)F[q2]=M[q2];
-  for(var pass=0;pass<2;pass++){for(var y=0;y<h;y++)for(var x2=0;x2<w;x2++){var i2=y*w+x2,v=F[i2];if(x2>0&&F[i2-1]>v)v=F[i2-1];if(x2<w-1&&F[i2+1]>v)v=F[i2+1];T[i2]=v}
-   for(y=0;y<h;y++)for(x2=0;x2<w;x2++){i2=y*w+x2;v=T[i2];if(y>0&&T[i2-w]>v)v=T[i2-w];if(y<h-1&&T[i2+w]>v)v=T[i2+w];F[i2]=v;if(pass==1)break}break}
-  var B=new Float32Array(N);for(y=0;y<h;y++)for(x2=0;x2<w;x2++){i2=y*w+x2;var sm=F[i2],cn=1;if(x2>0){sm+=F[i2-1];cn++}if(x2<w-1){sm+=F[i2+1];cn++}if(y>0){sm+=F[i2-w];cn++}if(y<h-1){sm+=F[i2+w];cn++}B[i2]=sm/cn}
-  for(q2=0;q2<N;q2++){var al=B[q2],o4=q2*4;a[o4]=a[o4]*(1-al)+G[0]*al;a[o4+1]=a[o4+1]*(1-al)+G[1]*al;a[o4+2]=a[o4+2]*(1-al)+G[2]*al}
+  var d=x.getImageData(0,0,w,h),a=d.data,e=[],t=Math.max(2,Math.round(Math.min(w,h)*.02));
+  function pk(px,py){var i=(py*w+px)*4;return[a[i],a[i+1],a[i+2]]}
+  var pts=[];for(var s=0;s<w;s+=Math.max(1,w>>4)){pts.push(pk(s,t),pk(s,h-1-t))}for(s=0;s<h;s+=Math.max(1,h>>4)){pts.push(pk(t,s),pk(w-1-t,s))}
+  var m=[0,0,0];pts.forEach(function(p){for(var j=0;j<3;j++)m[j]+=p[j]/pts.length});
+  var bad=0;pts.forEach(function(p){if(Math.abs(p[0]-m[0])+Math.abs(p[1]-m[1])+Math.abs(p[2]-m[2])>16)bad++});
+  if(bad>0)return;                                    /* only perfectly flat backdrops: gradients, studios and scenes are never touched */
+  var df=Math.abs(m[0]-G[0])+Math.abs(m[1]-G[1])+Math.abs(m[2]-G[2]);
+  if(df<14||Math.min(m[0],m[1],m[2])>=244)return;     /* already grey or white (white blends by itself) */
+  /* the middle of the photo must look clearly different from the backdrop, otherwise the product could be washed out */
+  var cs=0,cn=0;for(var yy=Math.floor(h*.4);yy<h*.6;yy+=2)for(var xx=Math.floor(w*.4);xx<w*.6;xx+=2){var ii=(yy*w+xx)*4,r0=a[ii]-m[0],g0=a[ii+1]-m[1],b0=a[ii+2]-m[2];cs+=Math.sqrt(r0*r0+g0*g0+b0*b0);cn++}
+  if(cs/cn<80)return;
+  for(var i=0;i<a.length;i+=4){var dr=a[i]-m[0],dg=a[i+1]-m[1],db=a[i+2]-m[2],dd=Math.sqrt(dr*dr+dg*dg+db*db),al=(dd-12)/28;al=al<0?0:al>1?1:al;
+   a[i]=G[0]*(1-al)+a[i]*al;a[i+1]=G[1]*(1-al)+a[i+1]*al;a[i+2]=G[2]*(1-al)+a[i+2]*al}
   x.putImageData(d,0,0);var u=c.toDataURL("image/jpeg",.92);mem[src]=u;img.style.mixBlendMode="normal";img.src=u;
  }catch(err){}};
  o.src=src;
