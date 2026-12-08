@@ -91,7 +91,7 @@ section{padding-block:68px 0}
 .tile .im{position:relative;display:block;border-radius:24px;overflow:hidden;aspect-ratio:4/5;background:var(--t,var(--sand));transition:transform .35s,box-shadow .35s;isolation:isolate}
 .tile:last-child{grid-column:1/-1}.tile:last-child .im{aspect-ratio:16/9}
 .tile .art{position:absolute;inset:8% 10%;transition:transform .5s}
-@media(hover:hover){.tile:hover .im{transform:translateY(-4px);box-shadow:var(--shadow)}}
+@media(hover:hover) and (pointer:fine){.tile:hover .im{transform:translateY(-4px);box-shadow:var(--shadow)}}
 @media(hover:hover){.tile:hover .art{transform:scale(1.06) rotate(-2deg)}}
 .tile .lab{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 2px 0}
 .tile .lab>span:first-child{display:block;min-width:0}.tile .lab b{display:block;font-size:15px;font-weight:700;color:var(--ink);line-height:1.2}
@@ -367,7 +367,7 @@ body.pp main{padding-top:8px}
 .panel[hidden]{display:none}
 
 .tile .lab b{display:inline-block;font-size:16px;padding:7px 16px;border:2px solid var(--ink);border-radius:999px;line-height:1.2;transition:background .2s,color .2s}
-@media(hover:hover){.tile:hover .lab b{background:var(--ink);color:#fff}}
+@media(hover:hover) and (pointer:fine){.tile .lab b:hover{background:var(--ink);color:#fff}}
 .tile .lab small{margin:6px 0 0 4px}
 .tile .lab b{font-size:14px;padding:7px 13px;white-space:nowrap}
 .tile .lab>span:first-child{flex:1}
