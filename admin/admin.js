@@ -379,7 +379,6 @@ function settings() {
   <label class="f"><span>Online payment button name</span><input type="text" data-set="pay.linkLabel" value="${esc(getPath(s, "pay.linkLabel") || "")}" placeholder="Card or online payment"></label>
   <p class="hint" style="margin:-4px 0 6px">Paste a payment link from a provider such as Lenco, Flutterwave, DPO Pay or Paystack. You can put {amount}, {order}, {name} or {phone} in it and the checkout fills them in.</p>
   <div class="row"><span class="m"><b>Hide mobile money</b></span><button class="switch ${getPath(s, "pay.noMomo") ? "on" : ""}" data-act="tgset" data-v="pay.noMomo" aria-label="Hide mobile money"></button></div>
-  <div class="row"><span class="m"><b>Hide pay on delivery</b></span><button class="switch ${getPath(s, "pay.noCod") ? "on" : ""}" data-act="tgset" data-v="pay.noCod" aria-label="Hide pay on delivery"></button></div>
   <button class="btn wide" style="margin-top:16px" data-act="saveset">Save website settings</button></div>
   <div class="card" style="margin-top:12px"><b>Connection</b><p style="color:var(--mute);margin-top:4px">${REMOTE ? "Connected to your store database as <b>" + esc(api.email() || "") + "</b>." : "<b>Demo mode.</b> This is practice data stored only on this phone. Add your Supabase keys to connect the real store."}</p></div>
   <div class="card" style="margin-top:12px"><b>Export</b><p style="color:var(--mute);margin:4px 0 12px">Download every order as a spreadsheet file.</p><button class="btn line wide" data-act="csv">Download orders (CSV)</button></div>
@@ -613,10 +612,21 @@ function homeTab() {
   </main>`;
 }
 
+/* what the customer chose at website checkout, read from the order note */
+const webPay = o => {
+  if (o.source === "manual") return null; const m = /(?:^| · )Pay: ([^·]+?)(?: · Ref ([^·]+?))?(?= · |$)/.exec(o.note || ""); if (!m) return null;
+  const how = m[1].trim(); return { how, ref: (o.pay?.ref || m[2] || "").trim(), method: /^Mobile/i.test(how) ? "Mobile Money" : /^Bank/i.test(how) ? "Bank Transfer" : /card|online/i.test(how) ? "Card" : "Cash" };
+};
+const webPayCard = o => {
+  const w = webPay(o); if (!w || o.status === "cancelled") return ""; const done = payStatus(o) === "paid";
+  return `<div class="card wpay" style="margin-top:12px"><div class="kv" style="padding-top:0"><span>Customer chose</span><b>${esc(w.how)}</b></div>
+  <div class="wpid ${w.ref ? "" : "none"}"><div><small>Transaction ID</small><b>${w.ref ? esc(w.ref) : "Not given yet"}</b></div>${w.ref ? `<button data-act="copyref" data-v="${esc(w.ref)}">Copy</button>` : ""}</div>
+  ${o.status === "pending" && !done ? `<p class="hint">Check the money arrived on your phone first.</p><div class="btns"><button class="b-main b-sm" style="flex:1;height:50px" data-act="webpaid" data-id="${o.id}">Payment received · Confirm order</button></div>` : ""}</div>`;
+};
 /* ---------------- SALES ---------------- */
 function orderRow(o) {
   const n = o.items.reduce((s, i) => s + i.qty, 0), ps = payStatus(o), web = o.source !== "manual";
-  return `<button class="row" data-act="order" data-id="${o.id}"><span class="av">${esc((o.customer_name || "W")[0].toUpperCase())}</span><span class="m"><b>${esc(o.customer_name || "Walk-in Customer")}</b><small>${n} item${n > 1 ? "s" : ""} · ${ago(o.created_at)}${web ? " · website" : ""}${o.items.some(i => i.pre) ? " · pre-order" : ""}</small></span><span class="r"><b>${n2(o.total)}</b>${o.status === "pending" ? '<span class="pill pending">Pending</span>' : o.status === "cancelled" ? '<span class="pill cancelled">Cancelled</span>' : `<span class="pill ${ps}">${ps[0].toUpperCase() + ps.slice(1)}</span>`}</span></button>`;
+  return `<button class="row" data-act="order" data-id="${o.id}"><span class="av">${esc((o.customer_name || "W")[0].toUpperCase())}</span><span class="m"><b>${esc(o.customer_name || "Walk-in Customer")}</b><small>${n} item${n > 1 ? "s" : ""} · ${ago(o.created_at)}${web ? " · website" : ""}${o.items.some(i => i.pre) ? " · pre-order" : ""}${o.status === "pending" && webPay(o)?.ref ? " · payment ID sent" : ""}</small></span><span class="r"><b>${n2(o.total)}</b>${o.status === "pending" ? '<span class="pill pending">Pending</span>' : o.status === "cancelled" ? '<span class="pill cancelled">Cancelled</span>' : `<span class="pill ${ps}">${ps[0].toUpperCase() + ps.slice(1)}</span>`}</span></button>`;
 }
 function salesTab() {
   const st = stats(S.period), v = S.stab, num = v === "sales" ? st.sales : v === "cost" ? st.cost : st.gp;
@@ -1001,6 +1011,7 @@ function orderSheet(o) {
   <div class="card" style="margin-top:14px"><b style="font-size:19px">${esc(o.customer_name || "Walk-in Customer")}</b><p style="color:var(--mute)">${fmtDT(o.created_at)} · ${o.source === "manual" ? "entered by you" : "from website"}</p>
   ${o.phone ? `<p style="margin-top:8px">${esc(o.phone)}</p>` : ""}${o.address ? `<p style="color:var(--mute)">${esc(o.address)}</p>` : ""}${o.note ? `<p style="margin-top:8px"><i>${esc(o.note)}</i></p>` : ""}
   ${wa ? `<div class="two" style="margin-top:12px"><a class="btn line sm" href="tel:${esc(o.phone)}">Call</a><a class="btn ok sm" target="_blank" rel="noopener" href="https://wa.me/${wa}">WhatsApp</a></div>` : ""}</div>
+  ${webPayCard(o)}
   <div class="card" style="margin-top:12px">${o.items.map(i => `<div class="kv"><span style="color:var(--ink)">${esc(i.name)}${i.pre ? ' <span class="pill blue">Pre-order</span>' : ""}<br><small style="color:var(--mute)">${esc(i.colour)}${i.size && i.size !== "One size" ? " · " + esc(i.size) : ""} × ${i.qty}${i.eta ? " · ready " + esc(i.eta) : ""}</small></span><b>${n2(i.price * i.qty)}</b></div>`).join("")}
   <div class="kv"><span>Subtotal</span><b>${n2(o.subtotal)}</b></div><div class="kv"><span>Delivery</span><b>${o.delivery_fee ? n2(o.delivery_fee) : "Free"}</b></div><div class="kv t"><span>Total</span><b>${n2(o.total)}</b></div></div>
   ${COUNTED.includes(o.status) ? `<div class="card" style="margin-top:12px"><div class="kv" style="padding-top:0"><span>Payment${o.pay?.method ? " · " + esc(o.pay.method) : ""}</span><span class="pill ${ps}">${ps}</span></div><div class="kv"><span>Paid</span><b>${n2(paid)}</b></div><div class="kv"><span>Balance</span><b class="${bal ? "down" : ""}">${n2(bal)}</b></div>
@@ -1391,7 +1402,9 @@ document.addEventListener("click", async e => {
       /* ---- orders ---- */
       case "order": S.sheet = { type: "order", id }; render(); return;
       case "status": b.disabled = true; await api.setStatus(id, v); await reloadAll(); S.sheet = null; toast("Order " + v); render(); return;
-      case "recpay": { const o = S.orders.find(x => x.id === id), amt = +S.sheet.amt || +$("[data-op]")?.value || 0; if (!(amt > 0)) return toast("Enter the amount received"); const paid = Math.min(+o.total, paidOf(o) + amt); await api.updateOrder(id, { pay: { method: o.pay?.method || "Cash", paid } }); await reloadAll(); S.sheet.amt = undefined; toast("Payment recorded"); keepSheet(); return }
+      case "webpaid": { const o = S.orders.find(x => x.id === id), w = webPay(o); b.disabled = true; await api.updateOrder(id, { pay: { method: w.method, paid: +o.total, ref: w.ref } }); await api.setStatus(id, "confirmed"); await reloadAll(); S.sheet = null; toast("Paid and confirmed"); render(); return }
+      case "copyref": try { await navigator.clipboard.writeText(v); toast("Copied " + v) } catch (e) { toast(v) } return;
+      case "recpay": { const o = S.orders.find(x => x.id === id), amt = +S.sheet.amt || +$("[data-op]")?.value || 0; if (!(amt > 0)) return toast("Enter the amount received"); const paid = Math.min(+o.total, paidOf(o) + amt); await api.updateOrder(id, { pay: { ...o.pay, method: o.pay?.method || webPay(o)?.method || "Cash", paid } }); await reloadAll(); S.sheet.amt = undefined; toast("Payment recorded"); keepSheet(); return }
       /* ---- records ---- */
       case "newrec": S.sheet = { type: "rec", d: { kind: v, r: KINDS[v].blank() } }; render(); return;
       case "editrec": S.sheet = { type: "rec", d: { kind: b.dataset.k, r: structuredClone(S.rec[b.dataset.k].find(x => x.id === id)) } }; render(); return;

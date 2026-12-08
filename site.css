@@ -521,7 +521,7 @@ nav.main a:hover,nav.main a.on{color:var(--leather)}
 #co .dopt>div{flex:1;min-width:0}#co .dopt b{font-size:16px;font-weight:800}#co .dopt small{display:block;color:var(--mute);font-size:13.5px;margin-top:2px}#co .dopt .price{font-weight:900}
 .pms{display:grid;gap:12px}
 .pm{display:block;border:2px solid #e6ddd0;border-radius:24px;background:#fdfbf8;cursor:pointer;transition:border-color .2s,box-shadow .2s,background .2s;overflow:hidden}
-.pm input{position:absolute;opacity:0;pointer-events:none}
+.pm input[type=radio]{position:absolute;opacity:0;pointer-events:none}
 .pm.on{border-color:var(--ink);background:#fff;box-shadow:0 14px 30px -20px rgba(31,27,24,.55)}
 .pm-h{display:flex;align-items:center;gap:13px;padding:15px 16px}
 .pm-ic{width:46px;height:46px;border-radius:16px;background:var(--cream,#f4ede2);display:grid;place-items:center;flex:none;color:var(--ink)}

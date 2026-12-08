@@ -1015,3 +1015,8 @@ html.nun .today .lbl{font-size:14px!important}
 .hero.xh .pat{right:-14px;top:-4px;width:254px;height:212px;opacity:.15}
 .hero.xh .lbl,.hero.xh .big{position:relative;z-index:2}
 .hero .lbl button.perpill{display:inline-flex;align-items:center;width:auto;white-space:nowrap}
+.wpay .wpid{display:flex;align-items:center;gap:12px;margin-top:10px;padding:13px 15px;border-radius:18px;background:#eef0fd}
+.wpid>div{flex:1;min-width:0}.wpid small{display:block;font-size:12.5px;font-weight:800;color:var(--mute)}.wpid b{display:block;font-size:19px;font-weight:900;word-break:break-all;color:#141a33}
+.wpid button{flex:none;padding:10px 16px;border-radius:99px;background:#fff;font-weight:800;color:var(--pri2)}
+.wpid.none{background:#f3f4f9}.wpid.none b{font-size:16px;color:var(--mute)}
+.wpay .hint{margin:12px 2px 0}.wpay .btns{margin-top:10px}
