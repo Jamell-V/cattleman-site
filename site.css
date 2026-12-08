@@ -729,3 +729,7 @@ html .heart[aria-pressed="true"] .ico,html .heart[aria-pressed="true"] svg{fill:
 @keyframes hshow{to{opacity:1}}
 .hero-in h1,.hero-in .lead,.hero-in .acts{opacity:0;animation:hshow .2s 3s forwards}
 html.hl .hero-in h1,html.hl .hero-in .lead,html.hl .hero-in .acts{opacity:1;animation:none;transition:opacity .25s ease}
+/* no black flash while the banner photo loads: soft warm backdrop, quicker fade */
+html .hero,html .hero-art{background:#ece3d6!important}
+html .hero-art img{transition:opacity .3s ease!important}
+html .hero-art.wait img{opacity:0!important}
