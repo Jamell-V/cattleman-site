@@ -37,11 +37,12 @@ const api = REMOTE ? (() => {
   }
   async function req(path, o = {}, retry = true) {
     if (!sess) throw new Error("login");
+    if (retry) { try { const ex = JSON.parse(atob(sess.access_token.split(".")[1].replace(/-/g, "+").replace(/_/g, "/"))).exp; if (ex && ex * 1000 - Date.now() < 90000) await refresh() } catch (e) { if (e && e.message === "login") throw e } }
     const h = { apikey: CFG.anonKey, Authorization: "Bearer " + sess.access_token, ...(o.headers || {}) };
     if (o.json !== undefined) { h["Content-Type"] = "application/json"; o.body = JSON.stringify(o.json) }
     const r = await fetch(base + path, { method: o.method || "GET", headers: h, body: o.body });
     if (r.status === 401 && retry) { await refresh(); return req(path, o, false) }
-    if (!r.ok) { let m = r.status + ""; try { const j = await r.json(); m = j.message || j.msg || m } catch (e) { } throw new Error(m) }
+    if (!r.ok) { let m = r.status + ""; try { const j = await r.json(); m = j.message || j.msg || m } catch (e) { } if (retry && /exp|jwt|token/i.test(m) && r.status < 500) { await refresh(); return req(path, o, false) } throw new Error(m) }
     const t = await r.text(); return t ? JSON.parse(t) : null;
   }
   const rowToP = r => ({ ...r.data, id: r.id, active: r.active, genders: r.genders || [], stock: r.stock || {}, sort: r.sort });
