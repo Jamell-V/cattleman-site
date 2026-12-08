@@ -158,8 +158,19 @@ function edgeColour(y) {
   let out = [248, 249, 252]; for (const [r, g, b, a] of layers.reverse()) out = [r, g, b].map((x, i) => Math.round(x * a + out[i] * (1 - a)));
   return "#" + out.map(x => x.toString(16).padStart(2, "0")).join("");
 }
-/* the phone's top bar is always the same purple: changing it between pages showed as a flash */
+/* the phone's top bar takes the colour of the top of the page you are on.
+   It is set only when the page changes (never on touch or scroll), once the new page is on screen. */
+const rgbHex = c => { const v = (c || "").match(/[\d.]+/g); if (!v || (v.length > 3 && +v[3] === 0)) return ""; return "#" + v.slice(0, 3).map(x => (+x).toString(16).padStart(2, "0")).join("") };
+function topColour() {
+  if (typeof S === "undefined") return "#f7f8fc";
+  const sh = document.querySelector("#app .sheet:not(.bs)");
+  if (!sh && !S.stack.length && S.tab === "home" && document.querySelector("#app>.hhead")) return "#6d6ef2";
+  for (let el = sh ? (sh.querySelector(".bar") || sh) : (document.querySelector("#app>.bar") || document.querySelector("#app>main")); el; el = el.parentElement) {
+    const h = rgbHex(getComputedStyle(el).backgroundColor); if (h) return h;
+  }
+  return rgbHex(getComputedStyle(document.body).backgroundColor) || "#f7f8fc";
+}
 function themeBar() {
-  const m = document.querySelector('meta[name="theme-color"]');
-  if (m && m.content !== "#6d6ef2") m.content = "#6d6ef2";
+  const m = document.querySelector('meta[name="theme-color"]'); if (!m || document.getElementById("splash")) return;
+  const t = topColour(); if (m.content !== t) m.content = t;
 }
