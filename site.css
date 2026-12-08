@@ -762,3 +762,13 @@ html .relrow .card{flex:0 0 calc((100% - 12px)/2)!important;width:calc((100% - 1
 /* product pages: smaller again so the photo and text are not oversized */
 @media(max-width:700px){#pdpPage{zoom:.9}#pdpPage .pgal{width:90%;margin-inline:auto}#pdpPage .pinfo{zoom:1.18}}
 .arrow[hidden]{display:none!important}
+/* product page: tidy, even spacing between description, colour, size, buttons and info */
+#pdpPage .pinfo h1{margin:6px 0 4px}
+#pdpPage .pinfo .desc{margin:8px 0 0;line-height:1.55}
+#pdpPage .opt{margin-top:14px}
+#pdpPage .opt .row{margin-bottom:6px}
+#pdpPage .sw{gap:8px}#pdpPage .sw button{width:40px;height:40px}
+#pdpPage .sz button{height:42px}
+#pdpPage .buy{margin-top:16px;gap:8px}
+#pdpPage .perks{margin-top:14px;gap:8px;padding:14px}
+#pdpPage .det{margin-top:6px}
