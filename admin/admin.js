@@ -621,12 +621,13 @@ const webPayCard = o => {
   const w = webPay(o); if (!w || o.status === "cancelled") return ""; const done = payStatus(o) === "paid";
   return `<div class="card wpay" style="margin-top:12px"><div class="kv" style="padding-top:0"><span>Customer chose</span><b>${esc(w.how)}</b></div>
   <div class="wpid ${w.ref ? "" : "none"}"><div><small>Transaction ID</small><b>${w.ref ? esc(w.ref) : "Not given yet"}</b></div>${w.ref ? `<button data-act="copyref" data-v="${esc(w.ref)}">Copy</button>` : ""}</div>
+  ${o.pay?.auto ? `<p class="hint">✓ Matched with your money message.${o.status === "pending" ? " Tap Confirm order below." : ""}</p>` : ""}
   ${o.status === "pending" && !done ? `<p class="hint">Check the money arrived on your phone first.</p><div class="btns"><button class="b-main b-sm" style="flex:1;height:50px" data-act="webpaid" data-id="${o.id}">Payment received · Confirm order</button></div>` : ""}</div>`;
 };
 /* ---------------- SALES ---------------- */
 function orderRow(o) {
   const n = o.items.reduce((s, i) => s + i.qty, 0), ps = payStatus(o), web = o.source !== "manual";
-  return `<button class="row" data-act="order" data-id="${o.id}"><span class="av">${esc((o.customer_name || "W")[0].toUpperCase())}</span><span class="m"><b>${esc(o.customer_name || "Walk-in Customer")}</b><small>${n} item${n > 1 ? "s" : ""} · ${ago(o.created_at)}${web ? " · website" : ""}${o.items.some(i => i.pre) ? " · pre-order" : ""}${o.status === "pending" && webPay(o)?.ref ? " · payment ID sent" : ""}</small></span><span class="r"><b>${n2(o.total)}</b>${o.status === "pending" ? '<span class="pill pending">Pending</span>' : o.status === "cancelled" ? '<span class="pill cancelled">Cancelled</span>' : `<span class="pill ${ps}">${ps[0].toUpperCase() + ps.slice(1)}</span>`}</span></button>`;
+  return `<button class="row" data-act="order" data-id="${o.id}"><span class="av">${esc((o.customer_name || "W")[0].toUpperCase())}</span><span class="m"><b>${esc(o.customer_name || "Walk-in Customer")}</b><small>${n} item${n > 1 ? "s" : ""} · ${ago(o.created_at)}${web ? " · website" : ""}${o.items.some(i => i.pre) ? " · pre-order" : ""}${o.status === "pending" && webPay(o)?.ref ? (o.pay?.auto ? " · payment matched" : " · payment ID sent") : ""}</small></span><span class="r"><b>${n2(o.total)}</b>${o.status === "pending" ? '<span class="pill pending">Pending</span>' : o.status === "cancelled" ? '<span class="pill cancelled">Cancelled</span>' : `<span class="pill ${ps}">${ps[0].toUpperCase() + ps.slice(1)}</span>`}</span></button>`;
 }
 function salesTab() {
   const st = stats(S.period), v = S.stab, num = v === "sales" ? st.sales : v === "cost" ? st.cost : st.gp;
