@@ -871,7 +871,7 @@ function render() {
   app.innerHTML = `${api.demo ? '<div class="demo">Demo mode: practice data on this phone only</div>' : ""}${body}${top ? "" : navHTML()}${cb}${sheetHTML()}${modalHTML()}`;
   document.body.style.overflow = S.sheet || S.modal ? "hidden" : "";
   app.classList.toggle("opening", !!opening); app.classList.toggle("entering", !!entering && !opening); app.classList.toggle("push", !!top);
-  restoreFocus(fk); typeof themeBar === "function" && themeBar();
+  restoreFocus(fk);
   if (!(S.loading && !S.products.length) && window.hideSplash) hideSplash();
 }
 /* ---------------- POINT OF SALE ---------------- */
@@ -1552,7 +1552,7 @@ if (REMOTE && api.has()) setTimeout(() => { ["today", "7d"].forEach(k => wsFetch
 /* touch feel: light tap vibration and soft ripple */
 document.addEventListener("pointerdown", e => {
   const t = e.target.closest("button,[data-act],[data-sq],[data-sact],[data-ssend],label.smcam"); if (!t) return;
-  if (navigator.vibrate && e.pointerType !== "mouse") { try { navigator.vibrate(6) } catch (x) { } }
+  
   const r = e.target.closest(".b-main,.btn,.smbtn,.smsend"); if (r && !r.disabled) {
     const b = r.getBoundingClientRect(), s = Math.max(b.width, b.height) * 1.6, sp = document.createElement("span");
     sp.className = "rip"; sp.style.cssText = `width:${s}px;height:${s}px;left:${e.clientX - b.left - s / 2}px;top:${e.clientY - b.top - s / 2}px`; r.appendChild(sp); setTimeout(() => sp.remove(), 650);

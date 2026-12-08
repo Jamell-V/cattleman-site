@@ -166,6 +166,6 @@ function themeBar() {
   }
   if (r.dataset.edge !== b) { r.dataset.edge = b; r.style.backgroundColor = b }
 }
-const edgeSoon = () => { if (!edgeSoon.t) edgeSoon.t = setTimeout(() => { edgeSoon.t = 0; themeBar() }, 90) };
-new MutationObserver(l => { if (l.some(x => !/^edge-/.test(x.target.id))) { edgeSoon(); setTimeout(themeBar, 600) } }).observe(document.body, { childList: true, subtree: true });
+const edgeSoon = () => { clearTimeout(edgeSoon.t); edgeSoon.t = setTimeout(themeBar, 350) };
+new MutationObserver(l => { if (l.some(x => !/^edge-/.test(x.target.id))) edgeSoon() }).observe(document.body, { childList: true, subtree: true });
 addEventListener("scroll", edgeSoon, { passive: true, capture: true }); addEventListener("resize", edgeSoon);

@@ -582,8 +582,7 @@ input,select,textarea{transition:border-color .2s ease,box-shadow .25s ease,back
 .scrim,.modal,.sheet{animation:none}
 #app.opening .scrim{animation:fade .25s ease both}
 #app.opening .modal,#app.opening .sheet{animation:sheetUp .45s cubic-bezier(.22,1,.36,1) both}
-#app.entering main>*{animation:pgIn .5s cubic-bezier(.22,1,.36,1) both}
-#app.entering main>*:nth-child(2){animation-delay:.04s}#app.entering main>*:nth-child(3){animation-delay:.08s}#app.entering main>*:nth-child(4){animation-delay:.12s}#app.entering main>*:nth-child(5){animation-delay:.16s}#app.entering main>*:nth-child(n+6){animation-delay:.2s}
+#app.entering main{animation:softIn .26s ease-out}@keyframes softIn{from{opacity:.35}}
 @keyframes pgIn{from{opacity:0;transform:translateY(16px)}}@keyframes sheetUp{from{transform:translateY(70px);opacity:0}}
 .b-main,.btn,.smbtn{position:relative;overflow:hidden}.rip{position:absolute;border-radius:50%;background:rgba(255,255,255,.45);transform:scale(0);animation:ripple .6s ease-out forwards;pointer-events:none}.smbtn:not(.pri) .rip{background:rgba(91,92,230,.18)}@keyframes ripple{to{transform:scale(1);opacity:0}}
 .smchips,.tabs,.seg{scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}.smchips button{scroll-snap-align:start}
@@ -595,7 +594,7 @@ button{transition:transform .4s cubic-bezier(.34,1.56,.64,1),box-shadow .25s eas
 button:active:not(:disabled){transition-duration:.08s;transform:scale(.955)}
 .row,.mrow,.crd{transition:transform .35s cubic-bezier(.34,1.56,.64,1),background-color .2s ease}
 .row:active,.mrow:active,.crd:active{transition-duration:.08s}
-#app.entering.push main>*{animation-name:pgFade;animation-duration:.25s;animation-delay:0s}
+
 @keyframes pgFade{from{opacity:0}}
 @keyframes pgSlide{from{opacity:0;transform:translateX(26px)}}
 .smdock,.smtop,.cbar{transform:translateZ(0)}
@@ -771,7 +770,7 @@ html.nun .qa span{border-radius:16px;box-shadow:0 6px 12px -6px rgba(36,44,110,.
 .sech .anv{margin-left:auto;margin-right:10px;display:flex;gap:8px}.anv button{width:38px;height:38px;border-radius:13px;background:#fff;box-shadow:var(--sh1);display:grid;place-items:center}.anv button svg{width:18px;stroke:var(--pri);fill:none}.anv button:first-child svg{transform:rotate(180deg)}.anv button:active{transform:scale(.92)}
 .dots i{cursor:pointer}.plg{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:center;margin-top:4px;font-weight:800;font-size:13.5px;color:var(--mute)}.plg span{display:inline-flex;align-items:center;gap:7px}.plg i{width:12px;height:12px;border-radius:50%}
 
-@keyframes swl{from{opacity:.4;transform:translateX(46px)}to{opacity:1;transform:none}}@keyframes swr{from{opacity:.4;transform:translateX(-46px)}to{opacity:1;transform:none}}
+@keyframes swl{from{opacity:.5;transform:translateX(14px)}to{opacity:1;transform:none}}@keyframes swr{from{opacity:.5;transform:translateX(-14px)}to{opacity:1;transform:none}}
 #app.swl>*,#app.swr>*{will-change:transform,opacity}#app.swl>*:not(.tb):not(nav){animation:swl .3s cubic-bezier(.22,.9,.28,1)}#app.swr>*:not(.tb):not(nav){animation:swr .3s cubic-bezier(.22,.9,.28,1)}
 
 /* keep every analytics card about the same height as the first one */

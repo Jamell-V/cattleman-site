@@ -2,7 +2,7 @@
 (function () {
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   let open = null;
-  const buzz = () => { try { navigator.vibrate && navigator.vibrate(8) } catch (e) { } };
+  const buzz = () => {  };
   function close(cb) { if (!open) return; const el = open; open = null; el.classList.add("out"); setTimeout(() => { el.remove(); cb && cb() }, 190) }
   function mount(html) { const w = document.createElement("div"); w.className = "pk"; w.innerHTML = html; document.body.appendChild(w); open = w; requestAnimationFrame(() => w.classList.add("in")); return w }
   const CHECK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -84,7 +84,7 @@
     function drag(el, fn) { const mv = e => { const r = el.getBoundingClientRect(); fn(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height))); paint() }; el.addEventListener("pointerdown", e => { e.preventDefault(); el.setPointerCapture(e.pointerId); mv(e); el.onpointermove = mv; el.onpointerup = el.onpointercancel = () => { el.onpointermove = null } }) }
     drag(sv, (x, y) => { s = x; v = 1 - y }); drag(hue, x => { h = x * 359.99 });
     inp.addEventListener("input", () => { const t = "#" + inp.value.replace(/[^0-9a-f]/gi, ""); if (valid(t) && t.length !== 3 + 1 && t.length !== 5) { [h, s, v] = rgb2hsv(...hex2rgb(t)); paint(true) } });
-    w.querySelector(".cpgrid").onclick = e => { const b = e.target.closest(".cpd"); if (!b) return; try { navigator.vibrate && navigator.vibrate(8) } catch (x) { } [h, s, v] = rgb2hsv(...hex2rgb(b.dataset.hx)); paint() };
+    w.querySelector(".cpgrid").onclick = e => { const b = e.target.closest(".cpd"); if (!b) return;  [h, s, v] = rgb2hsv(...hex2rgb(b.dataset.hx)); paint() };
     const out = ok => { w.classList.add("out"); setTimeout(() => w.remove(), 190); if (ok) cb(cur()) };
     q(".pkscrim").onclick = q(".pkc").onclick = () => out(false); q(".pkok").onclick = () => out(true);
     paint();
@@ -107,7 +107,7 @@
     if (!top) { const i = TABS_.indexOf(S.tab), n = TABS_[i + dir]; if (n) { reset(); S.tab = n; render(); scrollTo(0, 0); moved = true } }
     else if (top.id === "webedit" && typeof WE !== "undefined") { const ids = WE.map(w => w[0]), i = ids.indexOf(S.we || "banner"), n = ids[i + dir]; if (n) { S.we = n; render(); scrollTo(0, 0); moved = true; setTimeout(() => document.querySelector(".wenav .chip.on")?.scrollIntoView({ inline: "center", block: "nearest" }), 30) } else if (dir < 0) { history.back(); return } }
     else if (dir < 0 && top.id !== "pos") { history.back(); return }
-    if (moved && app) { app.classList.remove("swl", "swr"); void app.offsetWidth; app.classList.add(dir > 0 ? "swl" : "swr"); setTimeout(() => app.classList.remove("swl", "swr"), 320); try { navigator.vibrate && navigator.vibrate(6) } catch (x) { } }
+    if (moved && app) { app.classList.remove("swl", "swr"); void app.offsetWidth; app.classList.add(dir > 0 ? "swl" : "swr"); setTimeout(() => app.classList.remove("swl", "swr"), 320);  }
   }, { passive: true });
 })();
 
@@ -144,7 +144,7 @@ window.cmSlide = dir => { const app = document.getElementById("app"); if (!app) 
     g.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;margin:0;z-index:9999;pointer-events:none;opacity:.95;transform:scale(1.06);box-shadow:0 14px 34px rgba(30,30,60,.35);transition:none`;
     document.body.appendChild(g); tile.style.opacity = ".25";
     st = { tile, g, grid: tile.parentElement, dx: x - r.left, dy: y - r.top, act: actOf(tile) };
-    document.body.style.overflow = "hidden"; try { navigator.vibrate && navigator.vibrate(12) } catch (e) { }
+    document.body.style.overflow = "hidden"; 
   }
   function move(x, y) {
     st.g.style.left = (x - st.dx) + "px"; st.g.style.top = (y - st.dy) + "px";
