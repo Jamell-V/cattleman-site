@@ -832,3 +832,8 @@ html .sheet h1,html .sheet h2,html .sheet h3,html .sheet h4,html .sheet b,html .
 html .sheet td,html .sheet p{color:var(--ink,#1a1a1a)}
 html #reviews .btn,html #reviews .btn-dark,html #reviews .btn-line,html .rvmore{background:transparent!important;color:var(--ink,#111)!important;border:2px solid var(--ink,#111)!important;border-radius:999px!important;box-shadow:none!important;font-weight:800!important}
 html #reviews .btn:active{background:var(--ink,#111)!important;color:#fff!important}
+html .crumbs{font-size:16px!important;font-weight:700!important}
+html .crumbs a,html .crumbs span{font-weight:700!important;font-size:16px!important}
+html .crumbs b{font-weight:800!important}
+html #cn,html .opt .row span,html .opt .row a{font-size:17px!important;font-weight:700!important}
+html .opt .row a{font-weight:800!important}
