@@ -838,3 +838,5 @@ html .crumbs b{font-weight:800!important}
 html #cn,html .opt .row span,html .opt .row a{font-size:17px!important;font-weight:700!important}
 html .opt .row a{font-weight:800!important}
 .co-eta{display:flex;flex-direction:column;gap:2px;margin-top:12px;padding:12px 14px;border-radius:14px;background:#f3ece0;color:var(--ink);text-align:left;font-size:13px}.co-eta b{font-size:16px}
+/* no footer or lower sections until the products are in, so nothing flashes up while loading */
+html:not(.ready) footer,html:not(.ready) #shop~section{display:none!important}
