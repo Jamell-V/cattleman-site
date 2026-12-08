@@ -169,3 +169,13 @@ function themeBar() {
 const edgeSoon = () => { if (!edgeSoon.t) edgeSoon.t = setTimeout(() => { edgeSoon.t = 0; themeBar() }, 90) };
 new MutationObserver(l => { if (l.some(x => !/^edge-/.test(x.target.id))) { edgeSoon(); setTimeout(themeBar, 600) } }).observe(document.body, { childList: true, subtree: true });
 addEventListener("scroll", edgeSoon, { passive: true, capture: true }); addEventListener("resize", edgeSoon);
+
+/* ---- full screen in the installed app, so the screen reaches the very edges (no system strips) ---- */
+const INSTALLED = matchMedia("(display-mode: standalone), (display-mode: fullscreen)").matches || document.referrer.startsWith("android-app:");
+function goFull() {
+  const r = document.documentElement;
+  if (!INSTALLED || !/Android/i.test(navigator.userAgent) || document.fullscreenElement || !r.requestFullscreen) return;
+  try { const p = r.requestFullscreen({ navigationUI: "hide" }); p && p.catch(() => { }) } catch (e) { }
+}
+/* Android only allows this from a tap; it also brings full screen back after the back gesture, sharing or printing */
+addEventListener("click", goFull, true);
