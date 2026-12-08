@@ -511,3 +511,14 @@ document.addEventListener("touchstart",pf,{passive:true,capture:true});document.
 /* never leave a button looking pressed when coming back to a page */
 (function(){function clr(){try{var a=document.activeElement;a&&a!==document.body&&a.blur&&a.blur()}catch(e){}document.documentElement.classList.add("nohov");setTimeout(function(){document.documentElement.classList.remove("nohov")},60)}
 window.addEventListener("pageshow",clr);window.addEventListener("pagehide",clr);document.addEventListener("visibilitychange",function(){if(!document.hidden)clr()})})();
+
+/* frame colour = the photo's own edge colour, so whole photos sit in their frame with no visible borders */
+(function(){var SEL=".card .ph img,.gal-main img,.gal-thumbs img,.th img,.t img,.slide img,.relrow img",cache={},FR=".ph,.gal-main,.th,.t,.slide,button,a";
+function paint(im,c){var f=im.closest(FR);if(f)f.style.backgroundColor=c}
+function tint(im){var u=im.currentSrc||im.src;if(!u||im.dataset.tint===u)return;im.dataset.tint=u;if(cache[u]){paint(im,cache[u]);return}
+ var x=new Image();x.crossOrigin="anonymous";x.onload=function(){try{var w=48,h=Math.max(8,Math.round(48*x.naturalHeight/x.naturalWidth)),c=document.createElement("canvas");c.width=w;c.height=h;var g=c.getContext("2d",{willReadFrequently:true});g.drawImage(x,0,0,w,h);var r=0,gg=0,b=0,n=0;function add(px,py){var d=g.getImageData(px,py,1,1).data;r+=d[0];gg+=d[1];b+=d[2];n++}
+  for(var i=0;i<w;i++){add(i,0);add(i,h-1)}for(var j=1;j<h-1;j++){add(0,j);add(w-1,j)}
+  var col="rgb("+Math.round(r/n)+","+Math.round(gg/n)+","+Math.round(b/n)+")";cache[u]=col;paint(im,col)}catch(e){}};x.src=u}
+function scan(){[].forEach.call(document.querySelectorAll(SEL),function(im){if(im.complete&&im.naturalWidth)tint(im);else im.addEventListener("load",function(){tint(im)},{once:true})})}
+var t;new MutationObserver(function(){clearTimeout(t);t=setTimeout(scan,120)}).observe(document.documentElement,{childList:true,subtree:true});
+document.addEventListener("load",function(e){if(e.target&&e.target.matches&&e.target.matches(SEL))tint(e.target)},true);scan()})();

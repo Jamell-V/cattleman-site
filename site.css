@@ -693,3 +693,7 @@ img{image-rendering:auto}
 .card .ph img,.tile .im img,.gt img{transform:translateZ(0)}
 .hero,.hero-art{contain:paint}
 header.site{background:#fbf8f3!important}
+
+/* product photos are shown whole (never cropped); the frame takes the photo's own edge colour so there is no visible border */
+.card .ph img,.card .ph.photo img,.gal-main img,.gal-thumbs img,.th img,.t img,.slide img,.relrow img{object-fit:contain!important;object-position:center!important;background:transparent}
+.card .ph,.gal-main,.gal-thumbs button,.th,.t{background-color:#fff}
