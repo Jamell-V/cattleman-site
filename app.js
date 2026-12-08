@@ -1,7 +1,7 @@
 window.startStore=function(){
 "use strict";
 /* Page context: home page by default; product pages set window.BASE ("../") and window.PRODUCT_ID before this script. */
-var BASE=window.BASE||"",PRODUCT_ID=window.PRODUCT_ID||(window.PRODUCT_FROM_URL?decodeURIComponent((location.pathname.split("/").pop()||"").replace(/\.html$/,"")):""),CATEGORY=window.CATEGORY||"",IS_HOME=!PRODUCT_ID&&!CATEGORY,HAS_SHOP=!PRODUCT_ID,GEN=!!(CATEGORY&&{men:1,women:1,kids:1}[CATEGORY]),IS_CAT_PAGE=!!CATEGORY&&!GEN;
+var BASE=window.BASE||"",PRODUCT_ID=window.PRODUCT_ID||(window.PRODUCT_FROM_URL?(new URLSearchParams(location.search).get("id")||decodeURIComponent((location.pathname.split("/").pop()||"").replace(/\.html$/,""))):""),CATEGORY=window.CATEGORY||"",IS_HOME=!PRODUCT_ID&&!CATEGORY,HAS_SHOP=!PRODUCT_ID,GEN=!!(CATEGORY&&{men:1,women:1,kids:1}[CATEGORY]),IS_CAT_PAGE=!!CATEGORY&&!GEN;
 if(CATEGORY==="all"){var _f=decodeURIComponent((location.pathname.split("/").pop()||"").replace(/\.html$/,""));if(_f&&_f!=="all"&&/^[a-z0-9-]+$/.test(_f)&&location.pathname.indexOf("/collections/")>-1){CATEGORY=_f;GEN=!!({men:1,women:1,kids:1}[_f]);IS_CAT_PAGE=!GEN}}
 /* ---------- CONFIG: edit these ---------- */
 var CONFIG={
@@ -261,7 +261,7 @@ if(D&&!$$(".ov.open").length&&(e.key==="ArrowLeft"||e.key==="ArrowRight")&&!/INP
 var D=null; /* current product state (product pages only) */
 var HOME=BASE+"index.html";
 function catUrl(id){return BASE+"collections/"+id+".html"}
-function pageUrl(id){return BASE+"products/"+id+".html"}
+function pageUrl(id){return (BASE||"")+"product.html?id="+encodeURIComponent(id)}
 function views(p,ci){var c=p.col[ci];
  if(c.img){var v=c.img.map(function(src){return{img:IMG(src),bg:"#efebe4"}});
   if(v.length<3)v.push({img:IMG(c.img[0]),bg:"#efebe4",zoom:1.9,o:p.cat==="boots"?"55% 24%":"50% 52%"});return v}
