@@ -264,7 +264,7 @@ function catUrl(id){return BASE+"collections/"+id+".html"}
 function pageUrl(id){return (BASE||"")+"product.html?id="+encodeURIComponent(id)}
 function views(p,ci){var c=p.col[ci];
  if(c.img){var v=c.img.map(function(src){return{img:IMG(src),bg:"#efebe4"}});
-  if(v.length<3)v.push({img:IMG(c.img[0]),bg:"#efebe4",zoom:1.9,o:p.cat==="boots"?"55% 24%":"50% 52%"});return v}
+  return v}
  var pr=pArt(p,ci);
  return [{bg:p.tone,html:pr,s:1},{bg:"#d8c9b2",html:pr,s:1.75,o:p.ty==="boot"?"70% 80%":p.ty==="hat"?"50% 45%":p.ty==="shirt"?"50% 30%":"30% 50%"},{bg:"#2b2623",html:pr,s:.82}]}
 function slideHTML(s){return s.img?'<img src="'+s.img+'" alt="" style="transform:scale('+(s.zoom||1)+');transform-origin:'+(s.o||"50% 50%")+'">':s.html.replace("<svg",'<svg style="transform:scale('+s.s+');transform-origin:'+(s.o||"50% 50%")+'"')}
@@ -274,7 +274,7 @@ function renderPDP(){var p=D.p,col=p.col[D.ci],v=views(p,D.ci);D.n=v.length;if(D
  var h='<nav class="crumbs" aria-label="Breadcrumb"><a href="'+HOME+'">Home</a><span>/</span><a href="'+catUrl(p.cat)+'">'+catById[p.cat].n+'</a><span>/</span><b>'+p.n+'</b></nav>'+
  '<div class="pdp"><div class="pgal"><div class="gal-main" id="gm" style="--t:'+v[D.img].bg+'">'+
   v.map(function(s,i){return '<div class="slide" style="opacity:'+(i===D.img?1:0)+';background:'+s.bg+'" aria-hidden="'+(i!==D.img)+'">'+slideHTML(s)+'</div>'}).join("")+
-  '<button class="arrow l glass" data-gs="-1" aria-label="Previous image">'+ic("back")+'</button><button class="arrow r glass" data-gs="1" aria-label="Next image">'+ic("chev")+'</button></div>'+
+  '<button class="arrow l glass"'+(v.length<2?' hidden':'')+' data-gs="-1" aria-label="Previous image">'+ic("back")+'</button><button class="arrow r glass"'+(v.length<2?' hidden':'')+' data-gs="1" aria-label="Next image">'+ic("chev")+'</button></div>'+
   '<div class="gal-thumbs">'+v.map(function(s,i){return '<button data-gi="'+i+'" style="--t:'+s.bg+'" aria-label="View image '+(i+1)+'" aria-current="'+(i===D.img)+'">'+(s.img?'<img src="'+s.img+'" alt="">':s.html)+'</button>'}).join("")+'</div></div>'+
  '<div class="pinfo"><span class="eyebrow">'+catById[p.cat].n+(p.preorder?' · Pre-order':'')+'</span><h1>'+p.n+'</h1><div class="price" id="pp">'+money(p.price)+'</div>'+
   '<p class="desc">'+p.d+'</p>'+

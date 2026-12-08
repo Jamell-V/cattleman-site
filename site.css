@@ -760,4 +760,5 @@ html .relrow .card{flex:0 0 calc((100% - 12px)/2)!important;width:calc((100% - 1
 /* wider banner on phones (the page zoom shrinks viewport-based widths, so compensate) */
 @media(max-width:700px){html .hero{width:calc((100vw - 16px)/.9)!important}}
 /* product pages: smaller again so the photo and text are not oversized */
-@media(max-width:700px){#pdpPage{zoom:.9}#pdpPage .pgal{width:82%;margin-inline:auto}#pdpPage .pinfo{zoom:1.18}}
+@media(max-width:700px){#pdpPage{zoom:.9}#pdpPage .pgal{width:90%;margin-inline:auto}#pdpPage .pinfo{zoom:1.18}}
+.arrow[hidden]{display:none!important}
