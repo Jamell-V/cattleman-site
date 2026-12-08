@@ -745,16 +745,18 @@ const wsTz = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "Africa/L
 function wsCached(per) { try { const c = JSON.parse(localStorage.getItem(wsKey(per)) || "null"); return c && c.d && Date.now() - c.t < 7 * 864e5 ? c : null } catch (e) { return null } }
 async function wsFetch(per) { const [a, b] = wsRange(per), r = await api.webStats(a.toISOString(), b.toISOString(), wsTz()); try { localStorage.setItem(wsKey(per), JSON.stringify({ t: Date.now(), d: r })) } catch (e) { } return { data: r, per, a, b } }
 async function wsLoad() {
-  const per = S.wsper || (S.wsper = "7d"), [a, b] = wsRange(per), c = wsCached(per);
+  const per = S.wsper || (S.wsper = "today"), [a, b] = wsRange(per), c = wsCached(per);
   if (c) S.ws = { data: c.d, per, a, b, stale: true }; else S.ws = { loading: true, per };
   render();
-  try { const r = await wsFetch(per); if ((S.wsper || "7d") === per) S.ws = r }
+  try { const r = await wsFetch(per); if ((S.wsper || "today") === per) S.ws = r }
   catch (e) { if (!c) S.ws = { err: e.message || "error", per, setup: /404|PGRST202|web_stats|function|schema cache/i.test(e.message || "") } }
   render();
   WS_PER.forEach(([k]) => { if (k !== per) setTimeout(() => { wsFetch(k).catch(() => { }) }, 400) });
 }
 function webstatsPage() {
-  const per = S.wsper || "7d", w = S.ws || {}, nf = x => (+x || 0).toLocaleString("en-US");
+  const per = S.wsper || "today";
+  if (!S.ws || S.ws.per !== per) { const c = wsCached(per), [a, b] = wsRange(per); S.ws = c ? { data: c.d, per, a, b, stale: true } : { loading: true, per }; if (!S.__wsk) { S.__wsk = 1; setTimeout(() => { S.__wsk = 0; wsLoad() }, 0) } }
+  const w = S.ws || {}, nf = x => (+x || 0).toLocaleString("en-US");
   const chips = `<div class="wsper"><div class="wsrow">${WS_PER.map(([k, l]) => `<button class="${per === k ? "on" : ""}" data-act="wsper" data-v="${k}">${l}</button>`).join("")}</div></div>`;
   let body;
   if (!w.data && !w.err) body = `<div class="wsload"><i></i><i></i><i></i></div><p style="text-align:center;color:var(--mute);font-weight:600;margin-top:10px">Loading your numbers…</p>`;
@@ -784,7 +786,7 @@ function webstatsPage() {
 
 const WS_MET = { loves: ["Most loved products", "loves", "#e11d48", "heart", "loves"], clicks: ["Most clicked products", "clicks", "#f59e0b", "spark", "clicks"], views: ["Most viewed products", "views", "#0ea5e9", "eye", "views"], bags: ["Most added to bag", "bags", "#8b5cf6", "cart", "added to bag"] };
 function wsMetPage(top) {
-  const m = WS_MET[top.m] || WS_MET.loves, w = S.ws || {}, per = WS_PER.find(x => x[0] === (S.wsper || "7d"))[1];
+  const m = WS_MET[top.m] || WS_MET.loves, w = S.ws || {}, per = WS_PER.find(x => x[0] === (S.wsper || "today"))[1];
   if (!w.data && !w.err && !w.loading) setTimeout(wsLoad, 0);
   let body;
   if (!w.data) body = w.err ? `<div class="wscard"><p class="wsp" style="margin:0">Could not load the numbers.</p></div>` : `<div class="wsload"><i></i><i></i><i></i></div>`;
@@ -1220,7 +1222,7 @@ document.addEventListener("click", async e => {
       case "seed": { b.disabled = true; toast("Loading products… please wait"); let i = 0; for (const p of P) { const { i: _i, out, ...d } = p; const stock = {}; p.col.forEach((c, ci) => p.sz.forEach(s => { stock[ci + "|" + s] = out.includes(s) ? 0 : 10 })); await api.saveProduct({ ...d, id: p.id, active: true, genders: p.genders || [], stock, sort: i++ }) } S.products = await api.products(); toast("Done. " + S.products.length + " products loaded"); render(); return }
       case "eye": S.hide = !S.hide; persist(); render(); return;
       case "tab": { const TO = ["home", "orders", "products", "exp", "more"], dd = TO.indexOf(v) - TO.indexOf(S.tab); reset(); S.tab = v; render(); scrollTo(0, 0); if (dd) window.cmSlide && cmSlide(dd > 0 ? 1 : -1) } return;
-      case "page": push({ id: v }); if (v === "webstats") wsLoad(); return;
+      case "page": if (v === "webstats") S.wsper = "today"; push({ id: v }); if (v === "webstats") wsLoad(); return;
       case "wsper": S.wsper = v; wsLoad(); return;
       case "wsmet": push({ id: "wsmet", m: v }); return;
       case "wscopy": { try { await navigator.clipboard.writeText(WS_SQL); toast("SQL copied. Paste it in Supabase, SQL Editor, then Run.") } catch (e) { toast("Could not copy. Press and hold the box to copy.") } return }
