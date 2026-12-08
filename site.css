@@ -537,7 +537,7 @@ nav.main a:hover,nav.main a.on{color:var(--leather)}
 .pm-box{background:var(--cream,#f4ede2);border-radius:22px;padding:16px 18px;display:grid;gap:3px;margin:6px 0 12px}
 .pm-box small{color:var(--mute);font-size:13.5px;font-weight:600}.pm-box b{font-size:24px;font-weight:900;letter-spacing:.01em;word-break:break-all}
 .cp{justify-self:start;margin-top:10px;border:0;background:var(--ink);color:#fff;border-radius:999px;height:40px;padding:0 18px;font:inherit;font-size:14px;font-weight:800;cursor:pointer;box-shadow:0 8px 18px -10px rgba(0,0,0,.6)}
-.pm-t{margin:6px 0 12px;color:var(--mute);font-size:14.5px;line-height:1.55}
+.pm-t{margin:6px 0 12px;color:var(--ink);font-size:14.5px;font-weight:800;line-height:1.55}
 .co-sum .co-card h3{margin-bottom:12px}
 .cs-list{display:grid;gap:12px;max-height:300px;overflow:auto;padding:2px}
 .cs-i{display:grid;grid-template-columns:62px 1fr auto;gap:12px;align-items:center}

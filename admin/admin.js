@@ -369,7 +369,7 @@ function settings() {
   <label class="f"><span>Facebook link</span><input type="text" data-set="fb" value="${esc(s.fb || "")}" placeholder="https://facebook.com/yourpage"></label>
   <label class="f"><span>TikTok link</span><input type="text" data-set="tt" value="${esc(s.tt || "")}" placeholder="https://tiktok.com/@yourpage"></label>
   <div style="border-top:1.5px solid var(--line,#e6e6f0);margin:18px 0 6px;padding-top:14px"><b style="font-size:18px">Checkout payments</b><p class="hint" style="margin:4px 0 10px">What customers see on the website checkout page. Leave a box empty to hide that option.</p></div>
-  <label class="f"><span>Account name (shown to customers)</span><input type="text" data-set="pay.accName" value="${esc(getPath(s, "pay.accName") || "")}" placeholder="CATTLEMAN"></label>
+  <label class="f"><span>Account name (shown to customers)</span><input type="text" data-set="pay.accName" value="${esc(getPath(s, "pay.accName") || "")}" placeholder="Vernon Nsofwa"></label>
   <label class="f"><span>MTN MoMo number</span><input type="text" inputmode="tel" data-set="pay.mtn" value="${esc(getPath(s, "pay.mtn") || "")}" placeholder="096 000 0000"></label>
   <label class="f"><span>Airtel Money number</span><input type="text" inputmode="tel" data-set="pay.airtel" value="${esc(getPath(s, "pay.airtel") || "")}" placeholder="097 000 0000"></label>
   <label class="f"><span>Zamtel Kwacha number</span><input type="text" inputmode="tel" data-set="pay.zamtel" value="${esc(getPath(s, "pay.zamtel") || "")}" placeholder="095 000 0000"></label>
