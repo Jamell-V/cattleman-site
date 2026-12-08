@@ -802,3 +802,13 @@ a.rate.lnk{margin:6px 0 0;text-decoration:none;color:inherit}a.rate.lnk .stars i
 .rverr{color:#b43a26;font-weight:700;font-size:14px;margin:6px 0 0;min-height:0}.rverr:empty{display:none}
 .rvthx{margin-top:16px;padding:16px;border-radius:18px;background:#e9f6ee;color:#1d5d37}.rvthx p{margin:4px 0 0}
 .rvlb{position:fixed;inset:0;z-index:99999;background:rgba(15,10,8,.9);display:grid;place-items:center;padding:20px}.rvlb img{max-width:100%;max-height:90vh;border-radius:16px}.rvlb button{position:absolute;top:16px;right:18px;color:#fff;font-size:34px}
+/* product page buttons: Add to bag, Buy now and WhatsApp stacked neatly; no floating bar */
+.stickybuy{display:none!important}
+#pdpPage .buy{gap:10px}
+#pdpPage .buyrow{display:grid!important;grid-template-columns:auto 1fr;gap:10px;flex-wrap:nowrap}
+#pdpPage .buyrow [data-act=add]{display:inline-flex!important;grid-column:2}
+#pdpPage .buyrow .qty{grid-column:1}
+#pdpPage .buyrow .buynow{grid-column:1/-1;flex:none}
+#pdpPage .buyrow .hp{display:none}
+#pdpPage .buy .btn{height:54px;border-radius:999px;font-size:17px;font-weight:800}
+body.pp main{padding-bottom:0}
