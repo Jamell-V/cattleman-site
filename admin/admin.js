@@ -872,9 +872,14 @@ function render() {
   const fk = focusKey();
   const nk = top ? top.id : S.tab, sk = (S.sheet ? 1 : 0) + (S.modal ? 2 : 0), opening = sk && sk !== S.__sk, entering = nk !== S.__nk;
   S.__sk = sk; S.__nk = nk;
+  /* keep photos that are already showing, so they never go blank for a moment when the page is redrawn */
+  const oldImg = {}; app.querySelectorAll("img").forEach(i => { (oldImg[i.getAttribute("src")] ||= []).push(i) });
+  const keepImg = (window.__keepImg ||= new Map()); for (const [k, v] of keepImg) if (!oldImg[k]) oldImg[k] = [v];
   app.innerHTML = `${api.demo ? '<div class="demo">Demo mode: practice data on this phone only</div>' : ""}${body}${top ? "" : navHTML()}${cb}${sheetHTML()}${modalHTML()}`;
   document.body.style.overflow = S.sheet || S.modal ? "hidden" : "";
   app.classList.toggle("opening", !!opening); app.classList.toggle("entering", !!entering && !opening); app.classList.toggle("push", !!top);
+  app.querySelectorAll("img").forEach(n => { const o = (oldImg[n.getAttribute("src")] || []).shift(); if (o && o.complete && o.naturalWidth) { o.className = n.className; o.alt = n.alt; o.style.cssText = n.style.cssText; n.replaceWith(o) } });
+  app.querySelectorAll("img").forEach(i => { const k = i.getAttribute("src"); if (k && k.length < 3e6 && !keepImg.has(k)) { if (keepImg.size > 30) keepImg.delete(keepImg.keys().next().value); keepImg.set(k, i) } });
   restoreFocus(fk); typeof themeBar === "function" && themeBar();
   if (!(S.loading && !S.products.length) && window.hideSplash) hideSplash();
 }
