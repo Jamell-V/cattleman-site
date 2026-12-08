@@ -986,3 +986,9 @@ button.wsk{background:none;padding:10px 6px;margin:0 -6px;border-radius:16px;wid
 .rvph{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.rvph i{width:64px;height:64px;border-radius:12px;background-size:cover;background-position:center}
 .rvbtns{display:flex;gap:8px;margin-top:12px}.rvbtns .btn{flex:1}
 .wsg>:last-child:nth-child(odd){grid-column:1/-1}
+/* solid icons */
+svg.i.s{fill:currentColor!important;stroke:none!important;fill-rule:evenodd}
+.qa svg.i.s{width:30px;height:30px}
+.nav svg.i.s{width:27px;height:27px}
+.nav .mid svg.i.s{width:28px;height:28px}
+.t-g{color:#10b981}.t-r{color:#ef4444}.t-t{color:#0f9488}.t-p{color:#6366f1}.t-v{color:#7c3aed}.t-b{color:#0ea5e9}.t-o{color:#f59e0b}.t-q{background:#dcf4f1;color:#14b8a6}
