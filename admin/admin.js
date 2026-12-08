@@ -663,7 +663,7 @@ const needSql = () => '<div class="card"><b>One more setup step</b><p style="col
 
 /* ---------------- MORE ---------------- */
 /* ---- MORE ---- */
-function builtBy() { return '<div class="built"><span class="bl"></span><p>Built by <b>Cattleman Westernware</b></p></div>' }
+function builtBy() { return '<div class="built"><span class="bl"></span><p>Made by <b>Cattleman Western Wear</b></p></div>' }
 function moreTab() {
   const grp = (t, items) => `<div class="mg"><h3>${t}</h3><div class="card flush">${items.map(([i, l, s, act, v, tone]) => `<button class="mrow" data-act="${act}" data-v="${v}"><span class="mi ${tone}">${ic(i)}</span><span class="m"><b>${l}</b><small>${s}</small></span>${ic("chev")}</button>`).join("")}</div></div>`;
   return `<div class="bar"><h1>More</h1></div><main><div class="bizcard">${topo()}<div class="bc-in"><label class="bav" aria-label="Change profile picture"><span class="logo">${AV()}</span><span class="cam">${ic("camera")}</span><input type="file" accept="image/*" data-upav="1"></label>
