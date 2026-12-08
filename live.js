@@ -6,7 +6,11 @@ try{if(on){var pc=document.createElement("link");pc.rel="preconnect";pc.href=C.s
 (function(){var q=0;function eg(){q=0;var n=0;[].forEach.call(document.querySelectorAll("#grid img[loading=lazy],#cats img[loading=lazy],.tile img[loading=lazy],.story-art img[loading=lazy]"),function(i){if(n++<14){i.loading="eager";i.decoding="sync";i.setAttribute("fetchpriority","high")}})}
  function sch(){if(!q){q=1;requestAnimationFrame(eg)}}
  try{new MutationObserver(sch).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}sch()})();
-function go(){if(started)return;started=true;window.startStore();try{if(window.SITE_SETTINGS){applyTexts(window.SITE_SETTINGS);applyLayout(window.SITE_SETTINGS)}}catch(e){}var _h=document.querySelector(".hero-art img.on,.hero-art video.on"),_s=function(){document.documentElement.classList.add("hl");setTimeout(function(){document.documentElement.classList.add("rot")},3000)};if(!_h||_h.complete||_h.readyState>1)_s();else{var _d=0,_t=function(){if(!_d){_d=1;_s()}};_h.addEventListener("load",_t);_h.addEventListener("loadeddata",_t);_h.addEventListener("error",_t);setTimeout(_t,1500)}}
+var _shown=0;
+function showHero(){if(_shown)return;_shown=1;var _h=document.querySelector(".hero-art img.on,.hero-art video.on"),_s=function(){document.documentElement.classList.add("hl");setTimeout(function(){document.documentElement.classList.add("rot")},3000)};if(!_h||_h.complete||_h.readyState>1)_s();else{var _d=0,_t=function(){if(!_d){_d=1;_s()}};_h.addEventListener("load",_t);_h.addEventListener("loadeddata",_t);_h.addEventListener("error",_t);setTimeout(_t,1500)}}
+/* remembered banner words appear in the very first paint, together with the picture */
+try{var _ht=JSON.parse(localStorage.getItem("cm_ht")||"null");if(_ht){[].forEach.call(document.querySelectorAll(".hero [data-edit]"),function(e){var v=_ht[e.getAttribute("data-edit")];if(v)e.innerHTML=String(v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/\n/g,"<br>")});showHero()}}catch(e){}
+function go(){if(started)return;started=true;window.startStore();try{if(window.SITE_SETTINGS){applyTexts(window.SITE_SETTINGS);applyLayout(window.SITE_SETTINGS)}}catch(e){}showHero()}
 function H(){var h={apikey:C.anonKey,"Content-Type":"application/json"};if(C.anonKey.indexOf("sb_")!==0)h.Authorization="Bearer "+C.anonKey;return h}
 window.saveOrder=function(o){if(!on)return;try{fetch(C.supabaseUrl+"/rest/v1/rpc/place_order",{method:"POST",headers:H(),body:JSON.stringify({payload:o}),keepalive:true}).catch(function(){})}catch(e){}};
 /* Anonymous visit / click / love counter (no names, no IP). Skipped when the owner is signed in to the manager app on this device. */
@@ -50,6 +54,7 @@ function applyTexts(s){
  var m={heroChip:h.chip,heroTitle:h.title,heroLead:h.lead,heroBtn:h.btn};
  Object.keys(T).forEach(function(k){if(T[k]!=null&&T[k]!=="")m[k]=T[k]});
  [].forEach.call(document.querySelectorAll("[data-edit]"),function(e){var v=m[e.getAttribute("data-edit")];if(v==null||v==="")return;e.innerHTML=esc(v).replace(/\n/g,"<br>")});
+ try{localStorage.setItem("cm_ht",JSON.stringify({heroChip:m.heroChip,heroTitle:m.heroTitle,heroLead:m.heroLead,heroBtn:m.heroBtn}))}catch(e){}
  var n=s.nav||{};[].forEach.call(document.querySelectorAll("[data-nav]"),function(a){var k=a.getAttribute("data-nav");if(n[k])a.textContent=n[k];if(n[k+"Hide"])a.style.display="none"});
  if(s.brand){[].forEach.call(document.querySelectorAll(".brand .word"),function(w){w.innerHTML=esc(s.brand)+"<sup>™</sup>"})}
  if(s.logo&&s.logoV===2){[].forEach.call(document.querySelectorAll(".brand .mono"),function(m){var f=!!m.closest("footer");if(f)return;m.innerHTML='<img src="'+esc(s.logo)+'" alt="CATTLEMAN">'})}
