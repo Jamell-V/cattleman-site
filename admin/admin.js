@@ -68,6 +68,9 @@ const api = REMOTE ? (() => {
     async settings() { const r = await req("/rest/v1/settings?select=value&key=eq.site"); return r[0]?.value || {} },
     async saveSettings(v) { await req("/rest/v1/settings", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, json: { key: "site", value: v, updated_at: new Date().toISOString() } }) },
     async orders() { return req("/rest/v1/orders?select=*&order=created_at.desc&limit=2000") },
+    async reviews() { return req("/rest/v1/reviews?select=*&order=created_at.desc&limit=500") },
+    async saveReview(r) { const { id, created_at, ...d } = r; if (id) await req("/rest/v1/reviews?id=eq." + id, { method: "PATCH", headers: { Prefer: "return=minimal" }, json: d }); else await req("/rest/v1/reviews", { method: "POST", headers: { Prefer: "return=minimal" }, json: { ...d, source: "owner" } }) },
+    async deleteReview(id) { await req("/rest/v1/reviews?id=eq." + id, { method: "DELETE" }) },
     async webStats(from, to, tz) { return req("/rest/v1/rpc/web_stats", { method: "POST", json: { p_from: from, p_to: to, p_tz: tz } }) },
     async records(kind) { return (await req("/rest/v1/records?select=*&kind=eq." + kind + "&order=created_at.desc&limit=2000")).map(r => ({ ...r.data, id: r.id, created_at: r.created_at })) },
     async saveRecord(kind, r) { const { id, created_at, ...data } = r; if (id) await req("/rest/v1/records?id=eq." + id, { method: "PATCH", headers: { Prefer: "return=minimal" }, json: { data } }); else await req("/rest/v1/records", { method: "POST", headers: { Prefer: "return=minimal" }, json: { kind, data } }) },
@@ -120,6 +123,9 @@ const api = REMOTE ? (() => {
     async setStatus(id, status) { const o = db.orders.find(x => x.id === id); if (COUNTED.includes(status) && !o.stock_applied) { adj(o, 1); o.stock_applied = true } else if (!COUNTED.includes(status) && o.stock_applied) { adj(o, -1); o.stock_applied = false } o.status = status; save() },
     async addSale(o) { const r = { ...o, id: "m" + Date.now(), created_at: o.created_at || new Date().toISOString(), status: "pending", source: "manual", stock_applied: false }; db.orders.push(r); save(); await this.setStatus(r.id, "confirmed") },
     async webStats() { return { totals: { visitors: 0, visits: 0, pageviews: 0, clicks: 0, loves: 0, views: 0, bags: 0, orders: 0 }, days: [], pages: [], items: [], labels: [], demo: true } },
+    async reviews() { return (window.__demoRev ||= []).slice() },
+    async saveReview(r) { const L = (window.__demoRev ||= []); if (r.id) { const i = L.findIndex(x => x.id === r.id); if (i > -1) L[i] = { ...L[i], ...r } } else L.unshift({ ...r, id: Date.now(), created_at: new Date().toISOString(), source: "owner" }) },
+    async deleteReview(id) { window.__demoRev = (window.__demoRev || []).filter(x => x.id !== id) },
     async upload(blob) { return new Promise(res => { const f = new FileReader(); f.onload = () => res(f.result); f.readAsDataURL(blob) }) }
   };
 })();
@@ -185,6 +191,7 @@ const waLink = (phone, text) => "https://wa.me/" + (phone || "").replace(/\D/g, 
 
 /* ---------------- icons ---------------- */
 const IC = {
+  star: '<path d="M12 3l2.700 5.800 6.300.700-4.700 4.300 1.300 6.200L12 17l-5.600 3 1.300-6.200L3 9.500l6.300-.700z"/>',
   heart: '<path d="M12 20.500S4 15.600 3 10.200A4.900 4.900 0 0112 7.100a4.900 4.900 0 019 3.100C20 15.600 12 20.500 12 20.500z"/>',
   mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3M9 21h6"/>', sound: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 010 6M18.500 6.500a8 8 0 010 11"/>',
   spark: '<path d="M12 3l1.9 5.1L19 10l-5.100 1.900L12 17l-1.900-5.100L5 10l5.100-1.900z"/><path d="M19 16l.8 2.200L22 19l-2.200.8L19 22l-.8-2.200L16 19l2.200-.8z"/>', send: '<path d="M21 3L10 14"/><path d="M21 3l-7 18-4-7-7-4z"/>',
@@ -675,7 +682,7 @@ function moreTab() {
   <button class="smcard" data-act="page" data-v="smart"><span class="smic">${ic("spark")}</span><span class="m"><b>Smart Analysis</b><small>Add products by photo, log expenses, get long reports</small></span>${ic("chev")}</button>
   ${grp("Business", [["search", "Search", "Find products, customers, orders and pages", "page", "gsearch", "t-p"], ["report", "Currency & calculator", "Live rates to Kwacha, converter, calculators", "page", "fx", "t-g"], ["store", "Pre-order", S.products.filter(p => p.preorder).length + " items open for pre-order", "page", "preorder", "t-o"], ["users", "Customers", "Everyone who buys from you", "page", "customers", "t-p"], ["truck", "Suppliers", "Who you buy stock from", "page", "suppliers", "t-v"], ["quote", "Quotations", "Price quotes for customers", "page", "quotes", "t-g"], ["bill", "Bills", "Money you owe", "page", "bills", "t-b"]])}
   ${grp("Stock & Sales", [["sales", "Transactions", "Every sale and order", "gosales", "", "t-g"], ["reorder", "Reorder suggestions", "Products running low", "gostock", "low", "t-r"], ["daycl", "Close the day", "Today's takings and expenses", "page", "close", "t-t"], ["report", "Reports", "Profit, sales and payments", "page", "reports", "t-s"], ["dl", "Export Data", "Orders as a spreadsheet", "csv", "", "t-t"]])}
-  ${grp("Website", [["web", "Website Editor", "Banner, categories, words, colours, font, menu", "page", "webedit", "t-p"], ["report", "Website analytics", "Visitors, clicks and loves", "page", "webstats", "t-g"], ["sliders", "Store settings", "Delivery fees, WhatsApp, social links", "page", "settings", "t-o"], ["bell", "Notifications", notifCount() + " things need attention", "page", "notifs", "t-r"]])}
+  ${grp("Website", [["web", "Website Editor", "Banner, categories, words, colours, font, menu", "page", "webedit", "t-p"], ["report", "Website analytics", "Visitors, clicks and loves", "page", "webstats", "t-g"], ["star", "Customer reviews", "Approve, edit and add reviews", "page", "reviews", "t-o"], ["sliders", "Store settings", "Delivery fees, WhatsApp, social links", "page", "settings", "t-o"], ["bell", "Notifications", notifCount() + " things need attention", "page", "notifs", "t-r"]])}
   ${grp("App", [["sliders", "Appearance", "Normal, frosted or glass look", "page", "look", "t-v"], ["dl", "Backup & restore", "Save all your settings to a file", "page", "backup", "t-s"], ["out", REMOTE ? "Log out" : "Reset demo data", REMOTE ? "Sign out of this device" : "Clear practice data", REMOTE ? "logout" : "resetdemo", "", "t-r"]])}${builtBy()}</main>`;
 }
 const TABS = { home: homeTab, orders: salesTab, products: stockTab, exp: expensesTab, more: moreTab };
@@ -817,7 +824,7 @@ function sheetHTML() {
   const bs = s.type === "rec" && s.d.kind !== "expense"; return `<div class="sheet${s.type === "edit" ? " grn" : s.type === "rec" && s.d.kind === "expense" ? " red" : ""}${bs ? " bs" : ""}" id="sheet">${bs ? '<div class="bsx" data-act="close"></div>' : ""}${h}</div>`;
 }
 /* keep the cursor where the user is typing, even when the screen redraws */
-const FKEYS = ["id", "data-set", "data-f", "data-m", "data-rf", "data-pay", "data-op", "data-qf", "data-ql", "data-cat", "data-cf", "data-st", "data-dr"];
+const FKEYS = ["id", "data-set", "data-f", "data-m", "data-rf", "data-pay", "data-op", "data-qf", "data-ql", "data-cat", "data-cf", "data-st", "data-dr", "data-rv"];
 function focusKey() {
   const n = document.activeElement; if (!n || !/^(INPUT|TEXTAREA|SELECT)$/.test(n.tagName) || n.type === "file" || n.type === "checkbox") return null;
   const q = FKEYS.filter(k => n.hasAttribute(k)).map(k => `[${k}="${CSS.escape(n.getAttribute(k))}"]`).join(""); if (!q) return null;
@@ -1021,7 +1028,7 @@ function recSheet(d) {
   <button class="b-main bfull" data-act="saverec">${r.id ? "Save Bill" : "Add Bill"}</button>${del}</div>`;
 }
 /* ---------------- WEBSITE EDITOR ---------------- */
-const WE = [["banner", "Banner", "image"], ["cats", "Categories", "grid"], ["text", "Words", "paper"], ["look", "Colours & font", "palette"], ["photos", "Photos", "camera"], ["layout", "Layout", "grid"], ["menu", "Menu & logo", "menu"]];
+const WE = [["banner", "Banner", "image"], ["cats", "Categories", "grid"], ["text", "Words", "paper"], ["look", "Colours & font", "palette"], ["photos", "Photos", "camera"], ["layout", "Layout", "grid"], ["reviews", "Reviews", "star"], ["menu", "Menu & logo", "menu"]];
 const SECS = [["shop", "Featured pieces", "Search, filters and product grid"], ["categories", "Shop by category", "The category tiles"], ["about", "Our story", "Story, photo and quote"], ["why", "Four promises", "Why CATTLEMAN"], ["community", "Worn by you", "Customer photo gallery"]];
 const GALCAP = ["#OwnYourWestern", "Boots, broken in", "Pearl snap Sundays", "Belt and buckle", "Neck-tied"];
 const galEff = () => { const g = S.settings.gal; return Array.isArray(g) && g.length ? g : GALCAP.map(c => ({ img: "", cap: c })) };
@@ -1065,6 +1072,7 @@ function webeditPage() {
   <div class="cf"><label class="f" style="margin:0"><span>Name on the tile</span><input type="text" data-cat="${i}:n" value="${esc(c.n || "")}"></label><label class="f" style="margin:10px 0 0"><span>Short name (filter buttons)</span><input type="text" data-cat="${i}:s" value="${esc(c.s || "")}"></label></div></div>
   <div class="cact"><button class="sq" data-act="catup" data-v="${i}" ${i ? "" : "disabled"} aria-label="Move up">${ic("arrup")}</button><button class="sq" data-act="catdn" data-v="${i}" ${i < cs.length - 1 ? "" : "disabled"} aria-label="Move down">${ic("arrdn")}</button><button class="sq ${c.hide ? "pri" : ""}" data-act="cathide" data-v="${i}" aria-label="Show or hide">${ic(c.hide ? "eyeoff" : "eye")}</button><span class="spacer"></span>${CATS.some(x => x.id === c.id) ? "" : `<button class="sq bad" data-act="catdel" data-v="${i}" aria-label="Delete">${ic("trash")}</button>`}</div></div>`).join("")}
   <div class="card" style="margin-top:12px"><b>Add a new category</b><div class="two" style="grid-template-columns:1fr auto;margin-top:10px;align-items:center"><input type="text" id="newcat" placeholder="e.g. Spurs"><button class="btn sm" data-act="addcat">Add</button></div><p class="hint">After adding it, give it a photo, then choose it when you add products.</p></div>` }
+  else if (sec === "reviews") { const n = (S.revs || []).length, w = (S.revs || []).filter(x => !x.approved).length; h = `<div class="card"><b>Customer reviews</b><p class="hint" style="margin:4px 0 12px">Customers can write reviews and add photos on every product page. New ones wait here for you to approve. You can also add real reviews yourself, for example ones sent to you on WhatsApp.</p><button class="btn wide" data-act="page" data-v="reviews">Open reviews${w ? " · " + w + " waiting" : ""}</button></div>`; }
   else if (sec === "photos") { const gal = galEff(); h = `<div class="card"><b>Our story photos</b><p class="hint" style="margin:4px 0 0">Fills the picture area above "Our story". Add several and they play one after another, starting at a different one on every visit. Hold a photo or video, then drag it to a new place to change the order. With none, the hat and boot drawing shows. Change the badge words in Words.</p><div class="photos big">${storyEff().map((u, k) => /\.(mp4|webm|mov|m4v)(\?|#|$)/i.test(u) ? `<div class="ph" style="background:#1f1b18"><video src="${esc(u)}#t=0.5" muted playsinline preload="metadata" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;pointer-events:none"></video><span style="position:absolute;left:6px;bottom:6px;background:#fff;color:#111;border-radius:99px;font-size:11px;font-weight:800;padding:2px 8px">VIDEO</span><button data-act="delstory" data-v="${k}" aria-label="Remove video">×</button></div>` : `<div class="ph" style="background-image:url('${esc(imgSrc(u))}')"><button data-act="delstory" data-v="${k}" aria-label="Remove photo">×</button></div>`).join("")}<label class="add-ph" aria-label="Add story photo or video">＋<input type="file" accept="image/*,video/mp4,video/webm,video/quicktime" multiple data-ups="1"></label></div>
   <label class="f" style="margin-top:12px"><span>Or paste a video link (direct .mp4 address)</span><input type="url" id="storyVidUrl" placeholder="https://.../video.mp4"></label><button class="btn sm" data-act="addstoryvid" style="margin-top:8px">Add video link</button>
   <p class="hint" style="margin:10px 0 0">Videos play silently, fade into the next photo or video, and loop. Keep each one short (10 to 20 seconds) and under 45 MB so the site stays fast. Only use videos you own or that are free for business use (for example from Pexels or Pixabay).</p></div>
@@ -1197,7 +1205,33 @@ function profilePage() {
   <a class="btn line wide" style="margin-top:16px" href="../index.html" target="_blank" rel="noopener">${ic("web")} View website</a>
   ${REMOTE ? '<button class="btn bad wide" style="margin-top:12px" data-act="logout">Log out</button>' : '<button class="btn bad wide" style="margin-top:12px" data-act="resetdemo">Reset demo data</button>'}${builtBy()}</main>`;
 }
-const SCREENS = { webstats: webstatsPage, wsmet: wsMetPage, smhist: smHistPage, gsearch: gsPage, fx: fxPage, look: lookPage, smart: smartPage, profile: profilePage, pickq: pickqScreen, webedit: webeditPage, pos: posScreen, pay: payScreen, product: productScreen, preorder: preorderPage, customers: customersPage, suppliers: suppliersPage, bills: billsPage, quotes: quotesPage, close: closePage, reports: reportsPage, notifs: notifsPage, install: installPage, backup: backupPage, settings: settingsPage };
+
+async function revLoad() { try { S.revErr = 0; S.revs = await api.reviews() } catch (e) { S.revs = S.revs || []; S.revErr = 1 } render() }
+const revStars = n => '<span class="rvstars">' + [1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? "on" : ""}"></i>`).join("") + "</span>";
+const revProd = pid => (S.products.find(p => p.id === pid) || {}).n || pid;
+function reviewsPage() {
+  if (S.revErr) return pgHead("Reviews", "") + `<main><div class="card"><b>One more setup step</b><p style="color:var(--mute);margin-top:6px">Reviews need a small database update. In Supabase, open <b>SQL Editor</b> and run the reviews setup SQL, then press Refresh.</p><button class="btn sm" style="margin-top:12px" data-act="revreload">Refresh</button></div></main>`;
+  if (!S.revs) { if (!S.revLoading) { S.revLoading = 1; revLoad().finally(() => S.revLoading = 0) } return pgHead("Reviews", "Loading…") + "<main></main>" }
+  const L = S.revs, w = L.filter(x => !x.approved).length;
+  return pgHead("Customer reviews", L.length + " review" + (L.length === 1 ? "" : "s") + (w ? " · " + w + " waiting" : ""), addBtn("star", "Add", "revnew")) + `<main>
+  <p class="hint" style="margin:0 4px 14px">New reviews from the website wait for your approval. Add real reviews you receive from customers, for example on WhatsApp, with the <b>Add</b> button.</p>
+  ${L.length ? L.map(r => `<div class="card rvc"><div class="rvc1">${revStars(r.rating)}<span class="rvchip ${r.approved ? "ok" : "wait"}">${r.approved ? "Showing" : "Waiting"}</span></div><b>${esc(r.name)}</b><small>${esc(revProd(r.pid))} · ${new Date(r.created_at || Date.now()).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}${r.source === "owner" ? " · added by you" : ""}</small>${r.body ? `<p>${esc(r.body)}</p>` : ""}${(r.photos || []).length ? `<div class="rvph">${r.photos.map(u => `<i style="background-image:url('${esc(u)}')"></i>`).join("")}</div>` : ""}
+  <div class="rvbtns"><button class="btn sm ${r.approved ? "b-line" : ""}" data-act="revtog" data-id="${r.id}">${r.approved ? "Hide" : "Approve"}</button><button class="btn sm b-line" data-act="revedit" data-id="${r.id}">Edit</button><button class="btn sm bad" data-act="revdel" data-id="${r.id}">Delete</button></div></div>`).join("") : '<div class="card"><p style="color:var(--mute)">No reviews yet. When customers send reviews from product pages, they will appear here.</p></div>'}
+  </main>`;
+}
+function revEditPage() {
+  const r = S.rv; if (!r) return pageBar("Review") + "<main></main>";
+  return pageBar(r.id ? "Edit review" : "Add review") + `<main class="in">
+  <label class="f"><span>Product</span><select data-rv="pid">${S.products.map(p => `<option value="${esc(p.id)}" ${p.id === r.pid ? "selected" : ""}>${esc(p.n)}</option>`).join("")}</select></label>
+  <label class="f"><span>Reviewer's name</span><input data-rv="name" value="${esc(r.name || "")}" placeholder="Name"></label>
+  <div class="f"><span style="display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bottom:8px">Stars</span><div class="rvpickA">${[1, 2, 3, 4, 5].map(i => `<button class="${i <= r.rating ? "on" : ""}" data-act="revstar" data-v="${i}" aria-label="${i} stars"></button>`).join("")}</div></div>
+  <label class="f"><span>Review</span><textarea data-rv="body" rows="5" placeholder="What the customer said">${esc(r.body || "")}</textarea></label>
+  <div class="f"><span style="display:block;font-size:13px;font-weight:700;color:var(--mute);margin-bottom:8px">Photos</span><div class="photos">${(r.photos || []).map((u, i) => `<div class="ph" style="background-image:url('${esc(u)}')"><button data-act="revph" data-v="${i}" aria-label="Remove">×</button></div>`).join("")}</div><label class="attach">${ic("camera")}Add photo<input type="file" accept="image/*" data-uprv hidden></label></div>
+  <button class="btn wide ${r.approved ? "" : "b-line"}" style="margin-top:16px" data-act="revapp">${r.approved ? "Showing on the website (tap to hide)" : "Hidden (tap to show on the website)"}</button>
+  ${r.id ? `<button class="btn bad wide" style="margin-top:12px" data-act="revdel" data-id="${r.id}">Delete review</button>` : ""}
+  </main><div class="foot"><div class="btns"><button class="b-main" data-act="revsave">Save review</button></div></div>`;
+}
+const SCREENS = { reviews: reviewsPage, revedit: revEditPage, webstats: webstatsPage, wsmet: wsMetPage, smhist: smHistPage, gsearch: gsPage, fx: fxPage, look: lookPage, smart: smartPage, profile: profilePage, pickq: pickqScreen, webedit: webeditPage, pos: posScreen, pay: payScreen, product: productScreen, preorder: preorderPage, customers: customersPage, suppliers: suppliersPage, bills: billsPage, quotes: quotesPage, close: closePage, reports: reportsPage, notifs: notifsPage, install: installPage, backup: backupPage, settings: settingsPage };
 /* ---------------- events ---------------- */
 const push = s => { (S.scrAt ||= {})[S.stack.length] = scrollY; S.stack.push(s); S.sheet = null; S.modal = null; render(); scrollTo(0, 0); window.cmSlide && cmSlide(1) };
 const reset = () => { S.scrAt = {}; S.stack = []; S.sheet = null; S.modal = null };
@@ -1228,7 +1262,16 @@ document.addEventListener("click", async e => {
       case "seed": { b.disabled = true; toast("Loading products… please wait"); let i = 0; for (const p of P) { const { i: _i, out, ...d } = p; const stock = {}; p.col.forEach((c, ci) => p.sz.forEach(s => { stock[ci + "|" + s] = out.includes(s) ? 0 : 10 })); await api.saveProduct({ ...d, id: p.id, active: true, genders: p.genders || [], stock, sort: i++ }) } S.products = await api.products(); toast("Done. " + S.products.length + " products loaded"); render(); return }
       case "eye": S.hide = !S.hide; persist(); render(); return;
       case "tab": { const TO = ["home", "orders", "products", "exp", "more"], dd = TO.indexOf(v) - TO.indexOf(S.tab); reset(); S.tab = v; render(); scrollTo(0, 0); if (dd) window.cmSlide && cmSlide(dd > 0 ? 1 : -1) } return;
-      case "page": if (v === "webstats") S.wsper = "today"; push({ id: v }); if (v === "webstats") wsLoad(); return;
+      case "revreload": S.revs = null; S.revErr = 0; render(); return;
+      case "revnew": S.rv = { pid: (S.products[0] || {}).id || "", name: "", rating: 5, body: "", photos: [], approved: true }; push({ id: "revedit" }); return;
+      case "revedit": S.rv = structuredClone(S.revs.find(x => String(x.id) === String(id))); push({ id: "revedit" }); return;
+      case "revstar": S.rv.rating = +v; render(); return;
+      case "revapp": S.rv.approved = !S.rv.approved; render(); return;
+      case "revph": S.rv.photos.splice(+v, 1); render(); return;
+      case "revtog": { const r = S.revs.find(x => String(x.id) === String(id)); await api.saveReview({ id: r.id, approved: !r.approved }); r.approved = !r.approved; toast(r.approved ? "Now showing on the website" : "Hidden from the website"); render(); return }
+      case "revsave": { const r = S.rv; if (!(r.name || "").trim()) return toast("Enter the reviewer's name"); if (!r.pid) return toast("Choose the product"); b.disabled = true; try { await api.saveReview({ id: r.id, pid: r.pid, name: r.name.trim(), rating: +r.rating || 5, body: r.body || "", photos: r.photos || [], approved: !!r.approved }); await revLoad(); S.stack.pop(); toast("Review saved"); render() } catch (e) { toast("Could not save: " + e.message); b.disabled = false } return }
+      case "revdel": if (await askConfirm("Delete this review?")) { const rid = id || S.rv?.id; await api.deleteReview(rid); S.revs = S.revs.filter(x => String(x.id) !== String(rid)); if (S.stack.at(-1)?.id === "revedit") S.stack.pop(); toast("Deleted"); render() } return;
+      case "page": if (v === "webstats") S.wsper = "today"; push({ id: v }); if (v === "webstats") wsLoad(); if (v === "reviews") revLoad(); return;
       case "wsper": S.wsper = v; wsLoad(); return;
       case "wsmet": push({ id: "wsmet", m: v }); return;
       case "wscopy": { try { await navigator.clipboard.writeText(WS_SQL); toast("SQL copied. Paste it in Supabase, SQL Editor, then Run.") } catch (e) { toast("Could not copy. Press and hold the box to copy.") } return }
@@ -1388,6 +1431,7 @@ document.addEventListener("input", e => {
   }
   if (d.pay !== undefined && S.pay) { S.pay[d.pay] = t.value; if (d.pay === "method" || d.pay === "date") render(); else { const c = payCalc(); const rem = $(".sumcard .rem b"); if (rem) rem.textContent = n2(c.rem); const tt = $(".sumcard .t b"); if (tt) tt.textContent = n2(c.total) } return }
   if (d.op !== undefined && sh) { sh.amt = t.value; return }
+  if (d.rv !== undefined && S.rv) { S.rv[d.rv] = t.value; return }
   if (sh?.type === "rec" && d.rf) { sh.d.r[d.rf] = t.value; return }
   if (sh?.type === "quote") {
     if (d.qf) { sh.d[d.qf] = t.value; return }
@@ -1427,6 +1471,7 @@ document.addEventListener("change", async e => {
   if (t.dataset.upl !== undefined) { await one("logo", 900, u => { S.settings.logo = u; S.settings.logoV = 2 }, true); return }
   if (t.dataset.upx !== undefined) { const k = t.dataset.upx; await one("x", 1400, u => { if (k === "story") S.settings.storyImg = u; else if (k.startsWith("gal:")) { const g = S.settings.gal = structuredClone(galEff()); g[+k.slice(4)].img = u } }); return }
   if (t.dataset.upc !== undefined) { const i = +t.dataset.upc; await one("cat", 1000, u => (S.settings.cats ||= catsEff())[i].img = u); return }
+  if (t.dataset.uprv !== undefined && S.rv) { await one("rv", 900, u => (S.rv.photos ||= []).push(u)); return }
   if (t.dataset.upr !== undefined && S.sheet?.type === "rec") { await one("rc", 1200, u => S.sheet.d.r.receipt = u); return }
   if (t.dataset.up !== undefined && S.sheet?.type === "edit") {
     const p = S.sheet.p, ci = +t.dataset.up, files = [...t.files]; if (!files.length) return;

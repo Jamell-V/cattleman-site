@@ -1,5 +1,6 @@
 window.startStore=function(){
 "use strict";
+var RV={form:0,rating:0,photos:[],all:0,ph:{},sent:0};
 /* Page context: home page by default; product pages set window.BASE ("../") and window.PRODUCT_ID before this script. */
 var BASE=window.BASE||"",PRODUCT_ID=window.PRODUCT_ID||(window.PRODUCT_FROM_URL?(new URLSearchParams(location.search).get("id")||decodeURIComponent((location.pathname.split("/").pop()||"").replace(/\.html$/,""))):""),CATEGORY=window.CATEGORY||"",IS_HOME=!PRODUCT_ID&&!CATEGORY,HAS_SHOP=!PRODUCT_ID,GEN=!!(CATEGORY&&{men:1,women:1,kids:1}[CATEGORY]),IS_CAT_PAGE=!!CATEGORY&&!GEN;
 if(CATEGORY==="all"){var _f=decodeURIComponent((location.pathname.split("/").pop()||"").replace(/\.html$/,""));if(_f&&_f!=="all"&&/^[a-z0-9-]+$/.test(_f)&&location.pathname.indexOf("/collections/")>-1){CATEGORY=_f;GEN=!!({men:1,women:1,kids:1}[_f]);IS_CAT_PAGE=!GEN}}
@@ -225,7 +226,7 @@ function cardHTML(p){var liked=wish.indexOf(p.id)>-1;
  (p.preorder?'<span class="tag glass">'+tx("tagPre","Pre-order")+'</span>':(p.isNew?'<span class="tag glass">'+tx("tagNew","New")+'</span>':''))+
  '<button class="heart glass" data-heart="'+p.id+'" aria-pressed="'+liked+'" aria-label="Save '+p.n+'">'+ic("heart")+'</button>'+
  '</div>'+
- '<div class="meta"><p class="nm"><a href="'+pageUrl(p.id)+'">'+p.n+'</a></p><p class="ct">'+catById[p.cat].n+' · '+p.col.length+' colour'+(p.col.length>1?'s':'')+'</p><span class="price">'+money(p.price)+'</span>'+(p.preorder?'<span class="sold pre">'+(p.eta?'Ready '+p.eta:'Pre-order')+'</span>':(inStock(p)?'':'<span class="sold">'+tx("tagSold","Sold out")+'</span>'))+'</div></article>'}
+ '<div class="meta"><p class="nm"><a href="'+pageUrl(p.id)+'">'+p.n+'</a></p><p class="ct">'+catById[p.cat].n+' · '+p.col.length+' colour'+(p.col.length>1?'s':'')+'</p>'+rvLine(p)+'<span class="price">'+money(p.price)+'</span>'+(p.preorder?'<span class="sold pre">'+(p.eta?'Ready '+p.eta:'Pre-order')+'</span>':(inStock(p)?'':'<span class="sold">'+tx("tagSold","Sold out")+'</span>'))+'</div></article>'}
 function render(){var def=isDefault(),r;if(def){if(!FEAT||!FEAT.length)buildFeat();r=FEAT.filter(function(p){return byId[p.id]});if(!r.length){FEAT=null;def=false;r=filtered()}}else r=filtered();
  $("#grid").innerHTML=r.length?r.map(cardHTML).join(""):(S.g==="kids"?'<div class="empty"><b>Kids range coming soon</b>We are adding Western wear for little cowboys and cowgirls. Ask us on WhatsApp for what is available.<br><br><a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/'+CONFIG.wa+'?text='+encodeURIComponent("Hello CATTLEMAN™! Do you have anything for kids?")+'">Ask on WhatsApp</a></div>':'<div class="empty"><b>No pieces match</b>Try a different search or clear the filters.<br><br><button class="btn btn-line" id="clr">Clear filters</button></div>');
  $("#count").textContent=def?tx("freshLine","A fresh mix for you · pick a category to see everything"):r.length+" piece"+(r.length===1?"":"s")+(S.cat!=="all"?" in "+(S.cat==="fav"?{n:"favourites"}:catById[S.cat]).n:"");
@@ -268,7 +269,7 @@ function views(p,ci){var c=p.col[ci];
  var pr=pArt(p,ci);
  return [{bg:p.tone,html:pr,s:1},{bg:"#d8c9b2",html:pr,s:1.75,o:p.ty==="boot"?"70% 80%":p.ty==="hat"?"50% 45%":p.ty==="shirt"?"50% 30%":"30% 50%"},{bg:"#2b2623",html:pr,s:.82}]}
 function slideHTML(s){return s.img?'<img src="'+s.img+'" alt="" style="transform:scale('+(s.zoom||1)+');transform-origin:'+(s.o||"50% 50%")+'">':s.html.replace("<svg",'<svg style="transform:scale('+s.s+');transform-origin:'+(s.o||"50% 50%")+'"')}
-function renderPDP(){var p=D.p,col=p.col[D.ci],v=views(p,D.ci);D.n=v.length;if(D.img>=D.n)D.img=0;
+function renderPDP(){if(RV.pid!==D.p.id){RV.pid=D.p.id;RV.ph={};RV.form=0;RV.sent=0;RV.all=0;RV.photos=[];RV.rating=0;setTimeout(function(){rvPhotos(D.p.id)},0)}var p=D.p,col=p.col[D.ci],v=views(p,D.ci);D.n=v.length;if(D.img>=D.n)D.img=0;
  var rel=P.filter(function(x){return x.cat===p.cat&&x.id!==p.id}).concat(P.filter(function(x){return x.cat!==p.cat&&x.id!==p.id})).slice(0,5);
  var y=window.scrollY;
  var h='<nav class="crumbs" aria-label="Breadcrumb"><a href="'+HOME+'">Home</a><span>/</span><a href="'+catUrl(p.cat)+'">'+catById[p.cat].n+'</a><span>/</span><b>'+p.n+'</b></nav>'+
@@ -276,7 +277,7 @@ function renderPDP(){var p=D.p,col=p.col[D.ci],v=views(p,D.ci);D.n=v.length;if(D
   v.map(function(s,i){return '<div class="slide" style="opacity:'+(i===D.img?1:0)+';background:'+s.bg+'" aria-hidden="'+(i!==D.img)+'">'+slideHTML(s)+'</div>'}).join("")+
   '<button class="arrow l glass"'+(v.length<2?' hidden':'')+' data-gs="-1" aria-label="Previous image">'+ic("back")+'</button><button class="arrow r glass"'+(v.length<2?' hidden':'')+' data-gs="1" aria-label="Next image">'+ic("chev")+'</button></div>'+
   '<div class="gal-thumbs">'+v.map(function(s,i){return '<button data-gi="'+i+'" style="--t:'+s.bg+'" aria-label="View image '+(i+1)+'" aria-current="'+(i===D.img)+'">'+(s.img?'<img src="'+s.img+'" alt="">':s.html)+'</button>'}).join("")+'</div></div>'+
- '<div class="pinfo"><span class="eyebrow">'+catById[p.cat].n+(p.preorder?' · Pre-order':'')+'</span><h1>'+p.n+'</h1><div class="price" id="pp">'+money(p.price)+'</div>'+
+ '<div class="pinfo"><span class="eyebrow">'+catById[p.cat].n+(p.preorder?' · Pre-order':'')+'</span><h1>'+p.n+'</h1><div class="price" id="pp">'+money(p.price)+'</div>'+rvLine(p,1)+
   '<p class="desc">'+p.d+'</p>'+
   '<div class="opt"><div class="row"><b>Colour</b><span id="cn">'+col.n+'</span></div><div class="sw">'+p.col.map(function(c,i){return '<button data-ci="'+i+'" aria-pressed="'+(i===D.ci)+'" aria-label="'+c.n+'"><i style="background:'+c.c+'"></i></button>'}).join("")+'</div></div>'+
   '<div class="opt"><div class="row"><b>'+(p.cat==="boots"?"Size (EU)":p.cat==="hats"?"Hat size":p.cat==="belts"?"Waist (in)":"Size")+'</b>'+(p.sz.length>1?'<button data-info="sizes">Size guide</button>':'')+'</div><div class="sz" id="szs">'+
@@ -286,7 +287,7 @@ function renderPDP(){var p=D.p,col=p.col[D.ci],v=views(p,D.ci);D.n=v.length;if(D
    '<a class="btn btn-wa wide" data-wa target="_blank" rel="noopener">'+ic("wa")+' '+(p.preorder?"Pre-order on WhatsApp":"Order on WhatsApp")+'</a></div>'+
   '<div class="perks"><div>'+ic("truck")+'<span>Free Lusaka delivery over '+money(CONFIG.freeOver)+'</span></div><div>'+ic("chat")+'<span>Every order is confirmed with you on WhatsApp</span></div><div>'+ic("shield")+'<span>Size exchanges within 7 days</span></div></div>'+
   '<div class="det"><details open><summary>Product details</summary><ul>'+p.mat.map(function(m){return '<li>'+m+'</li>'}).join("")+'<li>Category: '+catById[p.cat].n+'</li></ul></details><details><summary>Care</summary><p>'+p.care+'</p></details><details><summary>Delivery and payment</summary><p>Collect in Lusaka for free, or get delivery in 1 to 5 days. Pay by mobile money, bank transfer or cash on delivery once we have confirmed your order. <button style="color:var(--leather);text-decoration:underline;font-weight:700" data-info="delivery">Delivery details</button></p></details></div></div></div>'+
- '<section class="rel"><h2>You may also like</h2><div class="relrow">'+rel.map(cardHTML).join("")+'</div></section>'+
+ rvSection(p)+'<section class="rel"><h2>You may also like</h2><div class="relrow">'+rel.map(cardHTML).join("")+'</div></section>'+
  '<div class="stickybuy"><div class="t"><small>Total</small><b data-total>'+money(p.price)+'</b></div><button class="btn btn-dark" data-act="add">Add to bag</button></div>';
  $("#pdpPage").innerHTML=h;updPDP();window.scrollTo(0,y)}
 function updPDP(){var p=D.p,col=p.col[D.ci],tot=money(p.price*D.qty);
@@ -483,6 +484,53 @@ else if(IS_HOME){
  else if(PRODUCT_ID){document.body.classList.add("pp");$("#pdpPage").innerHTML='<div class="empty" style="padding:80px 0;text-align:center"><b>This product is no longer available</b><br><br><a class="btn btn-dark" href="'+HOME+'#shop">Back to the shop</a></div>'}
 }
 upd();spy();
+/* ===== Customer reviews: stars on products, review list, write-a-review form ===== */
+function rvList(pid){return (window.REVIEWS||{})[pid]||[]}
+function rvStat(pid){var l=rvList(pid),n=l.length;if(!n)return null;var s=0;l.forEach(function(r){s+=+r.rating||0});return{n:n,avg:s/n}}
+function starsHTML(avg){var f=Math.round(avg*2)/2,h="";for(var i=1;i<=5;i++)h+='<i class="'+(f>=i?"f":f>=i-.5?"h":"e")+'"></i>';return '<span class="stars" aria-hidden="true">'+h+'</span>'}
+function rvLine(p,link){var s=rvStat(p.id);if(!s)return "";var t='<span class="rate">'+starsHTML(s.avg)+'<small>'+s.avg.toFixed(1)+' ('+s.n+')</small></span>';return link?'<a class="rate lnk" href="#reviews" data-rvgo aria-label="'+s.avg.toFixed(1)+' out of 5 stars, '+s.n+' reviews">'+starsHTML(s.avg)+'<small>'+s.avg.toFixed(1)+' · '+s.n+' review'+(s.n>1?'s':'')+'</small></a>':t}
+function rvDate(a){try{return new Date(a).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}catch(e){return ""}}
+function rvItem(r){var ph=(RV.ph[r.id]||[]);return '<article class="rvi"><div class="rvt"><span class="av">'+esc((r.name||"?").trim().charAt(0).toUpperCase())+'</span><div><b>'+esc(r.name)+'</b><small>'+rvDate(r.at)+'</small></div>'+starsHTML(r.rating)+'</div>'+(r.body?'<p>'+esc(r.body)+'</p>':'')+
+ (ph.length?'<div class="rvp">'+ph.map(function(u){return '<button type="button" data-rvimg="'+esc(u)+'" aria-label="View photo"><img src="'+esc(u)+'" alt="Customer photo" loading="lazy"></button>'}).join("")+'</div>':(r.np?'<div class="rvp"><span class="rvl">'+r.np+' photo'+(r.np>1?'s':'')+'…</span></div>':''))+'</article>'}
+function rvSection(p){var l=rvList(p.id),s=rvStat(p.id),show=RV.all?l:l.slice(0,3);
+ var sum=s?'<div class="rvsum"><b>'+s.avg.toFixed(1)+'</b>'+starsHTML(s.avg)+'<small>'+s.n+' review'+(s.n>1?'s':'')+'</small></div>':'<p class="rvno">No reviews yet. Be the first to share how it fits and feels.</p>';
+ var stars="";for(var i=1;i<=5;i++)stars+='<button type="button" data-rvstar="'+i+'" aria-label="'+i+' star'+(i>1?'s':'')+'" class="'+(RV.rating>=i?"on":"")+'"></button>';
+ var form=RV.sent?'<div class="rvthx"><b>Thank you!</b><p>Your review was sent. It will show here once we have approved it.</p></div>':
+ (RV.form?'<form class="rvf" id="rvForm" novalidate><label class="f"><span>Your name</span><input id="rvName" maxlength="60" autocomplete="name" placeholder="e.g. Mutale"></label>'+
+ '<div class="f"><span>Your rating</span><div class="rvpick" id="rvPick">'+stars+'</div></div>'+
+ '<label class="f"><span>Your review</span><textarea id="rvBody" maxlength="1200" rows="4" placeholder="How is the quality, fit and delivery?"></textarea></label>'+
+ '<div class="f"><span>Add photos (optional)</span><div class="rvadd" id="rvAdd">'+RV.photos.map(function(u,i){return '<div class="ph" style="background-image:url(\''+u+'\')"><button type="button" data-rvdel="'+i+'" aria-label="Remove">×</button></div>'}).join("")+(RV.photos.length<3?'<label class="rvup">+<input type="file" accept="image/*" multiple id="rvFile" hidden></label>':'')+'</div></div>'+
+ '<input id="rvHp" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px" aria-hidden="true"><p class="rverr" id="rvErr"></p><div class="rvact"><button type="button" class="btn btn-line" data-rvclose>Cancel</button><button type="submit" class="btn btn-dark" id="rvSend">Send review</button></div></form>':'');
+ return '<section class="rvs" id="reviews"><div class="rvh"><div><h2>Customer reviews</h2>'+sum+'</div>'+(RV.form||RV.sent?'':'<button class="btn btn-dark" data-rvopen>Write a review</button>')+'</div>'+form+
+ (l.length?'<div class="rvl2">'+show.map(rvItem).join("")+'</div>'+(l.length>3&&!RV.all?'<button class="btn btn-line rvmore" data-rvall>Show all '+l.length+' reviews</button>':''):'')+'</section>'}
+function rvPhotos(pid){var C=window.CATTLEMAN||{};if(!C.supabaseUrl||!C.anonKey||!rvList(pid).some(function(r){return r.np}))return;
+ var h={apikey:C.anonKey,"Content-Type":"application/json"};if(C.anonKey.indexOf("sb_")!==0)h.Authorization="Bearer "+C.anonKey;
+ fetch(C.supabaseUrl+"/rest/v1/rpc/get_review_photos",{method:"POST",headers:h,body:JSON.stringify({p:pid})}).then(function(r){return r.ok?r.json():{}}).then(function(m){RV.ph=m||{};var s=$("#reviews");if(s&&D&&D.p&&D.p.id===pid&&!RV.form){var y=window.scrollY;s.outerHTML=rvSection(D.p);window.scrollTo(0,y)}}).catch(function(){})}
+function rvRedraw(keep){var s=$("#reviews");if(!s||!D)return;var nm=$("#rvName")&&$("#rvName").value,bd=$("#rvBody")&&$("#rvBody").value;s.outerHTML=rvSection(D.p);if(keep){if($("#rvName"))$("#rvName").value=nm||"";if($("#rvBody"))$("#rvBody").value=bd||""}}
+function rvShrink(file,cb){var fr=new FileReader();fr.onload=function(){var im=new Image();im.onload=function(){var m=720,k=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);var q=.72,u=c.toDataURL("image/jpeg",q);while(u.length>150000&&q>.3){q-=.1;u=c.toDataURL("image/jpeg",q)}cb(u)};im.onerror=function(){cb(null)};im.src=fr.result};fr.onerror=function(){cb(null)};fr.readAsDataURL(file)}
+(function(){var root=document.getElementById("pdpPage");if(!root)return;
+ root.addEventListener("click",function(e){var t=e.target,b;
+  if(t.closest("[data-rvgo]")){e.preventDefault();var s=$("#reviews");s&&s.scrollIntoView({behavior:"smooth",block:"start"});return}
+  if(t.closest("[data-rvopen]")){RV.form=1;RV.sent=0;rvRedraw();var n=$("#rvName");n&&n.focus({preventScroll:true});var f=$("#rvForm");f&&f.scrollIntoView({behavior:"smooth",block:"center"});return}
+  if(t.closest("[data-rvclose]")){RV.form=0;RV.photos=[];RV.rating=0;rvRedraw();return}
+  if(t.closest("[data-rvall]")){RV.all=1;rvRedraw();return}
+  if(b=t.closest("[data-rvstar]")){RV.rating=+b.dataset.rvstar;$$("#rvPick button").forEach(function(x,i){x.classList.toggle("on",i<RV.rating)});return}
+  if(b=t.closest("[data-rvdel]")){RV.photos.splice(+b.dataset.rvdel,1);rvRedraw(1);return}
+  if(b=t.closest("[data-rvimg]")){var o=document.createElement("div");o.className="rvlb";o.innerHTML='<img src="'+b.dataset.rvimg+'" alt="Customer photo"><button aria-label="Close">×</button>';o.addEventListener("click",function(){o.remove()});document.body.appendChild(o);return}
+ });
+ root.addEventListener("change",function(e){var f=e.target;if(f.id!=="rvFile")return;var files=[].slice.call(f.files).slice(0,3-RV.photos.length),n=files.length;if(!n)return;
+  files.forEach(function(x){rvShrink(x,function(u){if(u)RV.photos.push(u);if(--n===0)rvRedraw(1)})})});
+ root.addEventListener("submit",function(e){if(e.target.id!=="rvForm")return;e.preventDefault();
+  var name=($("#rvName").value||"").trim(),body=($("#rvBody").value||"").trim(),er=$("#rvErr");
+  if($("#rvHp").value)return;
+  if(!name){er.textContent="Please enter your name.";return}
+  if(!RV.rating){er.textContent="Please choose a star rating.";return}
+  var btn=$("#rvSend");btn.disabled=true;btn.textContent="Sending…";
+  var C=window.CATTLEMAN||{},pl={pid:D.p.id,name:name,rating:RV.rating,body:body,photos:RV.photos},done=function(){RV.sent=1;RV.form=0;RV.photos=[];RV.rating=0;rvRedraw();var s=$("#reviews");s&&s.scrollIntoView({block:"nearest"})};
+  if(!C.supabaseUrl||!C.anonKey){done();return}
+  var h={apikey:C.anonKey,"Content-Type":"application/json"};if(C.anonKey.indexOf("sb_")!==0)h.Authorization="Bearer "+C.anonKey;
+  fetch(C.supabaseUrl+"/rest/v1/rpc/submit_review",{method:"POST",headers:h,body:JSON.stringify({r:pl})}).then(function(r){if(!r.ok)throw 0;done()}).catch(function(){btn.disabled=false;btn.textContent="Send review";er.textContent="Could not send. Check your connection and try again."})})})();
+
 };
 
 /* ---------- every frame takes its photo's own shape: whole photo, no bars, no cropping ---------- */
