@@ -812,3 +812,15 @@ a.rate.lnk{margin:6px 0 0;text-decoration:none;color:inherit}a.rate.lnk .stars i
 #pdpPage .buyrow .hp{display:none}
 #pdpPage .buy .btn{height:54px;border-radius:999px;font-size:17px;font-weight:800}
 body.pp main{padding-bottom:0}
+/* customer reviews: bigger, bolder writing */
+#reviews{font-weight:600}
+#reviews .rvh h2{font-size:32px;font-weight:900;letter-spacing:-.01em}
+#reviews .rvsum b{font-size:44px;font-weight:900}
+#reviews .rvsum small,#reviews .rvno{font-size:17px;font-weight:700}
+#reviews .rvt b{font-size:18px;font-weight:800}
+#reviews .rvt small{font-size:14px;font-weight:700}
+#reviews .rvi p{font-size:18px;font-weight:600;line-height:1.55}
+#reviews .rvf .f>span{font-size:15px;font-weight:800}
+#reviews .rvf input,#reviews .rvf textarea{font-size:18px;font-weight:600}
+#reviews .btn{font-size:17px;font-weight:800}
+#reviews .stars i{width:17px;height:17px}
