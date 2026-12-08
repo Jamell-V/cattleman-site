@@ -1301,3 +1301,19 @@ document.addEventListener("pointerdown", e => {
     sp.className = "rip"; sp.style.cssText = `width:${s}px;height:${s}px;left:${e.clientX - b.left - s / 2}px;top:${e.clientY - b.top - s / 2}px`; r.appendChild(sp); setTimeout(() => sp.remove(), 650);
   }
 }, { passive: true });
+
+/* Website editor: keep the menu row where it was (and the opened menu in view) whenever the screen redraws */
+(function () {
+  const _render = render;
+  render = function () {
+    const old = document.querySelector(".wenav .chips"), sl = old ? old.scrollLeft : null;
+    const out = _render.apply(this, arguments);
+    const c = document.querySelector(".wenav .chips");
+    if (c) {
+      if (sl != null) c.scrollLeft = sl;
+      const on = c.querySelector(".chip.on");
+      if (on) { const l = on.offsetLeft - c.offsetLeft, r = l + on.offsetWidth; if (l < c.scrollLeft + 8 || r > c.scrollLeft + c.clientWidth - 8) c.scrollLeft = Math.max(0, l - (c.clientWidth - on.offsetWidth) / 2) }
+    }
+    return out;
+  };
+})();
