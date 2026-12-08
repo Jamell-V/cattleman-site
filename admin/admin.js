@@ -1425,7 +1425,7 @@ document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => { });
 /* Remember where you are, so a refresh (or reopening the app soon after) puts you back on the same page */
 (function () {
-  const K = "cm_nav", SKIP = ["pay", "pickq"], KEYS = ["we", "ptab", "pcat", "sfilter", "period", "gfilter", "ofilter"];
+  const K = "cm_nav", SKIP = ["pay", "pickq"], KEYS = ["wsper", "we", "ptab", "pcat", "sfilter", "period", "gfilter", "ofilter"];
   const save = () => { try { if (!api.has()) { localStorage.removeItem(K); return } const o = { t: Date.now(), tab: S.tab, stack: S.stack.map(x => { const c = {}; for (const k in x) if (/^(string|number|boolean)$/.test(typeof x[k])) c[k] = x[k]; return c }), y: scrollY }; KEYS.forEach(k => { if (S[k] != null && typeof S[k] !== "object") o[k] = S[k] }); localStorage.setItem(K, JSON.stringify(o)) } catch (e) { } };
   try {
     const o = JSON.parse(localStorage.getItem(K) || "null");

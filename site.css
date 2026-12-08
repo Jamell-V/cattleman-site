@@ -724,3 +724,4 @@ body.pp #pdpPage{padding-top:0}
 /* loved hearts are red */
 html .heart[aria-pressed="true"]{color:#e11d48!important;background:#fff!important}
 html .heart[aria-pressed="true"] .ico,html .heart[aria-pressed="true"] svg{fill:#e11d48!important;stroke:#e11d48!important;color:#e11d48!important}
+.favgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.favgrid .card{min-width:0}

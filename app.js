@@ -360,12 +360,16 @@ var INFO={
  sizes:["Size guide",'<h4>Boots (EU)</h4><table><tr><th>EU</th><th>39</th><th>41</th><th>43</th><th>45</th></tr><tr><td>Foot (cm)</td><td>24.5</td><td>26</td><td>27.5</td><td>29</td></tr></table><h4>Hats</h4><p>Measure around your head, just above the ears and eyebrows. Pick the nearest size. Between sizes, choose the larger and add a hat liner.</p><table><tr><th>Size</th><th>55 cm</th><th>57 cm</th><th>59 cm</th><th>61 cm</th></tr><tr><td>Fits</td><td>Small</td><td>Medium</td><td>Large</td><td>X-Large</td></tr></table><h4>Shirts</h4><table><tr><th>Size</th><th>S</th><th>M</th><th>L</th><th>XL</th><th>XXL</th></tr><tr><td>Chest (in)</td><td>36</td><td>38–40</td><td>42</td><td>44–46</td><td>48</td></tr></table><h4>Belts</h4><p>Order your trouser size plus 2 inches. Example: a 34 waist wears a size 36 belt.</p>'],
  returns:["Returns & exchanges",'<p>Not quite right? Message us on WhatsApp within 7 days of receiving your order. Unworn items in their original condition can be exchanged for another size or colour.</p><p>Hats and boots should be tried on indoors so they stay in sellable condition.</p>'],
  faq:["How ordering works",'<h4>1. Choose</h4><p>Pick your pieces, size and colour, and add them to your bag.</p><h4>2. Send on WhatsApp</h4><p>Check out and we open WhatsApp with your order already written. Just press send.</p><h4>3. Confirm and pay</h4><p>We reply to confirm stock, delivery and your total, then you pay by mobile money, bank transfer or cash on delivery.</p>']};
+function openFavs(){var L=wish.map(function(id){return P.filter(function(p){return p.id===id})[0]}).filter(Boolean);$("#infoSheet").innerHTML='<div class="dh"><h3>My favourites</h3><button class="xc" data-x aria-label="Close">'+ic("close")+'</button></div><div class="dbody">'+(L.length?'<div class="favgrid">'+L.map(cardHTML).join("")+'</div>':'<p style="text-align:center;padding:24px 8px;font-weight:600">No favourites yet. Tap the heart on any piece to save it here.</p>')+'</div>';openOv("#info")}
+function favCount(){var n=wish.length;$$("[data-favs] .fc").forEach(function(x){x.textContent=n?" ("+n+")":""})}
+document.addEventListener("click",function(e){var b=e.target.closest("[data-favs]");if(b){e.preventDefault();openFavs()}});
+favCount();
 function openInfo(k){var i=INFO[k];if(!i)return;$("#infoSheet").innerHTML='<div class="dh"><h3>'+i[0]+'</h3><button class="xc" data-x aria-label="Close">'+ic("close")+'</button></div><div class="dbody">'+i[1]+'</div>';openOv("#info")}
 $("#infoSheet").addEventListener("click",function(e){if(e.target.closest("[data-x]"))closeAny("info")});
 document.addEventListener("click",function(e){var b=e.target.closest("footer [data-info]");if(b)openInfo(b.dataset.info)});
 
 /* ---------- global delegation ---------- */
-function toggleHeart(b){var id=b.dataset.heart,i=wish.indexOf(id);if(i>-1)wish.splice(i,1);else wish.push(id);save();$$('[data-heart="'+id+'"]').forEach(function(x){x.setAttribute("aria-pressed",wish.indexOf(id)>-1)});if(i<0)toast("Saved to favourites")}
+function toggleHeart(b){var id=b.dataset.heart,i=wish.indexOf(id);if(i>-1)wish.splice(i,1);else wish.push(id);save();$$('[data-heart="'+id+'"]').forEach(function(x){x.setAttribute("aria-pressed",wish.indexOf(id)>-1)});favCount();if(i<0)toast("Saved to favourites")}
 document.addEventListener("click",function(e){var t=e.target,b;
  if(t.closest("#cart")||t.closest("#info"))return;
  if(b=t.closest("[data-heart]")){e.stopPropagation();e.preventDefault();toggleHeart(b);return}
