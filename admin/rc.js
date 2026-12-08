@@ -6,7 +6,13 @@ function rcHTML(o, mode) {
   const wa = (S.settings.wa || "260766127803").replace(/\D/g, ""), waShow = "+" + wa.replace(/^(\d{3})(\d{3})(\d{3})(\d{3})$/, "$1 $2 $3 $4");
   const logo = `<img class="lg" src="${(mode && mode.logo) || new URL("../photos/logo.png", location.href).href}" alt="${esc(BIZ())}">`;
   const qty = o.items.reduce((s, i) => s + (+i.qty || 0), 0), sub = +o.subtotal || o.items.reduce((s, i) => s + i.qty * i.price, 0), fee = +o.delivery_fee || 0;
-  const rows = o.items.map(i => { const meta = [i.colour, i.size && i.size !== "One size" ? "Size " + i.size : ""].filter(Boolean).join(" · "); return `<div class="it"><div class="n"><b>${esc(i.name)}</b>${meta ? `<small>${esc(meta)}</small>` : ""}<small>${i.qty} × ${n2(i.price)}</small></div><div class="a">${n2(i.qty * i.price)}</div></div>` }).join("");
+  /* pre-order or in stock, and when to expect it */
+  const note = o.note || "", isPre = i => !!i.pre || note.includes("PRE-ORDER: " + i.name), nPre = o.items.filter(isPre).length;
+  const day = n => new Date(d.getTime() + n * 864e5).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  const preEta = (/(?:^| · )ETA ([^·]+?)(?= · |$)/.exec(note)?.[1] || o.items.find(i => isPre(i) && i.eta)?.eta || day(10) + " – " + day(14)).trim();
+  const inTime = o.delivery === "lusaka" ? "Delivery within 2 hours" : o.delivery === "nation" ? "Courier delivery in 1 to 2 days" : o.source === "manual" ? "" : "Ready for collection within 30 minutes";
+  const when = o.status === "cancelled" ? "" : (nPre < o.items.length && inTime ? `<div class="when in"><small>In-stock items</small><b>${inTime}</b></div>` : "") + (nPre ? `<div class="when pre"><small>Pre-order items · expected delivery</small><b>${esc(preEta)}</b></div>` : "");
+  const rows = o.items.map(i => { const meta = [i.colour, i.size && i.size !== "One size" ? "Size " + i.size : ""].filter(Boolean).join(" · "); return `<div class="it"><div class="n"><b>${esc(i.name)}</b><em class="${isPre(i) ? "pre" : "in"}">${isPre(i) ? "PRE-ORDER" : "IN STOCK"}</em>${meta ? `<small>${esc(meta)}</small>` : ""}<small>${i.qty} × ${n2(i.price)}</small></div><div class="a">${n2(i.qty * i.price)}</div></div>` }).join("");
   return `<!doctype html><html><head><meta charset="utf-8"><title>Receipt ${no}</title><meta name="viewport" content="width=device-width,initial-scale=1">
 ${mode && mode.pdf ? "" : '<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800;900&display=swap" rel="stylesheet">'}
 <style>
@@ -21,6 +27,9 @@ body{font-family:Nunito,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neu
 .to{padding:0 6px 10px}.to small{display:block;font-size:13px;font-weight:800;letter-spacing:.14em;color:#8a91a8;text-transform:uppercase}.to b{font-size:22px;font-weight:900}.to span{display:block;font-size:16px;color:#6b7390;font-weight:700}
 .dash{border-top:2px dashed #d9dcea;margin:10px 0}
 .it{display:flex;justify-content:space-between;gap:16px;padding:10px 6px}.it .n b{display:block;font-size:20px;font-weight:800;line-height:1.25}.it .n small{display:block;font-size:15px;color:#7a8199;font-weight:700;margin-top:2px}.it .a{font-weight:900;font-size:20px;white-space:nowrap}
+.it .n em{display:inline-block;font-style:normal;font-size:12.5px;font-weight:900;letter-spacing:.08em;padding:3px 10px;border-radius:99px;margin:4px 0 1px}
+em.in,.when.in{background:#e6f6ec;color:#11813a}em.pre,.when.pre{background:#fff1da;color:#9a5b00}
+.when{border-radius:16px;padding:12px 20px;margin-bottom:8px}.when small{display:block;font-size:12.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase}.when b{display:block;font-size:19px;font-weight:900;margin-top:2px}
 .kv{display:flex;justify-content:space-between;padding:5px 6px;font-size:17.5px;font-weight:700;color:#4a5169}.kv b{color:#1b2033;font-weight:900}
 .tot{display:flex;justify-content:space-between;align-items:center;background:#1b2033;color:#fff;border-radius:22px;padding:18px 22px;margin:14px 0 10px}.tot span{font-size:16px;font-weight:800;letter-spacing:.18em}.tot b{font-size:34px;font-weight:900;letter-spacing:-.01em}
 .bal{display:flex;justify-content:space-between;padding:14px 20px;border-radius:16px;background:#fdecee;color:#c8102e;font-weight:900;font-size:20px;margin-top:8px}
@@ -34,7 +43,7 @@ body{font-family:Nunito,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neu
 <div class="hd">${logo}</div>
 <div class="meta"><div><b>RECEIPT</b><small>${no}</small></div><div class="r"><b>${dt}</b><small>${tm}</small></div></div>
 <div class="to"><small>Billed to</small><b>${esc(o.customer_name || "Walk-in Customer")}</b>${o.phone ? `<span>${esc(o.phone)}</span>` : ""}${o.delivery && o.delivery !== "pickup" && o.address ? `<span>${esc(o.address)}</span>` : ""}</div>
-<div class="dash"></div>${rows}<div class="dash"></div>
+<div class="dash"></div>${rows}<div class="dash"></div>${when}
 <div class="kv"><span>Items</span><b>${qty}</b></div><div class="kv"><span>Subtotal</span><b>${n2(sub)}</b></div>${fee ? `<div class="kv"><span>Delivery</span><b>${n2(fee)}</b></div>` : ""}
 <div class="tot"><span>TOTAL · ZMW</span><b>${n2(total)}</b></div>
 <div class="kv"><span>Paid${o.pay?.method ? " · " + esc(o.pay.method) : ""}</span><b>${n2(paid)}</b></div>
