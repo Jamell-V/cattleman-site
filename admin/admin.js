@@ -1016,12 +1016,13 @@ function orderSheet(o) {
   ${webPayCard(o)}
   <div class="card" style="margin-top:12px">${o.items.map(i => `<div class="kv"><span style="color:var(--ink)">${esc(i.name)}${i.pre ? ' <span class="pill blue">Pre-order</span>' : ""}<br><small style="color:var(--mute)">${esc(i.colour)}${i.size && i.size !== "One size" ? " · " + esc(i.size) : ""} × ${i.qty}${i.eta ? " · ready " + esc(i.eta) : ""}</small></span><b>${n2(i.price * i.qty)}</b></div>`).join("")}
   <div class="kv"><span>Subtotal</span><b>${n2(o.subtotal)}</b></div><div class="kv"><span>Delivery</span><b>${o.delivery_fee ? n2(o.delivery_fee) : "Free"}</b></div><div class="kv t"><span>Total</span><b>${n2(o.total)}</b></div></div>
+  <div class="foot flow"><div class="btns">${next.map(([s, l, c]) => `<button class="${c}" data-act="status" data-id="${o.id}" data-v="${s}">${l}</button>`).join("")}</div></div>
   ${COUNTED.includes(o.status) ? `<div class="card" style="margin-top:12px"><div class="kv" style="padding-top:0"><span>Payment${o.pay?.method ? " · " + esc(o.pay.method) : ""}</span><span class="pill ${ps}">${ps}</span></div><div class="kv"><span>Paid</span><b>${n2(paid)}</b></div><div class="kv"><span>Balance</span><b class="${bal ? "down" : ""}">${n2(bal)}</b></div>
   ${bal ? `<label class="fl"><span>Amount received now</span><input type="number" inputmode="decimal" data-op value="${S.sheet.amt ?? bal}"></label><div class="btns"><button class="b-main b-sm" style="flex:1;height:50px" data-act="recpay" data-id="${o.id}">Record payment</button></div>` : ""}</div>` : ""}
   <div class="two" style="margin-top:12px"><button class="btn line" data-act="rcshare" data-id="${o.id}">${ic("share")} Share PDF</button><button class="btn line" data-act="rcprint" data-id="${o.id}">${ic("print")} Print</button></div>
   <button class="btn line wide" style="margin-top:12px" data-act="rcsave" data-id="${o.id}">${ic("dl")} Save PDF to phone</button>
   <p style="color:var(--mute);font-size:13px;margin-top:10px">${o.stock_applied ? "Stock has been taken off for this order." : "Confirming this order will take the items off your stock."}</p>
-  </div><div class="foot"><div class="btns">${next.map(([s, l, c]) => `<button class="${c}" data-act="status" data-id="${o.id}" data-v="${s}">${l}</button>`).join("")}</div></div>`;
+  </div>`;
 }
 /* ---------------- generic records ---------------- */
 const KINDS = {
