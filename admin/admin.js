@@ -663,6 +663,7 @@ const needSql = () => '<div class="card"><b>One more setup step</b><p style="col
 
 /* ---------------- MORE ---------------- */
 /* ---- MORE ---- */
+function builtBy() { return '<div class="built"><span class="bl"></span><p>Built by <b>Cattleman Westernware</b></p></div>' }
 function moreTab() {
   const grp = (t, items) => `<div class="mg"><h3>${t}</h3><div class="card flush">${items.map(([i, l, s, act, v, tone]) => `<button class="mrow" data-act="${act}" data-v="${v}"><span class="mi ${tone}">${ic(i)}</span><span class="m"><b>${l}</b><small>${s}</small></span>${ic("chev")}</button>`).join("")}</div></div>`;
   return `<div class="bar"><h1>More</h1></div><main><div class="bizcard">${topo()}<div class="bc-in"><label class="bav" aria-label="Change profile picture"><span class="logo">${AV()}</span><span class="cam">${ic("camera")}</span><input type="file" accept="image/*" data-upav="1"></label>
@@ -672,7 +673,7 @@ function moreTab() {
   ${grp("Business", [["search", "Search", "Find products, customers, orders and pages", "page", "gsearch", "t-p"], ["report", "Currency & calculator", "Live rates to Kwacha, converter, calculators", "page", "fx", "t-g"], ["store", "Pre-order", S.products.filter(p => p.preorder).length + " items open for pre-order", "page", "preorder", "t-o"], ["users", "Customers", "Everyone who buys from you", "page", "customers", "t-p"], ["truck", "Suppliers", "Who you buy stock from", "page", "suppliers", "t-v"], ["quote", "Quotations", "Price quotes for customers", "page", "quotes", "t-g"], ["bill", "Bills", "Money you owe", "page", "bills", "t-b"]])}
   ${grp("Stock & Sales", [["sales", "Transactions", "Every sale and order", "gosales", "", "t-g"], ["reorder", "Reorder suggestions", "Products running low", "gostock", "low", "t-r"], ["daycl", "Close the day", "Today's takings and expenses", "page", "close", "t-t"], ["report", "Reports", "Profit, sales and payments", "page", "reports", "t-s"], ["dl", "Export Data", "Orders as a spreadsheet", "csv", "", "t-t"]])}
   ${grp("Website", [["web", "Website Editor", "Banner, categories, words, colours, font, menu", "page", "webedit", "t-p"], ["sliders", "Store settings", "Delivery fees, WhatsApp, social links", "page", "settings", "t-o"], ["bell", "Notifications", notifCount() + " things need attention", "page", "notifs", "t-r"]])}
-  ${grp("App", [["sliders", "Appearance", "Normal, frosted or glass look", "page", "look", "t-v"], ["dl", "Backup & restore", "Save all your settings to a file", "page", "backup", "t-s"], ["out", REMOTE ? "Log out" : "Reset demo data", REMOTE ? "Sign out of this device" : "Clear practice data", REMOTE ? "logout" : "resetdemo", "", "t-r"]])}</main>`;
+  ${grp("App", [["sliders", "Appearance", "Normal, frosted or glass look", "page", "look", "t-v"], ["dl", "Backup & restore", "Save all your settings to a file", "page", "backup", "t-s"], ["out", REMOTE ? "Log out" : "Reset demo data", REMOTE ? "Sign out of this device" : "Clear practice data", REMOTE ? "logout" : "resetdemo", "", "t-r"]])}${builtBy()}</main>`;
 }
 const TABS = { home: homeTab, orders: salesTab, products: stockTab, exp: expensesTab, more: moreTab };
 
@@ -1049,11 +1050,11 @@ const bkMake = () => { const prefs = {}; BKKEYS.forEach(k => { try { const v = l
 const bkLast = () => { try { return localStorage.getItem("cm_bkat") || "" } catch (e) { return "" } };
 const backupPage = () => { const last = bkLast(), n = Object.keys(S.settings || {}).length;
   return pageBar("Backup & restore") + `<main style="padding-top:16px">
-  <div class="card"><b style="font-size:19px">Back up your settings</b><p style="color:var(--mute);margin:6px 0 14px">Saves your website settings, colours, banners, words, delivery fees, social links and app preferences into one file on this phone.</p>
+  <div class="card"><b style="font-size:19px">Back up your settings</b><p style="color:var(--mute);margin:6px 0 14px">Saves your website settings, colours, banners, words, delivery fees, social links and app preferences into one file. Your phone then asks where to keep it: choose <b>Save to device</b>, <b>Files</b> or <b>Drive</b>.</p>
   <button class="btn" data-act="bkdl" style="width:100%">${ic("dl")} Back up now</button>
   <p style="color:var(--mute);margin-top:10px;font-size:13.5px">${last ? "Last backup: " + esc(new Date(last).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })) : "No backup made on this phone yet."}</p></div>
-  <div class="card" style="margin-top:12px"><b style="font-size:19px">Restore from a backup</b><p style="color:var(--mute);margin:6px 0 14px">Pick a backup file. Your current settings are replaced by the ones in the file.</p>
-  <label class="btn line" style="width:100%;cursor:pointer">Choose backup file<input type="file" accept=".json,application/json" data-bkrestore hidden></label></div>
+  <div class="card" style="margin-top:12px"><b style="font-size:19px">Restore from a backup</b><p style="color:var(--mute);margin:6px 0 14px">Tap the button and your phone's Files opens. Find your CATTLEMAN backup file and pick it. Your current settings are replaced by the ones in the file.</p>
+  <label class="btn line" style="width:100%;cursor:pointer">Open my files to choose a backup<input type="file" accept=".json,application/json,*/*" data-bkrestore hidden></label></div>
   <div class="card" style="margin-top:12px"><b>What is included</b><p style="color:var(--mute);margin-top:6px">${n} website setting${n === 1 ? "" : "s"}, appearance, currency choices and AI notes.<br>Not included: products, orders and photos (they stay safe online), your login, and your Gemini key, for your safety.</p></div></main>` };
 const settingsPage = () => pageBar("Website settings") + `<main style="padding-top:16px">${settings()}</main>`;
 function profilePage() {
@@ -1066,7 +1067,7 @@ function profilePage() {
   <button class="b-main bfull" data-act="saveset" style="margin-top:20px">Save profile</button></div>
   <div class="mg"><h3>Settings</h3><div class="card flush">${[["web", "Website Editor", "Banner, categories, words, colours, font, menu", "webedit", "t-p"], ["sliders", "Store settings", "Delivery fees, WhatsApp, social links", "settings", "t-o"], ["bell", "Notifications", notifCount() + " things need attention", "notifs", "t-r"], ["phone", "Install on your phone", "Add to home screen", "install", "t-s"]].map(([i, l, sub, p, t]) => `<button class="mrow" data-act="page" data-v="${p}"><span class="mi ${t}">${ic(i)}</span><span class="m"><b>${l}</b><small>${sub}</small></span>${ic("chev")}</button>`).join("")}</div></div>
   <a class="btn line wide" style="margin-top:16px" href="../index.html" target="_blank" rel="noopener">${ic("web")} View website</a>
-  ${REMOTE ? '<button class="btn bad wide" style="margin-top:12px" data-act="logout">Log out</button>' : '<button class="btn bad wide" style="margin-top:12px" data-act="resetdemo">Reset demo data</button>'}</main>`;
+  ${REMOTE ? '<button class="btn bad wide" style="margin-top:12px" data-act="logout">Log out</button>' : '<button class="btn bad wide" style="margin-top:12px" data-act="resetdemo">Reset demo data</button>'}${builtBy()}</main>`;
 }
 const SCREENS = { smhist: smHistPage, gsearch: gsPage, fx: fxPage, look: lookPage, smart: smartPage, profile: profilePage, pickq: pickqScreen, webedit: webeditPage, pos: posScreen, pay: payScreen, product: productScreen, preorder: preorderPage, customers: customersPage, suppliers: suppliersPage, bills: billsPage, quotes: quotesPage, close: closePage, reports: reportsPage, notifs: notifsPage, install: installPage, backup: backupPage, settings: settingsPage };
 /* ---------------- events ---------------- */
@@ -1083,7 +1084,17 @@ document.addEventListener("click", async e => {
       case "scrim": case "mclose": S.modal = null; render(); return;
       case "login": { const em = $("#le").value.trim(), pw = $("#lp").value; if (!em || !pw) { $("#lerr").textContent = "Enter your email and password."; return } b.disabled = true; try { await api.login(em, pw); S.err = ""; await load() } catch (er) { S.err = er.message; render() } return }
       case "logout": api.logout(); S.products = []; S.orders = []; reset(); render(); return;
-      case "bkdl": { const b = bkMake(), d = new Date(), nm = "CATTLEMAN-backup-" + d.toISOString().slice(0, 10) + ".json"; const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(b, null, 2)], { type: "application/json" })); a.download = nm; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove() }, 1500); try { localStorage.setItem("cm_bkat", b.at) } catch (e) { } toast("Backup saved: " + nm); rr(); break }
+      case "bkdl": {
+        const b = bkMake(), d = new Date(), nm = "CATTLEMAN-backup-" + d.toISOString().slice(0, 10) + ".json", json = JSON.stringify(b, null, 2), file = new File([json], nm, { type: "application/json" });
+        const mark = () => { try { localStorage.setItem("cm_bkat", b.at) } catch (e) { } };
+        const dl = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(file); a.download = nm; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove() }, 1500); mark(); toast("Backup saved to your Downloads: " + nm); rr() };
+        try {
+          if (window.showSaveFilePicker) { const h = await showSaveFilePicker({ suggestedName: nm, types: [{ description: "CATTLEMAN backup", accept: { "application/json": [".json"] } }] }); const w = await h.createWritable(); await w.write(json); await w.close(); mark(); toast("Backup saved to your files: " + nm); rr() }
+          else if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: nm }); mark(); toast("Backup saved: " + nm); rr() }
+          else dl();
+        } catch (er) { if (er && er.name === "AbortError") { toast("Backup cancelled"); break } dl() }
+        break
+      }
       case "resetdemo": localStorage.removeItem("cm_demo"); localStorage.removeItem("cm_cart"); localStorage.removeItem("cm_held"); location.reload(); return;
       case "reload": await load(); return;
       case "seed": { b.disabled = true; toast("Loading products… please wait"); let i = 0; for (const p of P) { const { i: _i, out, ...d } = p; const stock = {}; p.col.forEach((c, ci) => p.sz.forEach(s => { stock[ci + "|" + s] = out.includes(s) ? 0 : 10 })); await api.saveProduct({ ...d, id: p.id, active: true, genders: p.genders || [], stock, sort: i++ }) } S.products = await api.products(); toast("Done. " + S.products.length + " products loaded"); render(); return }
