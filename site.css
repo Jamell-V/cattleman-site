@@ -697,3 +697,9 @@ header.site{background:#fbf8f3!important}
 /* product photos are shown whole (never cropped); the frame takes the photo's own edge colour so there is no visible border */
 .card .ph img,.card .ph.photo img,.gal-main img,.gal-thumbs img,.th img,.t img,.slide img,.relrow img{object-fit:contain!important;object-position:center!important;background:transparent}
 .card .ph,.gal-main,.gal-thumbs button,.th,.t{background-color:#fff}
+
+/* tighter gap under the header on inner pages (collections, all products, best sellers, product) */
+body.pp section{padding-block-start:4px!important}
+body.pp .crumbs{padding-top:10px;padding-bottom:12px}
+body.pp #pdpPage{padding-top:0}
+@media(min-width:900px){body.pp section{padding-block-start:14px!important}}
