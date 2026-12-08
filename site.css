@@ -830,3 +830,5 @@ html .card .meta .price{font-weight:800!important}
 html .sheet,html .sheet p,html .sheet td,html .sheet th,html .sheet li,html .sheet small,html .sheet label,html .sheet span,html .sheet div,html .sheet a{font-weight:600!important}
 html .sheet h1,html .sheet h2,html .sheet h3,html .sheet h4,html .sheet b,html .sheet strong,html .sheet th,html .sheet .price,html .sheet button{font-weight:800!important}
 html .sheet td,html .sheet p{color:var(--ink,#1a1a1a)}
+html #reviews .btn,html #reviews .btn-dark,html #reviews .btn-line,html .rvmore{background:transparent!important;color:var(--ink,#111)!important;border:2px solid var(--ink,#111)!important;border-radius:999px!important;box-shadow:none!important;font-weight:800!important}
+html #reviews .btn:active{background:var(--ink,#111)!important;color:#fff!important}
