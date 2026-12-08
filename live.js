@@ -126,6 +126,7 @@ function applyLayout(s){
   css+="html #shop .card .nm a{height:"+ph+"px!important;line-height:"+(ph-2*pl)+"px!important;border:"+(pl>0?pl+"px solid "+(ps==="plain"?"var(--ink)":pc):"0")+"!important;color:"+(ps==="plain"?"var(--ink)":tc)+"!important;box-shadow:"+sh+"!important;"+(ps==="plain"?"background:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important":"background:rgba(205,201,195,"+(po/100)+")!important;-webkit-backdrop-filter:blur("+pb+"px) saturate(1.3)!important;backdrop-filter:blur("+pb+"px) saturate(1.3)!important")+"}"}
  if(has("bannerW")){var bw=+L.bannerW;css+="@media(max-width:700px){html .hero{width:calc((100vw - 16px)*"+(bw/100)+"/.9)!important}}@media(min-width:701px){html .hero{width:min(1600px,calc(100vw*"+(bw/100)+"))!important}}"}
  if(has("pdpImg"))css+="@media(max-width:700px){html #pdpPage .pgal{width:"+(+L.pdpImg)+"%!important}}@media(min-width:701px){html #pdpPage .pgal{width:"+(+L.pdpImg)+"%!important;margin-inline:auto}}";
+ if(has("rvMax"))window.RVMAX=+L.rvMax;
  if(has("pdpFs"))css+="html #pdpPage .pinfo{zoom:"+(+L.pdpFs/100)+"!important}";
  if(has("pageGap")){var pg=+L.pageGap;css+="html body.pp section{padding-block-start:"+pg+"px!important}@media(min-width:900px){html body.pp section{padding-block-start:"+(pg+10)+"px!important}}"}
  var rr={square:"6px",round:"40px"}[L.radius];if(rr)css+=":root{--r:"+rr+"}.hero,.story-art,.gt,.tile .im{border-radius:"+rr+"!important}";
