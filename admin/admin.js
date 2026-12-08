@@ -623,18 +623,18 @@ function salesTab() {
   let list;
   if (S.sfilter === "products") {
     const m = {}; counted.forEach(o => o.items.forEach(i => { const x = (m[i.id] ||= { id: i.id, n: i.name, q: 0, r: 0 }); x.q += i.qty; x.r += i.qty * i.price }));
-    const rows = Object.values(m).sort((a, b) => b.r - a.r);
+    const rows = sortProducts(Object.values(m));
     list = rows.length ? `<div class="card flush">${rows.map(x => { const p = prodOf(x.id); return `<button class="row" ${p ? `data-act="prod" data-id="${esc(x.id)}"` : ""}><span class="th" style="${p ? thumb(p) : ""}"></span><span class="m"><b>${esc(x.n)}</b><small>${x.q} sold</small></span><span class="r"><b>${n2(x.r)}</b></span></button>` }).join("")}</div>` : emptyBox("box", "No Products Sold");
   } else {
-    const f = S.sfilter, rows = f === "pending" ? pending() : counted.filter(o => payStatus(o) === f);
+    const f = S.sfilter, rows = sortOrders(f === "pending" ? pending() : counted.filter(o => payStatus(o) === f));
     list = rows.length ? `<div class="card flush">${rows.map(orderRow).join("")}</div>` : emptyBox("sales", f === "pending" ? "No pending orders" : "No " + f + " sales", f === "pending" ? "<p>New website orders show up here.</p>" : "");
   }
   const chip = (id, l, dot, n) => `<button class="chip ${S.sfilter === id ? "on" : ""}" data-act="sfilter" data-v="${id}">${dot ? `<span class="dot" style="background:${dot}"></span>` : ""}${l}${n ? `<span class="n">${n}</span>` : ""}</button>`;
   return `<div class="bar"><span class="spacer"></span><button class="sq" data-act="csv" aria-label="Download sales">${ic("dl")}</button><button class="pbtn" data-act="newsale">${ic("plus")}Sale</button></div>
   <main><button class="period" data-act="periodpick">${PERIODS[S.period]} ${ic("chevd")}</button>
   <div class="hero">${PAT.replace('class="pat"', 'class="pat"')}<div class="lbl">${{ sales: "Total Sales", cost: "Cost of goods", gp: "Gross Profit" }[v]} ${eye()}</div><div class="big">${mk(num)}</div>
-  <div class="tabs3">${[["sales", "Total Sales"], ["cost", "Cost"], ["gp", "Gross Profit"]].map(([k, l]) => `<button class="${v === k ? "on" : ""}" data-act="stab" data-v="${k}">${l}</button>`).join("")}<button class="flt" data-act="periodpick" aria-label="Change period">${ic("sliders")}</button></div></div>
-  <div class="chips" style="margin-top:16px">${chip("products", "Products")}${chip("pending", "Pending", "", pc)}${chip("paid", "Paid", "#12b886")}${chip("unpaid", "Unpaid", "#f59f00")}${chip("partial", "Partial", "#f59f00")}</div>
+  <div class="tabs3">${[["sales", "Total Sales"], ["cost", "Cost"], ["gp", "Gross Profit"]].map(([k, l]) => `<button class="${v === k ? "on" : ""}" data-act="stab" data-v="${k}">${l}</button>`).join("")}<button class="flt" data-act="sortpick" aria-label="Sort">${ic("sliders")}</button></div></div>
+  <div class="chips three">${chip("products", "Products")}${chip("pending", "Pending", "", pc)}${chip("paid", "Paid", "#12b886")}${chip("unpaid", "Unpaid", "#f59f00")}${chip("partial", "Partial", "#f59f00")}</div>
   <div style="margin-top:16px">${list}</div></main>`;
 }
 
@@ -861,7 +861,7 @@ const cartSub = () => sum(S.cart, l => Math.max(0, l.qty * l.price - (+l.disc ||
 const varStock = (p, ci, s) => tracked(p) ? +(p.stock[ci + "|" + s] || 0) : Infinity;
 function modalHTML() {
   const m = S.modal; if (!m) return "";
-  const body = { addcart: addCartModal, cart: cartModal, held: heldModal, cust: custPickModal, receipt: receiptModal, addstock: addStockModal, period: periodModal, export: exportModal, xp: xpModal, eper: eperModal, cash: cashModal, hper: hperModal }[m.type](m);
+  const body = { addcart: addCartModal, cart: cartModal, held: heldModal, cust: custPickModal, receipt: receiptModal, addstock: addStockModal, period: periodModal, ssort: ssortModal, export: exportModal, xp: xpModal, eper: eperModal, cash: cashModal, hper: hperModal }[m.type](m);
   return `<div class="scrim" data-act="scrim"><div class="modal ${m.tall ? "tall" : ""} ${m.pos ? "pos" : ""}" role="dialog">${body}</div></div>`;
 }
 const mhead = (t, extra = "") => `<div class="grab"></div><div class="mhead"><h3>${t}</h3>${extra}<button class="x" data-act="mclose" aria-label="Close">${ic("x")}</button></div>`;
@@ -890,6 +890,19 @@ function hperModal(m) {
 function eperModal(m) {
   const X = S.xper || { per: "month" };
   return mhead("Show expenses for") + XPER.map(([k, l]) => `<button class="pick ${X.per === k ? "on" : ""}" data-act="seper" data-v="${k}"><span class="m"><b>${l}</b></span>${X.per === k ? `<span class="ck">${ic("check")}</span>` : ""}</button>`).join("") + (X.per === "custom" ? `<div class="two xpdates" style="margin-top:12px"><label class="f"><span>From</span><input type="date" data-xed="from" value="${esc(X.from || "")}"></label><label class="f"><span>To</span><input type="date" data-xed="to" value="${esc(X.to || "")}"></label></div><div class="btns"><button class="b-main" data-act="mclose">Show these dates</button></div>` : "");
+}
+/* ---------------- SALES SORTING ---------------- */
+const SSORT = {
+  p: [["rev", "wallet", "Top revenue", "Biggest earners first"], ["qty", "report", "Most sold", "Highest quantity first"], ["low", "down", "Least sold", "Slow movers first"], ["az", "list", "Name A to Z", "Alphabetical"]],
+  o: [["new", "clock", "Newest first", "Latest sales on top"], ["old", "cal", "Oldest first", "Earliest sales on top"], ["high", "up", "Highest amount", "Biggest sales first"], ["lowest", "down", "Lowest amount", "Smallest sales first"], ["az", "user", "Customer A to Z", "Alphabetical"]]
+};
+const ssKind = () => S.sfilter === "products" ? "p" : "o";
+const ssCur = k => { const v = k === "p" ? S.ssp : S.sso; return SSORT[k].some(x => x[0] === v) ? v : SSORT[k][0][0] };
+const sortProducts = rows => { const v = ssCur("p"); return rows.sort((a, b) => v === "qty" ? b.q - a.q : v === "low" ? a.q - b.q : v === "az" ? String(a.n).localeCompare(String(b.n)) : b.r - a.r) };
+const sortOrders = rows => { const v = ssCur("o"), t = o => +new Date(o.created_at); return [...rows].sort((a, b) => v === "old" ? t(a) - t(b) : v === "high" ? b.total - a.total : v === "lowest" ? a.total - b.total : v === "az" ? String(a.customer_name || "Walk-in").localeCompare(String(b.customer_name || "Walk-in")) : t(b) - t(a)) };
+function ssortModal() {
+  const k = ssKind(), cur = ssCur(k);
+  return mhead(k === "p" ? "Sort products" : "Sort sales") + `<div class="srt">${SSORT[k].map(([v, i, l, sub]) => `<button class="${cur === v ? "on" : ""}" data-act="setssort" data-v="${v}"><span class="si">${ic(i)}</span><span class="m"><b>${l}</b><small>${sub}</small></span><span class="rd">${cur === v ? ic("check") : ""}</span></button>`).join("")}</div>`;
 }
 function periodModal() {
   return mhead("Show sales for") + Object.entries(PERIODS).map(([k, l]) => `<button class="pick ${S.period === k ? "on" : ""}" data-act="setperiod" data-v="${k}"><span class="m"><b>${l}</b></span>${S.period === k ? `<span class="ck">${ic("check")}</span>` : ""}</button>`).join("");
@@ -1289,6 +1302,8 @@ document.addEventListener("click", async e => {
       case "expper": S.modal = { type: "eper" }; render(); return;
       case "seper": (S.xper ||= {}).per = v; if (v === "custom") render(); else { S.modal = null; render() } return;
       case "setperiod": S.period = v; S.modal = null; render(); return;
+      case "sortpick": S.modal = { type: "ssort" }; render(); return;
+      case "setssort": if (ssKind() === "p") S.ssp = v; else S.sso = v; S.modal = null; render(); return;
       case "stab": S.stab = v; render(); return;
       case "sfilter": S.sfilter = v; render(); return;
       case "pcat": S.pcat = v; render(); return;
@@ -1488,7 +1503,7 @@ document.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.id
 if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => { });
 /* Remember where you are, so a refresh (or reopening the app soon after) puts you back on the same page */
 (function () {
-  const K = "cm_nav", SKIP = ["pay", "pickq"], KEYS = ["wsper", "we", "ptab", "pcat", "sfilter", "period", "gfilter", "ofilter"];
+  const K = "cm_nav", SKIP = ["pay", "pickq"], KEYS = ["wsper", "we", "ptab", "pcat", "sfilter", "period", "gfilter", "ofilter", "ssp", "sso"];
   const save = () => { try { if (!api.has()) { sessionStorage.removeItem(K); return } const o = { t: Date.now(), tab: S.tab, stack: S.stack.map(x => { const c = {}; for (const k in x) if (/^(string|number|boolean)$/.test(typeof x[k])) c[k] = x[k]; return c }), y: scrollY }; KEYS.forEach(k => { if (S[k] != null && typeof S[k] !== "object") o[k] = S[k] }); sessionStorage.setItem(K, JSON.stringify(o)) } catch (e) { } };
   try {
     const o = JSON.parse(sessionStorage.getItem(K) || "null");

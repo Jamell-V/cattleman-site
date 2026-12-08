@@ -996,3 +996,14 @@ svg.i.s{fill:currentColor!important;stroke:none!important;fill-rule:evenodd}
 svg.i:not(.s),.pko i svg,.pkdi svg{stroke-width:2.9!important}
 /* heavier menu titles on the More / settings list */
 .mrow .m b{font-weight:900!important}
+/* sales filters: three at a time, clear of the screen edges */
+.chips.three{margin:13px 0 0;padding:4px 2px 8px;gap:8px;scroll-snap-type:x mandatory;scroll-padding:0 2px}
+.chips.three .chip{flex:0 0 calc((100% - 16px)/3);min-width:0;justify-content:center;padding-left:6px;padding-right:6px;gap:6px;scroll-snap-align:start}
+/* sort pop-up */
+.srt{display:grid;gap:10px;margin-top:6px}
+.srt button{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:13px 14px;border-radius:20px;background:#f6f7fb;border:2px solid transparent;transition:transform .15s ease,background .2s ease,border-color .2s ease}
+.srt button:active{transform:scale(.98)}
+.srt .si{width:44px;height:44px;border-radius:15px;background:#fff;color:var(--pri);display:grid;place-items:center;flex:none;box-shadow:0 6px 12px -8px rgba(36,44,110,.45)}
+.srt .m{flex:1;min-width:0}.srt b{display:block;font-size:16px;font-weight:800;color:var(--ink)}.srt small{display:block;font-size:13px;font-weight:600;color:var(--mute)}
+.srt .rd{width:26px;height:26px;border-radius:50%;border:2px solid #cfd3e4;display:grid;place-items:center;flex:none;color:#fff}
+.srt button.on{background:#eeeefe;border-color:var(--pri)}.srt button.on .si{background:var(--grad);color:#fff}.srt button.on .rd{background:var(--pri);border-color:var(--pri)}.srt .rd svg.i{width:16px;height:16px}
