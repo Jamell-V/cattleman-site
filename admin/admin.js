@@ -623,7 +623,7 @@ const webPayCard = o => {
   <div class="wpid ${w.ref ? "" : "none"}"><div><small>Transaction ID</small><b>${w.ref ? esc(w.ref) : "Not given yet"}</b></div>${w.ref ? `<button data-act="copyref" data-v="${esc(w.ref)}">Copy</button>` : ""}</div>
   ${w.name ? `<div class="kv"><span>Mobile Money name</span><b>${esc(w.name)}</b></div>` : ""}
   ${o.pay?.auto ? `<p class="hint">✓ Matched with your money message.${o.status === "pending" ? " Tap Confirm order below." : ""}</p>` : ""}
-  ${o.status === "pending" && !done ? `<p class="hint">Check the money arrived on your phone first.</p><div class="btns"><button class="b-main b-sm" style="flex:1;height:50px" data-act="webpaid" data-id="${o.id}">Payment received · Confirm order</button></div>` : ""}</div>`;
+  ${o.status === "pending" && !done ? `<p class="hint">Check the money arrived on your phone first.</p><div class="btns"><button class="b-main b-sm" style="flex:1;height:50px" data-act="webpaid" data-id="${o.id}">Confirm Payment</button></div>` : ""}</div>`;
 };
 /* ---------------- SALES ---------------- */
 function orderRow(o) {
