@@ -261,10 +261,13 @@ function lineChart(vals, labels) {
 
 
 function blankProduct(cat = "hats") {
+  /* a filter such as All, Low, Out of stock or Hidden is not a category: start a hat, or the first category */
+  if (!SIZESETS[cat]) cat = SIZESETS.hats ? "hats" : (CATLIST[0] && CATLIST[0].id) || "hats";
+  if (!SIZESETS[cat]) SIZESETS[cat] = OS;
   return { id: "", n: "", cat, price: 0, ty: TYPE[cat], isNew: 1, d: "", col: [{ n: "Black", f: "Black", c: "#262320", a: "#a98b5c", img: [] }], sz: [...SIZESETS[cat]], mat: [], care: "", tone: "#e8dccb", active: true, genders: ["men"], stock: {}, cost: 0, reorder: 5, preorder: 0, eta: "", _new: true };
 }
 function editor(p) {
-  const sizeSet = [...new Set([...SIZESETS[p.cat], ...p.sz])];
+  const sizeSet = [...new Set([...(SIZESETS[p.cat] || []), ...p.sz])];
   return `<div class="bar plain"><button class="sq" data-act="close" aria-label="Close">${ic("back")}</button><h1>${p._new ? (p.preorder ? "New Pre-order" : "New Product") : "Edit Product"}</h1></div><div class="in">
   <div class="aibox${S.sheet?.aib ? " busy" : ""}"><span class="aiic">${ic("spark")}</span><div class="aim"><b>Write with AI</b><small>${S.sheet?.aib ? "Reading your photos…" : "Reads your photos, then suggests a title, description and details"}</small></div><button class="aib" data-act="aiwrite" ${S.sheet?.aib ? "disabled" : ""}>${S.sheet?.aib ? '<span class="ldd inl"><i></i><i></i><i></i></span>' : "Generate"}</button></div>
   ${S.sheet?.sug?.length ? `<div class="aisug"><small>Title ideas, tap one:</small><div class="chips">${S.sheet.sug.map((t, i) => `<button class="chip ${p.n === t ? "on" : ""}" data-act="aipick" data-v="${i}">${esc(t)}</button>`).join("")}</div></div>` : ""}
@@ -348,7 +351,7 @@ function editorAct(a, v, b) {
   else if (a === "delp") { askConfirm("Delete " + p.n + "? This removes it from the website.").then(ok => { if (ok) api.deleteProduct(p.id).then(async () => { S.products = await api.products(); S.sheet = null; if (S.stack.at(-1)?.id === "product") S.stack.pop(); toast("Product deleted"); render() }).catch(er => toast("Error: " + er.message)) }) }
   else if (a === "savep") saveProduct(b);
 }
-const SIZE_ORDER = (p, arr) => { const all = [...new Set([...SIZESETS[p.cat], ...arr])]; return all.filter(s => arr.includes(s)) };
+const SIZE_ORDER = (p, arr) => { const all = [...new Set([...(SIZESETS[p.cat] || []), ...arr])]; return all.filter(s => arr.includes(s)) };
 async function saveProduct(b) {
   const p = S.sheet.p; p.n = p.n.trim();
   if (!p.n) return toast("Please enter a product name");
@@ -1415,7 +1418,7 @@ document.addEventListener("click", async e => {
         await api.saveProduct(p);
         try { await api.saveRecord("batch", { pid: p.id, ci: +m.ci, colour: p.col[m.ci].n, size: m.size, qty: q, cost: +m.cost || 0, date: m.date, supplier: m.supplier }); await reloadRec("batch") } catch (er) { toast("Stock added. Batch history needs the step 3 SQL.") }
         await reloadAll(); S.modal = null; render(); toast("Stock added. Website updated."); return }
-      case "newp": S.sheet = { type: "edit", p: blankProduct(["all", "low", "out"].includes(S.pcat) ? "hats" : S.pcat) }; render(); return;
+      case "newp": S.sheet = { type: "edit", p: blankProduct(S.pcat) }; render(); return;
       case "newpre": { const p = blankProduct("hats"); p.preorder = 1; p.isNew = 0; S.sheet = { type: "edit", p }; render(); return }
       case "editp": S.sheet = { type: "edit", p: structuredClone(prodOf(id)) }; render(); return;
       case "arrived": { const p = structuredClone(prodOf(id)); p.preorder = 0; p.eta = ""; p.isNew = 1; p.col.forEach((c, ci) => p.sz.forEach(s => { p.stock[ci + "|" + s] = p.stock[ci + "|" + s] || 0 })); await api.saveProduct(p); await reloadAll(); S.sheet = { type: "edit", p: structuredClone(prodOf(p.id)) }; toast("Moved to stock. Set how many you received."); render(); return }
