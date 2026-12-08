@@ -1054,3 +1054,15 @@ html,body{overscroll-behavior-y:none}
 body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:34px;z-index:29;pointer-events:none;background:linear-gradient(0deg,#f7f8fc 0,#f7f8fc 12px,rgba(247,248,252,0))}
 
 html{background:#f7f8fc}
+
+/* Add Expense: heavy, rounded lettering like the Home page */
+.sheet.red,.sheet.red button,.sheet.red input,.sheet.red select,.sheet.red textarea,.sheet.red h1,.sheet.red small,.sheet.red span{font-family:"Nunito",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.sheet.red .bar h1{font-weight:900;letter-spacing:-.02em}
+.sheet.red .exh small{font-weight:900;font-size:16px;color:#5b6478;letter-spacing:.01em}
+.sheet.red .amt span{font-weight:900;color:#5b6478}
+.sheet.red .amt input{font-weight:900;letter-spacing:-.02em}
+.sheet.red label.f>span,.sheet.red .f>span{font-weight:800!important;font-size:14.5px!important;color:#4b5468!important}
+.sheet.red input,.sheet.red select,.sheet.red textarea{font-weight:800!important;color:#1c2233}
+.sheet.red textarea::placeholder,.sheet.red input::placeholder{font-weight:800;color:#a1a8b8}
+.sheet.red .attach{font-weight:800}
+.sheet.red .b-main{font-weight:900;letter-spacing:.01em}
