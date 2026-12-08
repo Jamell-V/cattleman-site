@@ -1011,3 +1011,7 @@ html.nun .today .lbl{font-size:14px!important}
 .xpbar button{flex:1;height:54px;border-radius:18px;display:flex;align-items:center;justify-content:center;font-family:var(--hf);font-size:16.5px;font-weight:800;transition:transform .12s}
 .xpbar .b-line{background:#f3f4f9!important;border:0!important;color:#2b3352!important}
 .xpbar .b-main{flex:1.7;background:linear-gradient(135deg,#5b5ce6,#7a4fe0);color:#fff;box-shadow:0 14px 22px -12px rgba(91,92,230,.9)}
+/* expenses card drawings, and keep the period arrow beside its words */
+.hero.xh .pat{right:-14px;top:-4px;width:254px;height:212px;opacity:.15}
+.hero.xh .lbl,.hero.xh .big{position:relative;z-index:2}
+.hero .lbl button.perpill{display:inline-flex;align-items:center;width:auto;white-space:nowrap}
