@@ -38,6 +38,8 @@
 
 /* ===== Phone back button: step back through the app, exit only from Home ===== */
 (function () {
+  /* the app puts each page back where you left it; the browser must not move it afterwards */
+  try { history.scrollRestoration = "manual" } catch (e) { }
   try { history.replaceState({ cm: 0 }, ""); history.pushState({ cm: 1 }, "") } catch (e) { return }
   let leaving = false;
   addEventListener("popstate", () => {
