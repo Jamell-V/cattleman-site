@@ -127,7 +127,7 @@ function art(type,c,a,o){o=o||{};var u="g"+(++UID),sh=shade(c,-22),hl=shade(c,20
 }
 
 function IMG(s){return /^(https?:)?\/\//.test(s)||s.indexOf("data:")===0?s:BASE+s}
-function pArt(p,ci,v){var col=p.col[ci||0];if(col.img)return '<img src="'+IMG(col.img[0])+'" alt="'+p.n+', '+col.n+'" loading="lazy" decoding="async">';return art(p.ty,col.c,col.a,{plaid:p.plaid,tooled:p.tooled,card:p.card})}
+function pArt(p,ci,v){var col=p.col[ci||0];if(col.img)return '<img src="'+IMG(col.img[0])+'" alt="'+p.n+', '+col.n+'" loading="lazy" decoding="async" decoding="async">';return art(p.ty,col.c,col.a,{plaid:p.plaid,tooled:p.tooled,card:p.card})}
 var inStock=function(p){return p.preorder||p.sz.some(function(s){return p.out.indexOf(s)<0})};
 
 /* ---------- state ---------- */
@@ -152,7 +152,7 @@ $("#storyArt").insertAdjacentHTML("afterbegin",'<div class="a1">'+art("hat","#bd
  show(0);if(pool.length>1)setInterval(function(){if(document.hidden)return;hc.style.transition="opacity .3s";hc.style.opacity=0;setTimeout(function(){k=(k+1)%pool.length;show(k);hc.style.opacity=1},300)},5000)})();
 /* tiles */
 $("#tiles").innerHTML=CATS.map(function(c){var n=P.filter(function(p){return p.cat===c.id}).length;
- return '<button class="tile" data-cat="'+c.id+'" style="--t:'+c.t+'" aria-label="Shop '+c.n+'"><span class="im"><span class="art'+(c.img?" photo":"")+'">'+(c.img?'<img src="'+(/^(https?:|data:)/.test(c.img)?c.img:BASE+c.img)+'" alt="" loading="lazy">':art(c.ty,c.c,c.a,c.o))+'</span></span><span class="lab"><span><b>'+c.n+'</b><small>'+n+' '+tx("tilePieces","pieces")+'</small></span><span class="circ">'+ic("arrow")+'</span></span></button>'}).join("");
+ return '<button class="tile" data-cat="'+c.id+'" style="--t:'+c.t+'" aria-label="Shop '+c.n+'"><span class="im"><span class="art'+(c.img?" photo":"")+'">'+(c.img?'<img src="'+(/^(https?:|data:)/.test(c.img)?c.img:BASE+c.img)+'" alt="" loading="lazy" decoding="async">':art(c.ty,c.c,c.a,c.o))+'</span></span><span class="lab"><span><b>'+c.n+'</b><small>'+n+' '+tx("tilePieces","pieces")+'</small></span><span class="circ">'+ic("arrow")+'</span></span></button>'}).join("");
 /* category chips */
 function renderChips(){var all=[{id:"all",s:(CATEGORY==="all"||CATEGORY==="best-sellers")?"All":tx("featChip","Featured")}].concat(CATS);
  $("#cats").innerHTML=all.map(function(c){return '<button class="cat" data-chip="'+c.id+'" aria-pressed="'+(S.cat===c.id)+'"><span class="c">'+ic("c_"+c.id)+'</span>'+c.s+'</button>'}).join("")}
@@ -161,7 +161,7 @@ function renderChips(){var all=[{id:"all",s:(CATEGORY==="all"||CATEGORY==="best-
  $("#colors").innerHTML=Object.keys(fam).sort().map(function(f){return '<button class="pill" data-color="'+f+'" aria-pressed="false">'+f+'</button>'}).join("")})();
 /* gallery */
 var GAL=[{ty:"hat",c:"#26221f",a:"#c8a36b",t:"#cdb99c",cap:"#OwnYourWestern",w:1},{ty:"boot",c:"#7b4528",a:"#e5c79a",t:"#e8dccb",cap:"Boots, broken in"},{ty:"shirt",c:"#eadfc9",a:"#8a5636",t:"#d4c3ab",cap:"Pearl snap Sundays"},{ty:"belt",c:"#5c3922",a:"#d6b98a",t:"#ece4d6",cap:"Belt and buckle",o:{tooled:1}},{ty:"bandana",c:"#9a2f27",a:"#f1e6d0",t:"#e3ded2",cap:"Neck-tied"}];
-$("#gal").innerHTML=GAL.map(function(g){return '<div class="gt'+(g.w?" w":"")+'" style="--t:'+g.t+'">'+(g.img?'<img src="'+g.img+'" alt="'+g.cap+'" loading="lazy">':'<span class="art">'+art(g.ty,g.c,g.a,g.o)+'</span>')+'<span class="cap glass">'+g.cap+'</span></div>'}).join("")+
+$("#gal").innerHTML=GAL.map(function(g){return '<div class="gt'+(g.w?" w":"")+'" style="--t:'+g.t+'">'+(g.img?'<img src="'+g.img+'" alt="'+g.cap+'" loading="lazy" decoding="async">':'<span class="art">'+art(g.ty,g.c,g.a,g.o)+'</span>')+'<span class="cap glass">'+g.cap+'</span></div>'}).join("")+
  '<div class="gt cta"><div class="ctaw"><span class="ctak" id="ctaK"></span><h3 id="ctaT"></h3><p class="ctab" id="ctaB"></p></div><p class="ctag">'+tx("ctaText","Tag us on Instagram and Facebook with #OwnYourWestern and we will feature you.")+'</p><div class="ctab2"><a class="link" style="color:#e8c48e" href="'+CONFIG.social[0][1]+'" target="_blank" rel="noopener">'+tx("ctaBtn","Share on Instagram")+' '+ic("arrow")+'</a><a class="link" style="color:#e8c48e" href="'+CONFIG.social[1][1]+'" target="_blank" rel="noopener">'+tx("ctaBtn2","Share on Facebook")+' '+ic("arrow")+'</a></div></div>';
 var TIPS=[
 ["Hat care","Brush it, never scrub it","Use a soft horsehair brush and work around the crown in the direction of the nap. Water and rough rubbing ruin felt."],

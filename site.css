@@ -675,3 +675,21 @@ footer{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))!important}
 @media(max-width:600px){.brand .mono img{height:14px;max-width:86px}}
 @media(max-width:380px){.brand .mono img{height:12px;max-width:74px}}
 @media(min-width:601px){.brand .mono img{height:21px}}
+
+/* ===== smooth scrolling: no live blur (very heavy on phones), cheaper painting ===== */
+html{scroll-behavior:auto!important}
+*,*::before,*::after{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.glass{background:rgba(255,252,247,.82)!important}
+.btn-ghost{background:rgba(255,255,255,.22)}
+.chip.g{background:rgba(31,27,24,.7)}
+header.site{background:rgba(251,248,243,.98)!important;transform:translateZ(0);will-change:transform}
+html #shop .card .nm a{background:rgba(205,201,195,.55)!important}
+.stickybuy,.co-bar,.dfoot,.co-top{background:rgba(251,248,243,.98)!important}
+.hero-card{background:rgba(255,252,247,.86)}
+.scrim{background:rgba(20,15,12,.55)}
+body{overflow-x:visible!important}
+.card,.tile{contain:layout paint style}
+img{image-rendering:auto}
+.card .ph img,.tile .im img,.gt img{transform:translateZ(0)}
+.hero,.hero-art{contain:paint}
+header.site{background:#fbf8f3!important}
