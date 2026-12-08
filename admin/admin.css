@@ -1066,3 +1066,9 @@ html{background:#f7f8fc}
 .sheet.red textarea::placeholder,.sheet.red input::placeholder{font-weight:800;color:#a1a8b8}
 .sheet.red .attach{font-weight:800}
 .sheet.red .b-main{font-weight:900;letter-spacing:.01em}
+
+/* opening slide lets go when it ends, so the bottom button bar stays fixed to the screen bottom */
+#app.opening .sheet,#app.opening .modal{animation-fill-mode:backwards!important}
+/* clean bottom button: solid bar, no shadow */
+.sheet .foot:not(.flow){background:#fff}
+.sheet.grn .b-main,.sheet.red .b-main,.foot .b-main{box-shadow:none!important}
