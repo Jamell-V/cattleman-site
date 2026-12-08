@@ -957,3 +957,12 @@ main{padding-bottom:calc(120px + var(--safe-b) + var(--nav-h,0px))}
 
 /* keyboard open: hide the floating save bar so it never sits on top of the fields */
 html.kb .foot,html.kb .cbar{display:none!important}
+
+/* analytics: centred period buttons, slimmer banner */
+.wsrow button{display:flex;align-items:center;justify-content:center;text-align:center;padding:0 10px}
+.wshero{padding:16px 18px 12px;border-radius:26px}
+.wshero>b{font-size:40px;margin-top:2px}
+.wshero>p{font-size:13px}
+.wshero .wsbars{height:60px;margin-top:10px}
+.wshero .wsbars em{font-size:10px;margin-top:3px}
+.wsht{font-size:14px}.wsht em{font-size:12px;padding:4px 10px}
