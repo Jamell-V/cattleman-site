@@ -615,12 +615,13 @@ function homeTab() {
 /* what the customer chose at website checkout, read from the order note */
 const webPay = o => {
   if (o.source === "manual") return null; const m = /(?:^| · )Pay: ([^·]+?)(?: · Ref ([^·]+?))?(?= · |$)/.exec(o.note || ""); if (!m) return null;
-  const how = m[1].trim(); return { how, ref: (o.pay?.ref || m[2] || "").trim(), method: /^Mobile/i.test(how) ? "Mobile Money" : /^Bank/i.test(how) ? "Bank Transfer" : /card|online/i.test(how) ? "Card" : "Cash" };
+  const how = m[1].trim(); return { how, name: (/ · MM name ([^·]+?)(?= · |$)/.exec(o.note || "")?.[1] || "").trim(), ref: (o.pay?.ref || m[2] || "").trim(), method: /^Mobile/i.test(how) ? "Mobile Money" : /^Bank/i.test(how) ? "Bank Transfer" : /card|online/i.test(how) ? "Card" : "Cash" };
 };
 const webPayCard = o => {
   const w = webPay(o); if (!w || o.status === "cancelled") return ""; const done = payStatus(o) === "paid";
   return `<div class="card wpay" style="margin-top:12px"><div class="kv" style="padding-top:0"><span>Customer chose</span><b>${esc(w.how)}</b></div>
   <div class="wpid ${w.ref ? "" : "none"}"><div><small>Transaction ID</small><b>${w.ref ? esc(w.ref) : "Not given yet"}</b></div>${w.ref ? `<button data-act="copyref" data-v="${esc(w.ref)}">Copy</button>` : ""}</div>
+  ${w.name ? `<div class="kv"><span>Mobile Money name</span><b>${esc(w.name)}</b></div>` : ""}
   ${o.pay?.auto ? `<p class="hint">✓ Matched with your money message.${o.status === "pending" ? " Tap Confirm order below." : ""}</p>` : ""}
   ${o.status === "pending" && !done ? `<p class="hint">Check the money arrived on your phone first.</p><div class="btns"><button class="b-main b-sm" style="flex:1;height:50px" data-act="webpaid" data-id="${o.id}">Payment received · Confirm order</button></div>` : ""}</div>`;
 };

@@ -398,7 +398,7 @@ var tk=false;window.addEventListener("scroll",function(){if(!tk){tk=true;request
 
 var Q=function(s){return document.querySelector(s)};
 /* ---------- checkout page: details, delivery, payment, confirmation ---------- */
-var PAY={method:"",net:"mtn",ref:""};
+var PAY={method:"",net:"mtn",ref:"",mname:""};
 function payCfg(){var p=((window.SITE_SETTINGS||{}).pay)||{};
  var nets=[["mtn","MTN MoMo",p.mtn],["airtel","Airtel Money",p.airtel],["zamtel","Zamtel Kwacha",p.zamtel]].filter(function(n){return n[2]&&String(n[2]).trim()});
  var m=[];
@@ -421,7 +421,7 @@ function payBody(m){
  if(m.id==="momo"){var nets=m.nets;if(!nets.length)return '<p class="pm-t">After you place your order we send you our mobile money number on WhatsApp. Pay it, and we confirm right away.</p>';
   if(!nets.some(function(n){return n[0]===PAY.net}))PAY.net=nets[0][0];
   var cur=nets.find(function(n){return n[0]===PAY.net});
-  return '<div class="nets">'+nets.map(function(n){return '<button type="button" class="net'+(n[0]===PAY.net?" on":"")+'" data-net="'+n[0]+'">'+n[1]+'</button>'}).join("")+'</div><div class="pm-box"><small>Send to</small><b>'+esc(cur[2])+'</b><small>'+esc(m.acc)+'</small><button type="button" class="cp" data-cp="'+esc(cur[2])+'">Copy number</button></div><p class="pm-t">Pay the total, then enter your transaction ID below so we can match it quickly. You can also add it later on WhatsApp.</p><div class="fld"><label for="cref">Transaction ID (optional)</label><input id="cref" placeholder="e.g. MP240101.1234.A56789" value="'+esc(PAY.ref)+'"></div>'}
+  return '<div class="nets">'+nets.map(function(n){return '<button type="button" class="net'+(n[0]===PAY.net?" on":"")+'" data-net="'+n[0]+'">'+n[1]+'</button>'}).join("")+'</div><div class="pm-box"><small>Send to</small><b>'+esc(cur[2])+'</b><small>'+esc(m.acc)+'</small><button type="button" class="cp" data-cp="'+esc(cur[2])+'">Copy number</button></div><p class="pm-t">Pay the total, then enter your transaction ID below so we can match it quickly. You can also add it later on WhatsApp.</p><div class="fld"><label for="cref">Transaction ID (optional)</label><input id="cref" placeholder="e.g. MP240101.1234.A56789" value="'+esc(PAY.ref)+'"></div><div class="fld"><label for="cmname">Your Mobile Money Name (optional)</label><input id="cmname" maxlength="60" placeholder="Name on the number you paid from" value="'+esc(PAY.mname)+'"></div>'}
  if(m.id==="bank"){var b=m.bank;return '<div class="pm-box"><small>'+esc(b.name)+(b.branch?" · "+esc(b.branch):"")+'</small><b>'+esc(b.acc)+'</b><small>'+esc(b.holder)+'</small><button type="button" class="cp" data-cp="'+esc(b.acc)+'">Copy account number</button></div><p class="pm-t">Transfer the total and use your order code as the reference. Send us the proof on WhatsApp.</p><div class="fld"><label for="cref">Transfer reference (optional)</label><input id="cref" value="'+esc(PAY.ref)+'"></div>'}
  if(m.id==="link")return '<p class="pm-t">You will be taken to our secure payment page to pay by card or mobile money. Come back here afterwards to see your confirmation.</p>';
  return '<p class="pm-t">Pay when your order is handed to you in Lusaka, or to the courier on delivery. Cash and mobile money are both fine.</p>'}
@@ -448,12 +448,13 @@ function coPlace(){
  if(!coValidate()){var f=Q("#co .fld.bad input,#co .fld.bad textarea");f&&f.focus();toast("Please complete the highlighted fields");return}
  var m=coMethod(),code=coCode(),d=CONFIG.delivery.find(function(x){return x.id===delivery}),total=sub()+dfee(),items=cart.map(function(l){return{id:l.id,ci:l.ci,size:l.size,qty:l.qty}});
  var ref=(Q("#cref")||{}).value||PAY.ref||"";
- var payNote="Order "+code+" · Pay: "+m.t+(m.id==="momo"&&m.nets&&m.nets.length?" ("+(m.nets.find(function(n){return n[0]===PAY.net})||[0,""])[1]+")":"")+(ref?" · Ref "+ref:"");
+ var mname=m.id==="momo"?((Q("#cmname")||{}).value||PAY.mname||"").replace(/·/g," ").trim():"";
+ var payNote="Order "+code+" · Pay: "+m.t+(m.id==="momo"&&m.nets&&m.nets.length?" ("+(m.nets.find(function(n){return n[0]===PAY.net})||[0,""])[1]+")":"")+(ref?" · Ref "+ref:"")+(mname?" · MM name "+mname:"");
  if(m.id==="link"){var w=window.open(m.url.replace(/\{amount\}/g,total).replace(/\{order\}/g,code).replace(/\{name\}/g,encodeURIComponent(form.name)).replace(/\{phone\}/g,encodeURIComponent(form.phone)),"_blank","noopener")}
  if(window.saveOrder)window.saveOrder({name:form.name,phone:form.phone,address:form.addr,note:(payNote+cart.filter(function(l){return byId[l.id].preorder}).map(function(l){return " · PRE-ORDER: "+byId[l.id].n}).join("")+(hasPre()?" · ETA "+etaDates():"")+(form.note?" · "+form.note:"")).slice(0,400),delivery:delivery,items:items});
  var snap={code:code,m:m,ref:ref,total:total,d:d,lines:cart.slice(),text:null,eta:etaHTML()};
  var t="Hello CATTLEMAN™! Order "+code+"\n\n"+cart.map(function(l,i){var p=byId[l.id],c=p.col[l.ci];return (i+1)+". "+(p.preorder?"[PRE-ORDER] ":"")+p.n+" — "+c.n+(l.size&&l.size!=="One size"?", "+l.size:"")+" × "+l.qty+" — "+money(p.price*l.qty)}).join("\n");
- t+="\n\nSubtotal: "+money(sub())+"\nDelivery: "+d.n+" — "+(dfee()?money(dfee()):"Free")+"\nTotal: "+money(total)+(hasPre()?"\nEstimated delivery"+(allPre()?"":" (pre-order items)")+": "+etaDates():"")+"\nPayment: "+m.t+(ref?" (ref "+ref+")":"")+"\n\nName: "+form.name+"\nPhone: "+form.phone+"\nAddress: "+form.addr+(form.note?"\nNotes: "+form.note:"");
+ t+="\n\nSubtotal: "+money(sub())+"\nDelivery: "+d.n+" — "+(dfee()?money(dfee()):"Free")+"\nTotal: "+money(total)+(hasPre()?"\nEstimated delivery"+(allPre()?"":" (pre-order items)")+": "+etaDates():"")+"\nPayment: "+m.t+(ref?" (ref "+ref+")":"")+(mname?"\nMobile Money name: "+mname:"")+"\n\nName: "+form.name+"\nPhone: "+form.phone+"\nAddress: "+form.addr+(form.note?"\nNotes: "+form.note:"");
  snap.text=t;coDone(snap);cart=[];save();upd()}
 function coDone(o){var el=Q("#co"),m=o.m,pay="";
  if(m.id==="momo"){var nets=m.nets,cur=nets.find(function(n){return n[0]===PAY.net});pay=cur?'<div class="pm-box"><small>Send '+money(o.total)+' to '+cur[1]+'</small><b>'+esc(cur[2])+'</b><small>'+esc(m.acc)+' · use <strong>'+o.code+'</strong> as the reference</small><button type="button" class="cp" data-cp="'+esc(cur[2])+'">Copy number</button></div>':'<p class="pm-t">We will send you our mobile money number on WhatsApp now.</p>'}
@@ -470,7 +471,7 @@ document.addEventListener("click",function(e){var t=e.target,b;
  if(b=t.closest("[data-net]")){PAY.net=b.dataset.net;var m=coMethod();Q(".pm.on .pm-b").innerHTML=payBody(m);return}
  if(b=t.closest("[data-cp]")){e.preventDefault();var v=b.dataset.cp;try{navigator.clipboard.writeText(v).then(function(){toast("Copied "+v)},function(){toast(v)})}catch(err){toast(v)}return}
 },true);
-function coLive(e){var m={coname:"name",cp:"phone",ca:"addr",cno:"note"}[e.target.id];if(m&&e.target.closest&&e.target.closest("#co")){var v=(e.target.value||"");form[m]=v;var fl=e.target.closest(".fld");if(fl&&m!=="note"){var t=v.trim(),bad=!t||(m==="phone"&&t.replace(/\D/g,"").length<9);if(!bad||e.type==="focusout")fl.classList.toggle("bad",bad&&e.type==="focusout");else fl.classList.remove("bad")}}if(e.target.id==="cref")PAY.ref=e.target.value}
+function coLive(e){var m={coname:"name",cp:"phone",ca:"addr",cno:"note"}[e.target.id];if(m&&e.target.closest&&e.target.closest("#co")){var v=(e.target.value||"");form[m]=v;var fl=e.target.closest(".fld");if(fl&&m!=="note"){var t=v.trim(),bad=!t||(m==="phone"&&t.replace(/\D/g,"").length<9);if(!bad||e.type==="focusout")fl.classList.toggle("bad",bad&&e.type==="focusout");else fl.classList.remove("bad")}}if(e.target.id==="cref")PAY.ref=e.target.value;if(e.target.id==="cmname")PAY.mname=e.target.value}
 ["input","change","keyup","focusout"].forEach(function(ev){document.addEventListener(ev,coLive,true)});
 document.addEventListener("change",function(e){if(!e.target.closest||!e.target.closest("#co"))return;
  if(e.target.name==="cdl"){delivery=e.target.value;Q("#cstot").innerHTML=coTotals();$Q("#co [data-cototal]").forEach(function(x){x.textContent=money(sub()+dfee())});$Q("#co [data-cogo]").forEach(function(x){x.textContent=coBtnLabel()})}
