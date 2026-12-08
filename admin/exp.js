@@ -65,7 +65,7 @@ function xpInsights(m, d) {
     const prod = {}; ok.forEach(o => (o.items || []).forEach(i => { const k = i.name || "Item"; (prod[k] ||= { q: 0, r: 0 }); prod[k].q += +i.qty || 0; prod[k].r += (+i.qty || 0) * (+i.price || 0) })); const tp = Object.entries(prod).sort((p, q) => q[1].q - p[1].q);
     const dow = [0, 0, 0, 0, 0, 0, 0], nm = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"]; ok.forEach(o => dow[new Date(o.created_at).getDay()] += +o.total); const bd = dow.indexOf(Math.max(...dow));
     const src = {}; ok.forEach(o => src[o.source || "other"] = (src[o.source || "other"] || 0) + (+o.total)); const sr = Object.entries(src).sort((p, q) => q[1] - p[1]);
-    const cost = sum(ok, o => (o.items || []).reduce((s, i) => s + (+i.qty || 0) * ((prodOf(i.id) || {}).cost || 0), 0)), gp = rev - cost;
+    const cost = sum(ok, o => (o.items || []).reduce((s, i) => s + (+i.qty || 0) * itemCost(i), 0)) + packCost(a, b), gp = rev - cost;
     head = ok.length ? `${ok.length} confirmed sales brought in ${zm(rev)}${xarrow(hasPrev ? pctc(rev, pr) : null)}.` : "No confirmed sales in this period.";
     if (ok.length) hi.push(`Average sale: ${zm(rev / ok.length)}. Money received so far: ${zm(paid)} of ${zm(rev)} (${Math.round(paid / rev * 100)}%).`);
     if (tp[0]) hi.push(`Best sellers: ${tp.slice(0, 3).map(([n, v]) => n + " (" + v.q + " sold)").join(", ")}.`);

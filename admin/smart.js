@@ -56,8 +56,8 @@ function smPeriod(q, dflt) {
 
 function smWin(a, b) {
   const L = S.orders.filter(o => COUNTED.includes(o.status) && inRange(o, a, b));
-  const ex = S.rec.expense.filter(x => { const t = +new Date(x.date + "T12:00"); return t >= a && t < b });
-  const sales = sum(L, o => +o.total), cost = sum(L, o => sum(o.items, i => i.qty * itemCost(i))), exp = sum(ex, x => +x.amount);
+  const ex = S.rec.expense.filter(x => { const t = +new Date(x.date + "T12:00"); return isOpex(x) && t >= a && t < b });
+  const sales = sum(L, o => +o.total), cost = sum(L, o => sum(o.items, i => i.qty * itemCost(i))) + packCost(a, b), exp = sum(ex, x => +x.amount);
   const prod = {}; L.forEach(o => o.items.forEach(i => { const p = (prod[i.id] ||= { id: i.id, n: i.name, cat: i.cat, q: 0, r: 0, c: 0 }); p.q += i.qty; p.r += i.qty * i.price; p.c += i.qty * itemCost(i) }));
   const cat = {}; L.forEach(o => o.items.forEach(i => cat[i.cat] = (cat[i.cat] || 0) + i.qty * i.price));
   const ec = {}; ex.forEach(x => ec[x.cat || "Other"] = (ec[x.cat || "Other"] || 0) + (+x.amount));
@@ -136,7 +136,7 @@ function smOverview(D, k) {
 function smProfit(D, k) {
   const w = smW(k), P = SMP[k]; if (!w.n && !w.exp) return "No data " + P + " yet.";
   const cmp = k === "month" && D.lm.sales ? `<p class="smh">Versus last month</p>${row("Sales", arrow(chg(D.m.sales, D.lm.sales)))}${row("Net profit", Z(D.lm.net) + " → " + Z(D.m.net))}` : "";
-  return `${sB("Profit " + P)}${row("Sales", Z(w.sales))}${row("Cost of goods", "– " + Z(w.cost))}${row("Gross profit", Z(w.gp) + " · " + pc(w.margin))}${row("Expenses", "– " + Z(w.exp))}${row("Net profit", sB(Z(w.net)))}${cmp}<p class="hint">Net profit here matches your Summary page, which also counts stock purchases logged under Expenses.</p>`;
+  return `${sB("Profit " + P)}${row("Sales", Z(w.sales))}${row("Cost of goods", "– " + Z(w.cost))}${row("Gross profit", Z(w.gp) + " · " + pc(w.margin))}${row("Expenses", "– " + Z(w.exp))}${row("Net profit", sB(Z(w.net)))}${cmp}<p class="hint">Gross profit is sales minus the cost of goods sold. Net profit also takes off running expenses, loan interest and taxes.</p>`;
 }
 function smSales(D, k) {
   const w = smW(k), P = SMP[k]; if (!w.n) return "No sales " + P + ".";

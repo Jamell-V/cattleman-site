@@ -169,10 +169,15 @@ function prange(k) {
 }
 const prodOf = id => S.products.find(p => p.id === id);
 const itemCost = i => +i.cost || +(prodOf(i.id)?.cost) || 0;
+/* Gross profit = net sales - cost of goods sold (cost of items sold + product packaging).
+   Net profit = gross profit - operating expenses - loan interest - taxes.
+   Buying stock is not an expense: it is counted as cost when the item sells. */
+const isOpex = x => x.cat !== "Stock" && x.cat !== "Packaging";
+const packCost = (a, b) => sum(S.rec.expense.filter(x => { const t = +new Date(x.date + "T12:00"); return x.cat === "Packaging" && t >= a && t < b }), x => +x.amount);
 function stats(k) {
   const [a, b] = prange(k), os = S.orders.filter(o => COUNTED.includes(o.status) && inRange(o, a, b));
-  const sales = sum(os, o => +o.total), cost = sum(os, o => sum(o.items, i => i.qty * itemCost(i)));
-  const ex = S.rec.expense.filter(x => { const t = +new Date(x.date + "T12:00"); return t >= a && t < b }), exp = sum(ex, x => +x.amount);
+  const sales = sum(os, o => +o.total), cost = sum(os, o => sum(o.items, i => i.qty * itemCost(i))) + packCost(a, b);
+  const ex = S.rec.expense.filter(x => { const t = +new Date(x.date + "T12:00"); return isOpex(x) && t >= a && t < b }), exp = sum(ex, x => +x.amount);
   return { os, sales, cost, gp: sales - cost, exp, ex, a, b };
 }
 const paidOf = o => o.pay && o.pay.paid !== undefined ? +o.pay.paid : (o.status === "delivered" ? +o.total : 0);
@@ -186,7 +191,7 @@ const OWNER = () => S.settings.owner || "Vernon Nsofwa";
 const BIZ = () => S.settings.biz || "CATTLEMAN";
 const greet = () => { const h = new Date().getHours(); return h < 12 ? "Good Morning" : h < 17 ? "Good Afternoon" : "Good Evening" };
 const PAYM = ["Cash", "Mobile Money", "Bank Transfer", "Card", "Credit (pay later)"];
-const EXPCATS = ["Stock", "Rent", "Transport", "Marketing", "Packaging", "Salaries", "Utilities", "Bills", "Other"];
+const EXPCATS = ["Stock", "Rent", "Transport", "Marketing", "Packaging", "Salaries", "Utilities", "Bills", "Loan interest", "Taxes", "Other"];
 const waLink = (phone, text) => "https://wa.me/" + (phone || "").replace(/\D/g, "") + "?text=" + encodeURIComponent(text);
 
 /* ---------------- icons ---------------- */
@@ -566,7 +571,7 @@ function analytics() {
   const dw = [0, 0, 0, 0, 0, 0, 0], DN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]; st.os.forEach(o => { const d = (new Date(o.created_at).getDay() + 6) % 7; dw[d] += +o.total }); const dMax = Math.max(1, ...dw), dTop = dw.indexOf(Math.max(...dw)), dowBest = Math.max(...dw) > 0 ? DN[dTop] + " is best" : "";
   const dowSvg = Math.max(...dw) > 0 ? `<svg class="chart" viewBox="0 0 320 190"><defs><linearGradient id="dwg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14b8a6"/><stop offset="1" stop-color="#5eead4"/></linearGradient></defs>${dw.map((v, i) => { const h = Math.max(4, v / dMax * 130), x = 14 + i * 43; return `<rect x="${x}" y="${150 - h}" width="30" height="${h}" rx="10" fill="${i === dTop ? "url(#dwg)" : "#d9ecea"}"/><text x="${x + 15}" y="176" text-anchor="middle" style="font-weight:800">${DN[i]}</text>${i === dTop ? `<text x="${x + 15}" y="${142 - h}" text-anchor="middle" style="fill:#0f8f80;font-weight:900;font-size:12px">${n2(Math.round(v))}</text>` : ""}` }).join("")}</svg>` : `<div class="enone">No sales yet</div>`;
   const kf = v => v >= 1e6 ? (v / 1e6).toFixed(1) + "M" : v >= 1e4 ? Math.round(v / 1e3) + "k" : v >= 1e3 ? (v / 1e3).toFixed(1) + "k" : n2(Math.round(v));
-  const em = {}; days.forEach(k => em[k] = 0); S.rec.expense.forEach(x => { if (x.date in em) em[x.date] += +x.amount || 0 });
+  const em = {}; days.forEach(k => em[k] = 0); S.rec.expense.filter(isOpex).forEach(x => { if (x.date in em) em[x.date] += +x.amount || 0 });
   const ev = days.map(k => em[k]), eMax = Math.max(1, ...ev), ek = v => v >= 1000 ? Math.round(v / 100) / 10 + "k" : Math.round(v), EY = v => 150 - v / eMax * 128, eTot14 = sum(ev, x => x), eTop = Object.entries(byE).sort((a, b) => b[1] - a[1]).slice(0, 3);
   const expSvg = eTot14 > 0 ? `<svg class="chart" viewBox="0 0 320 214">${[0, 1, 2, 3].map(i => { const y = 22 + i * 42.7; return `<line x1="34" x2="312" y1="${y}" y2="${y}" stroke="#e3e6f0" stroke-dasharray="3 6"/><text x="2" y="${y + 4}" style="font-size:10px">${ek(eMax * (1 - i / 3))}</text>` }).join("")}${[0, 3, 6, 9, 13].map(i => `<text x="${PX(i)}" y="170" text-anchor="middle" style="font-size:10px">${labs[i]}</text>`).join("")}<path d="${smooth(ev.map((v, i) => [PX(i), EY(v)]))}" fill="none" stroke="#e5484d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${ev.map((v, i) => v > 0 ? `<circle cx="${PX(i)}" cy="${EY(v)}" r="4.4" fill="#fff" stroke="#e5484d" stroke-width="2.6"/>` : `<circle cx="${PX(i)}" cy="${EY(v)}" r="2" fill="#e5484d" opacity=".45"/>`).join("")}</svg>${eTop.length ? `<div class="lg3 lgt">${eTop.map(([k, v]) => `<div><span><i style="background:#e5484d"></i>${esc(k.length > 12 ? k.slice(0, 11) + "…" : k)}</span><b>${kf(v)}</b></div>`).join("")}</div>` : ""}` : `<div class="enone">No expenses in the last 14 days</div>`;
   const SD = smData(), stkAll = S.products.filter(p => p.active && !p.preorder && tracked(p)), stkOut = stkAll.filter(p => stockTotal(p) === 0).length, stkLow = SD.low.length, stkOk = Math.max(0, stkAll.length - stkOut - stkLow), stkTot = stkAll.length;
