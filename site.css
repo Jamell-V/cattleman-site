@@ -737,3 +737,6 @@ html .hero-art.wait img{opacity:0!important}
 html .hero,html .hero-art,html .card .ph,html .tile .im,html .tile .art,html .story-art,html .gal-main,html .gt,html .th{background:transparent!important}
 html:not(.rot) .hero-art img{transition:none!important}
 html .card .ph img,html .tile .im img{transition:none!important}
+/* keep the original colours of the Tag-us card and the story block */
+html .gt.cta{background:var(--ink)!important}
+html .story-art{background:var(--sand,#e8dcc6)!important}
