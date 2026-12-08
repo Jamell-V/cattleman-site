@@ -93,11 +93,19 @@ function rcMakePdf(jpg, pw, ph) {
   const xr = len; put(`xref\n0 6\n0000000000 65535 f \n` + [1, 2, 3, 4, 5].map(n => String(off[n]).padStart(10, "0") + " 00000 n \n").join("") + `trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);
   return new Blob(parts, { type: "application/pdf" });
 }
+/* save the PDF to the phone's downloads, to open it with any PDF app */
+async function rcSave(o) {
+  if (!o) return; toast("Preparing PDF…");
+  try {
+    const blob = await rcPdfBlob(o), a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "Receipt-" + String(o.id || o.created_at).replace(/[^a-z0-9]/gi, "").slice(-6).toUpperCase() + ".pdf";
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove() }, 60000); toast("Receipt PDF saved to your downloads");
+  } catch (e) { toast("Could not make the PDF") }
+}
 async function rcShare(o) {
   if (!o) return; toast("Preparing PDF…");
   try {
     const blob = await rcPdfBlob(o), no = String(o.id || o.created_at).replace(/[^a-z0-9]/gi, "").slice(-6).toUpperCase(), name = "Receipt-" + no + ".pdf", file = new File([blob], name, { type: "application/pdf" });
-    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: BIZ() + " receipt", text: "Receipt from " + BIZ() }); return } catch (e) { if (e && e.name === "AbortError") return } }
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file] }); return } catch (e) { if (e && e.name === "AbortError") return } }
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove() }, 2000); toast("Receipt PDF saved to your downloads");
   } catch (e) { toast("Could not make the PDF. Sharing the text instead."); window.open(waLink(o.phone, receiptText(o)), "_blank") }
 }

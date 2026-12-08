@@ -623,7 +623,7 @@ const webPayCard = o => {
   <div class="wpid ${w.ref ? "" : "none"}"><div><small>Transaction ID</small><b>${w.ref ? esc(w.ref) : "Not given yet"}</b></div>${w.ref ? `<button data-act="copyref" data-v="${esc(w.ref)}">Copy</button>` : ""}</div>
   ${w.name ? `<div class="kv"><span>Mobile Money name</span><b>${esc(w.name)}</b></div>` : ""}
   ${o.pay?.auto ? `<p class="hint">✓ Matched with your money message.${o.status === "pending" ? " Tap Confirm order below." : ""}</p>` : ""}
-  ${o.status === "pending" && !done ? `<p class="hint">Check the money arrived on your phone first.</p><div class="btns"><button class="b-main b-sm" style="flex:1;height:50px" data-act="webpaid" data-id="${o.id}">Confirm Payment</button></div>` : ""}</div>`;
+  ${o.status === "pending" && !done ? `<p class="hint">Check the money arrived on your phone first.</p><div class="btns"><button class="b-main b-sm fit" data-act="webpaid" data-id="${o.id}">Confirm Payment</button></div>` : ""}</div>`;
 };
 /* ---------------- SALES ---------------- */
 function orderRow(o) {
@@ -1019,6 +1019,7 @@ function orderSheet(o) {
   ${COUNTED.includes(o.status) ? `<div class="card" style="margin-top:12px"><div class="kv" style="padding-top:0"><span>Payment${o.pay?.method ? " · " + esc(o.pay.method) : ""}</span><span class="pill ${ps}">${ps}</span></div><div class="kv"><span>Paid</span><b>${n2(paid)}</b></div><div class="kv"><span>Balance</span><b class="${bal ? "down" : ""}">${n2(bal)}</b></div>
   ${bal ? `<label class="fl"><span>Amount received now</span><input type="number" inputmode="decimal" data-op value="${S.sheet.amt ?? bal}"></label><div class="btns"><button class="b-main b-sm" style="flex:1;height:50px" data-act="recpay" data-id="${o.id}">Record payment</button></div>` : ""}</div>` : ""}
   <div class="two" style="margin-top:12px"><button class="btn line" data-act="rcshare" data-id="${o.id}">${ic("share")} Share PDF</button><button class="btn line" data-act="rcprint" data-id="${o.id}">${ic("print")} Print</button></div>
+  <button class="btn line wide" style="margin-top:12px" data-act="rcsave" data-id="${o.id}">${ic("dl")} Save PDF to phone</button>
   <p style="color:var(--mute);font-size:13px;margin-top:10px">${o.stock_applied ? "Stock has been taken off for this order." : "Confirming this order will take the items off your stock."}</p>
   </div><div class="foot"><div class="btns">${next.map(([s, l, c]) => `<button class="${c}" data-act="status" data-id="${o.id}" data-v="${s}">${l}</button>`).join("")}</div></div>`;
 }
@@ -1376,6 +1377,7 @@ document.addEventListener("click", async e => {
       case "newcust": S.modal = null; S.sheet = { type: "rec", d: { kind: "customer", r: KINDS.customer.blank() } }; render(); return;
       case "deliv": S.pay.delivery = v; render(); return;
       case "paytogprint": S.pay.print = !S.pay.print; try { localStorage.setItem("cm_prrc", S.pay.print ? "1" : "0") } catch (e) { } render(); return;
+      case "rcsave": rcSave(S.orders.find(x => x.id === id)); return;
       case "rcshare": rcShare(id ? S.orders.find(x => x.id === id) : S.modal?.o); return;
       case "rcprint": rcPrint(id ? S.orders.find(x => x.id === id) : S.modal?.o); return;
       case "aiwrite": aiWrite(); return;
