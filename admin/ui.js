@@ -186,3 +186,14 @@ window.cmSlide = dir => { const app = document.getElementById("app"); if (!app) 
   addEventListener("click", e => { if (Date.now() < noClick) { e.stopPropagation(); e.preventDefault() } }, true);
   addEventListener("contextmenu", e => { if (tileOf(e.target)) e.preventDefault() });
 })();
+
+
+/* ===== Keyboard open: hide the floating Save/Cancel bar (it used to ride up over the fields and get stuck) ===== */
+(function () {
+  const root = document.documentElement; let max = innerHeight;
+  const chk = () => { max = Math.max(max, innerHeight); const h = Math.min(innerHeight, (window.visualViewport && visualViewport.height) || innerHeight); const ae = document.activeElement, typing = ae && ae.matches && ae.matches("input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=button]),textarea"); root.classList.toggle("kb", !!typing && h < max - 140) };
+  addEventListener("resize", chk); window.visualViewport && visualViewport.addEventListener("resize", chk);
+  addEventListener("focusin", () => setTimeout(chk, 350)); addEventListener("focusout", () => setTimeout(chk, 250));
+  addEventListener("orientationchange", () => setTimeout(() => { max = innerHeight; chk() }, 500));
+  addEventListener("pageshow", () => { max = innerHeight; chk() });
+})();

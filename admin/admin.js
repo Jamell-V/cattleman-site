@@ -747,30 +747,32 @@ async function wsLoad() {
   render();
 }
 function webstatsPage() {
-  const per = S.wsper || "7d", w = S.ws || {}, chips = `<div class="wenav" style="position:static;padding:4px 0 14px;background:none;border:0"><div class="chips">${WS_PER.map(([k, l]) => `<button class="chip ${per === k ? "on" : ""}" data-act="wsper" data-v="${k}">${l}</button>`).join("")}</div></div>`;
+  const per = S.wsper || "7d", w = S.ws || {}, nf = x => (+x || 0).toLocaleString("en-US");
+  const chips = `<div class="wsper"><div class="wsrow">${WS_PER.map(([k, l]) => `<button class="${per === k ? "on" : ""}" data-act="wsper" data-v="${k}">${l}</button>`).join("")}</div></div>`;
   let body;
-  if (!w.data && !w.err) body = `<div class="card" style="text-align:center;color:var(--mute)">Loading numbers…</div>`;
-  else if (w.err) body = `<div class="card"><b style="font-size:19px">${w.setup ? "One quick setup is needed" : "Could not load the numbers"}</b>
-    <p style="color:var(--mute);margin:8px 0 12px">${w.setup ? "Your website database needs the analytics tables once. Copy the box below, open <b>Supabase</b> in your browser, go to <b>SQL Editor</b>, paste it and press <b>Run</b>. Then come back here and tap <b>Check again</b>. After that the website starts counting visitors, clicks and loves." : esc(w.err)}</p>
-    ${w.setup ? `<button class="btn" data-act="wscopy" style="width:100%">Copy the setup text</button><button class="btn line" data-act="wsper" data-v="${per}" style="width:100%;margin-top:10px">Check again</button><textarea readonly style="width:100%;height:120px;margin-top:10px;border-radius:14px;border:1.5px solid var(--line);padding:10px;font-size:11px;color:var(--mute)">${esc(WS_SQL)}</textarea>` : `<button class="btn" data-act="wsper" data-v="${per}" style="width:100%">Try again</button>`}</div>`;
+  if (!w.data && !w.err) body = `<div class="wsload"><i></i><i></i><i></i></div><p style="text-align:center;color:var(--mute);font-weight:600;margin-top:10px">Loading your numbers…</p>`;
+  else if (w.err) body = `<div class="wscard"><div class="wsh"><span class="wsi" style="background:#5b5ce61f;color:#5b5ce6">${ic("info")}</span><b>${w.setup ? "One quick setup is needed" : "Could not load the numbers"}</b></div>
+    <p class="wsp">${w.setup ? "Your website database needs the analytics tables once. Tap <b>Copy the setup text</b>, open <b>Supabase</b> in your browser, go to <b>SQL Editor</b>, paste it and press <b>Run</b>. Then come back here and tap <b>Check again</b>." : esc(w.err)}</p>
+    ${w.setup ? `<button class="btn" data-act="wscopy" style="width:100%">Copy the setup text</button><button class="btn line" data-act="wsper" data-v="${per}" style="width:100%;margin-top:10px">Check again</button><textarea readonly class="wssql">${esc(WS_SQL)}</textarea>` : `<button class="btn" data-act="wsper" data-v="${per}" style="width:100%">Try again</button>`}</div>`;
   else {
-    const d = w.data, t = d.totals || {}, days = d.days || [], nf = x => (+x || 0).toLocaleString("en-US");
-    const card = (l, v, c, ic_) => `<div class="wsc"><span class="wsi" style="background:${c}1f;color:${c}">${ic(ic_)}</span><b>${nf(v)}</b><small>${l}</small></div>`;
-    const map = {}; days.forEach(x => map[x.d] = x); const series = []; let cur = new Date(w.a); const lim = per === "all" ? 90 : 366; const last = new Date(w.b.getTime() - 864e5);
-    let st = new Date(w.a); if (per === "all" && days.length) { st = new Date(days[0].d + "T00:00:00"); const mx = new Date(last.getTime() - 89 * 864e5); if (st < mx) st = mx } cur = st;
+    const d = w.data, t = d.totals || {}, days = d.days || [];
+    const map = {}; days.forEach(x => map[x.d] = x); const series = []; const last = new Date(w.b.getTime() - 864e5), lim = per === "all" ? 90 : 366;
+    let cur = new Date(w.a); if (per === "all" && days.length) { cur = new Date(days[0].d + "T00:00:00"); const mx = new Date(last.getTime() - 89 * 864e5); if (cur < mx) cur = mx }
     for (let i = 0; i < lim && cur <= last; i++) { const k = cur.getFullYear() + "-" + String(cur.getMonth() + 1).padStart(2, "0") + "-" + String(cur.getDate()).padStart(2, "0"); series.push({ k, v: (map[k] || {}).visitors || 0, c: (map[k] || {}).clicks || 0, l: (map[k] || {}).loves || 0, dt: new Date(cur) }); cur = new Date(cur.getTime() + 864e5) }
-    const mxv = Math.max(1, ...series.map(x => x.v)), many = series.length > 31;
-    const chart = series.length ? `<div class="wsbars">${series.map(x => `<span title="${x.k}: ${x.v} visitors, ${x.c} clicks, ${x.l} loves"><i style="height:${Math.max(x.v ? 6 : 2, Math.round(x.v / mxv * 100))}%"></i>${many ? "" : `<em>${series.length <= 8 ? x.dt.toLocaleDateString("en-GB", { weekday: "short" }) : x.dt.getDate()}</em>`}</span>`).join("")}</div>` : "";
+    const mxv = Math.max(1, ...series.map(x => x.v)), many = series.length > 14;
+    const bars = series.length ? `<div class="wsbars">${series.map(x => `<span title="${x.k}: ${x.v} visitors"><i style="height:${Math.max(x.v ? 8 : 3, Math.round(x.v / mxv * 100))}%"></i>${many ? "" : `<em>${series.length <= 8 ? x.dt.toLocaleDateString("en-GB", { weekday: "short" }) : x.dt.getDate()}</em>`}</span>`).join("")}</div>` : "";
+    const tile = (l, v, c, ic_) => `<div class="wst"><span class="wsi" style="background:${c}1c;color:${c}">${ic(ic_)}</span><b>${nf(v)}</b><small>${l}</small></div>`;
     const nm = id => (S.products.find(p => p.id === id) || {}).n || id;
-    const rowsOf = (arr, f) => arr.length ? arr.map(f).join("") : `<p style="color:var(--mute);margin:6px 0 0">Nothing yet for this period.</p>`;
-    body = `<div class="wsg">${card("Visitors", t.visitors, "#5b5ce6", "user")}${card("Visits", t.visits, "#0e9f6e", "web")}${card("Clicks", t.clicks, "#f59e0b", "spark")}${card("Loves", t.loves, "#e11d48", "heart")}${card("Product views", t.views, "#0ea5e9", "eye")}${card("Added to bag", t.bags, "#8b5cf6", "cart")}</div>
-    <div class="card" style="margin-top:12px"><b>Visitors per day</b>${chart || `<p style="color:var(--mute)">No visits yet.</p>`}<p style="color:var(--mute);font-size:12.5px;margin:8px 0 0">${nf(t.pageviews)} pages opened · ${nf(t.orders)} order taps (WhatsApp or Place order)</p></div>
-    <div class="card" style="margin-top:12px"><b>Most popular products</b>${rowsOf(d.items || [], x => `<div class="wsr"><span>${esc(nm(x.i))}</span><small>${nf(x.views)} views · ${nf(x.loves)} loves · ${nf(x.clicks)} clicks</small></div>`)}</div>
-    <div class="card" style="margin-top:12px"><b>Most tapped buttons</b>${rowsOf(d.labels || [], x => `<div class="wsr"><span>${esc(x.l)}</span><small>${nf(x.n)}</small></div>`)}</div>
-    <div class="card" style="margin-top:12px"><b>Most visited pages</b>${rowsOf(d.pages || [], x => `<div class="wsr"><span>${esc(x.p)}</span><small>${nf(x.n)}</small></div>`)}</div>
-    <p style="color:var(--mute);font-size:12.5px;text-align:center;margin:14px 8px 0">Counts are anonymous (no names or phone numbers). Your own visits are not counted while you are signed in to this app on this phone.${api.demo ? " Demo mode shows no numbers." : ""}</p>`;
+    const rank = (arr, name, val, sub, empty) => { if (!arr.length) return `<p class="wsp" style="margin:8px 0 0">${empty}</p>`; const m = Math.max(1, ...arr.map(val)); return arr.map((x, k) => `<div class="wsk"><span class="wsn">${k + 1}</span><div class="wsm"><div class="wsl"><b>${esc(name(x))}</b><small>${sub(x)}</small></div><div class="wsb"><i style="width:${Math.max(6, Math.round(val(x) / m * 100))}%"></i></div></div></div>`).join("") };
+    body = `<div class="wshero"><div class="wsht"><span>Visitors</span><em>${WS_PER.find(x => x[0] === per)[1]}</em></div><b>${nf(t.visitors)}</b><p>${nf(t.visits)} visits · ${nf(t.pageviews)} pages opened</p>${bars}</div>
+    <div class="wsg">${tile("Clicks", t.clicks, "#f59e0b", "spark")}${tile("Loves", t.loves, "#e11d48", "heart")}${tile("Product views", t.views, "#0ea5e9", "eye")}${tile("Added to bag", t.bags, "#8b5cf6", "cart")}</div>
+    <div class="wsorder"><span class="wsi" style="background:#0e9f6e1c;color:#0e9f6e">${ic("check")}</span><div><b>${nf(t.orders)}</b><small>order taps (WhatsApp or Place order)</small></div></div>
+    <div class="wscard"><div class="wsh"><b>Most popular products</b></div>${rank(d.items || [], x => nm(x.i), x => x.views + x.loves + x.clicks, x => `${nf(x.views)} views · ${nf(x.loves)} loves`, "Nothing yet for this period.")}</div>
+    <div class="wscard"><div class="wsh"><b>Most tapped buttons</b></div>${rank(d.labels || [], x => x.l, x => x.n, x => nf(x.n), "Nothing yet for this period.")}</div>
+    <div class="wscard"><div class="wsh"><b>Most visited pages</b></div>${rank(d.pages || [], x => x.p, x => x.n, x => nf(x.n), "Nothing yet for this period.")}</div>
+    <p class="wsfoot">Counts are anonymous (no names or phone numbers). Your own visits are not counted while you are signed in to this app on this phone.${api.demo ? " Demo mode shows no numbers." : ""}</p>`;
   }
-  return pageBar("Website analytics") + `<main style="padding-top:12px">${chips}${body}</main>`;
+  return pageBar("Website analytics") + `<main class="wsmain" style="padding-top:12px">${chips}${body}</main>`;
 }
 
 /* ---------------- shell ---------------- */
@@ -1438,18 +1440,20 @@ document.addEventListener("pointerdown", e => {
   }
 }, { passive: true });
 
-/* Website editor: keep the menu row where it was (and the opened menu in view) whenever the screen redraws */
+/* Website editor + analytics: keep the menu row where it was (and the opened one in view) whenever the screen redraws */
 (function () {
   const _render = render;
   render = function () {
-    const old = document.querySelector(".wenav .chips"), sl = old ? old.scrollLeft : null;
+    const sel = [".wenav .chips", ".wsper .wsrow"], olds = sel.map(q => { const o = document.querySelector(q); return o ? o.scrollLeft : null });
     const out = _render.apply(this, arguments);
-    const c = document.querySelector(".wenav .chips");
-    if (c) {
-      if (sl != null) c.scrollLeft = sl;
-      const on = c.querySelector(".chip.on");
-      if (on) { const l = on.offsetLeft - c.offsetLeft, r = l + on.offsetWidth; if (l < c.scrollLeft + 8 || r > c.scrollLeft + c.clientWidth - 8) c.scrollLeft = Math.max(0, l - (c.clientWidth - on.offsetWidth) / 2) }
-    }
+    sel.forEach((q, n) => {
+      const c = document.querySelector(q); if (!c) return;
+      if (olds[n] != null) c.scrollLeft = olds[n];
+      const on = c.querySelector(".chip.on,button.on");
+      if (on && c.classList.contains("wsrow")) { const bt = [...c.children], i = bt.indexOf(on), vis = on.offsetLeft - c.offsetLeft >= c.scrollLeft - 2 && on.offsetLeft - c.offsetLeft + on.offsetWidth <= c.scrollLeft + c.clientWidth + 2; if (!vis) { const st = Math.min(Math.max(i - 1, 0), Math.max(0, bt.length - 3)); c.scrollLeft = bt[st].offsetLeft - c.offsetLeft - 2 } }
+      else if (on) { const l = on.offsetLeft - c.offsetLeft, r = l + on.offsetWidth; if (l < c.scrollLeft + 8 || r > c.scrollLeft + c.clientWidth - 8) c.scrollLeft = Math.max(0, l - (c.clientWidth - on.offsetWidth) / 2) }
+    });
     return out;
   };
 })();
+
