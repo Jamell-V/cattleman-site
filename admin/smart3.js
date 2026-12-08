@@ -156,16 +156,16 @@ function edgeColour(y) {
   let out = [248, 249, 252]; for (const [r, g, b, a] of layers.reverse()) out = [r, g, b].map((x, i) => Math.round(x * a + out[i] * (1 - a)));
   return "#" + out.map(x => x.toString(16).padStart(2, "0")).join("");
 }
+/* the phone's status bar takes the page colour in the same frame as the page itself: no overlays, no delays */
 function themeBar() {
   const m = document.querySelector('meta[name="theme-color"]'); if (!m || document.getElementById("splash")) return;
-  const t = edgeColour(1), b = edgeColour(innerHeight - 2), r = document.documentElement;
+  const sh = document.querySelector("#app .sheet:not(.bs)");
+  const t = sh ? "#" + (getComputedStyle(sh).backgroundColor.match(/\d+/g) || [247, 248, 252]).slice(0, 3).map(x => (+x).toString(16).padStart(2, "0")).join("") : edgeColour(1);
+  const b = edgeColour(innerHeight - 2), r = document.documentElement;
   if (m.content !== t) m.content = t;
-  for (const [id, c] of [["edge-t", t], ["edge-b", b]]) {
-    let e = document.getElementById(id); if (!e) { e = document.createElement("div"); e.id = id; e.setAttribute("aria-hidden", "true"); document.body.appendChild(e) }
-    if (e.dataset.c !== c) { e.dataset.c = c; e.style.background = `linear-gradient(${id === "edge-t" ? "180deg" : "0deg"},${c},${c}00)` }
-  }
   if (r.dataset.edge !== b) { r.dataset.edge = b; r.style.backgroundColor = b }
 }
-const edgeSoon = () => { clearTimeout(edgeSoon.t); edgeSoon.t = setTimeout(themeBar, 350) };
-new MutationObserver(l => { if (l.some(x => !/^edge-/.test(x.target.id))) edgeSoon() }).observe(document.body, { childList: true, subtree: true });
+const edgeSoon = () => { edgeSoon.f = edgeSoon.f || requestAnimationFrame(() => { edgeSoon.f = 0; themeBar() }) };
+new MutationObserver(themeBar).observe(document.body, { childList: true, subtree: true });
 addEventListener("scroll", edgeSoon, { passive: true, capture: true }); addEventListener("resize", edgeSoon);
+addEventListener("animationend", edgeSoon, true);

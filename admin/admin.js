@@ -1551,15 +1551,6 @@ try { if (REMOTE && api.has()) localStorage.setItem("cm_notrack", "1") } catch (
 api.has() ? load() : render();
 if (REMOTE && api.has()) setTimeout(() => { ["today", "7d"].forEach(k => wsFetch(k).catch(() => { })) }, 1500);
 
-/* touch feel: light tap vibration and soft ripple */
-document.addEventListener("pointerdown", e => {
-  const t = e.target.closest("button,[data-act],[data-sq],[data-sact],[data-ssend],label.smcam"); if (!t) return;
-  
-  const r = e.target.closest(".b-main,.btn,.smbtn,.smsend"); if (r && !r.disabled) {
-    const b = r.getBoundingClientRect(), s = Math.max(b.width, b.height) * 1.6, sp = document.createElement("span");
-    sp.className = "rip"; sp.style.cssText = `width:${s}px;height:${s}px;left:${e.clientX - b.left - s / 2}px;top:${e.clientY - b.top - s / 2}px`; r.appendChild(sp); setTimeout(() => sp.remove(), 650);
-  }
-}, { passive: true });
 
 /* Website editor + analytics: keep the menu row where it was (and the opened one in view) whenever the screen redraws */
 (function () {
