@@ -1054,7 +1054,7 @@ const backupPage = () => { const last = bkLast(), n = Object.keys(S.settings || 
   <button class="btn" data-act="bkdl" style="width:100%">${ic("dl")} Back up now</button>
   <p style="color:var(--mute);margin-top:10px;font-size:13.5px">${last ? "Last backup: " + esc(new Date(last).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })) : "No backup made on this phone yet."}</p></div>
   <div class="card" style="margin-top:12px"><b style="font-size:19px">Restore from a backup</b><p style="color:var(--mute);margin:6px 0 14px">Tap the button and your phone's Files opens. Find your CATTLEMAN backup file and pick it. Your current settings are replaced by the ones in the file.</p>
-  <label class="btn line" style="width:100%;cursor:pointer">Open my files to choose a backup<input type="file" accept=".json,application/json,*/*" data-bkrestore hidden></label></div>
+  <label class="btn" style="width:100%;cursor:pointer"><span style="display:inline-flex;transform:rotate(180deg)">${ic("dl")}</span> Restore backup<input type="file" accept=".json,application/json,*/*" data-bkrestore hidden></label></div>
   <div class="card" style="margin-top:12px"><b>What is included</b><p style="color:var(--mute);margin-top:6px">${n} website setting${n === 1 ? "" : "s"}, appearance, currency choices and AI notes.<br>Not included: products, orders and photos (they stay safe online), your login, and your Gemini key, for your safety.</p></div></main>` };
 const settingsPage = () => pageBar("Website settings") + `<main style="padding-top:16px">${settings()}</main>`;
 function profilePage() {
