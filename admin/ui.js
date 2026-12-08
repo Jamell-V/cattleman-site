@@ -199,3 +199,39 @@ window.cmSlide = dir => { const app = document.getElementById("app"); if (!app) 
   addEventListener("orientationchange", () => setTimeout(() => { max = innerHeight; chk() }, 500));
   addEventListener("pageshow", () => { max = innerHeight; chk() });
 })();
+
+/* Swipe a bottom sheet down to close it */
+(function () {
+  let d = null;
+  addEventListener("touchstart", e => {
+    d = null; if (e.touches.length !== 1) return;
+    const t = e.target, sh = t.closest && t.closest(".modal,.bsin,.pksheet"); if (!sh) return;
+    const handle = !!t.closest(".grab,.pkgrab,.mhead,.xph,.pkh,.bt");
+    if (!handle) {
+      if (sh.classList.contains("cps") || t.closest("input[type=range],textarea")) return;
+      for (let n = t; n && n !== sh.parentElement; n = n.parentElement) if (n.scrollTop > 0) return;
+    }
+    d = { sh, x: e.touches[0].clientX, y: e.touches[0].clientY, at: e.timeStamp, dy: 0, on: false };
+  }, { passive: true });
+  addEventListener("touchmove", e => {
+    if (!d) return;
+    const x = e.touches[0].clientX - d.x, y = e.touches[0].clientY - d.y;
+    if (!d.on) {
+      if (Math.abs(x) < 8 && Math.abs(y) < 8) { if (y > 0 && e.cancelable) e.preventDefault(); return }
+      if (y <= 0 || Math.abs(x) > y) { d = null; return }
+      d.on = true; d.sh.style.animation = "none"; d.sh.style.transition = "none";
+    }
+    if (e.cancelable) e.preventDefault();
+    d.dy = Math.max(0, y); d.sh.style.transform = `translateY(${d.dy}px)`;
+  }, { passive: false });
+  const end = e => {
+    const g = d; d = null; if (!g || !g.on) return;
+    const sh = g.sh, shut = e.type === "touchend" && (g.dy > Math.min(130, sh.offsetHeight / 3) || (g.dy > 40 && g.dy / (e.timeStamp - g.at) > .55));
+    sh.style.transition = "transform .2s ease-out";
+    if (!shut) { sh.style.transform = "translateY(0)"; setTimeout(() => { sh.style.transition = ""; sh.style.transform = "" }, 220); return }
+    sh.style.transform = "translateY(105%)";
+    const bg = sh.closest(".scrim,.sheet,.pk");
+    setTimeout(() => { if (!bg || !bg.isConnected) return; (bg.matches(".scrim") ? bg : bg.querySelector(".bsx,.pkscrim"))?.click() }, 180);
+  };
+  addEventListener("touchend", end); addEventListener("touchcancel", end);
+})();
