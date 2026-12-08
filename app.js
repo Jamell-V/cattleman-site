@@ -524,8 +524,8 @@ var t;new MutationObserver(function(){clearTimeout(t);t=setTimeout(scan,120)}).o
 document.addEventListener("load",function(e){if(e.target&&e.target.matches&&e.target.matches(SEL))tint(e.target)},true);scan()})();
 
 /* Featured pieces: the name pill turns black only when the pill itself is touched, never when the photo is */
-(function(){var t;function on(e){var a=e.target&&e.target.closest&&e.target.closest("#shop .card .nm a");if(a){clearTimeout(t);a.classList.add("pp")}}
-function off(){clearTimeout(t);t=setTimeout(clr,220)}function clr(){var l=document.querySelectorAll(".card .nm a.pp");for(var i=0;i<l.length;i++)l[i].classList.remove("pp")}
+(function(){var t;function on(e){var a=e.target&&e.target.closest&&e.target.closest("#shop .card .nm a,.tile .lab b");if(a){clearTimeout(t);a.classList.add("pp")}}
+function off(){clearTimeout(t);t=setTimeout(clr,220)}function clr(){var l=document.querySelectorAll(".card .nm a.pp,.tile .lab b.pp");for(var i=0;i<l.length;i++)l[i].classList.remove("pp")}
 document.addEventListener("touchstart",on,{passive:true,capture:true});document.addEventListener("mousedown",on,{passive:true,capture:true});
 ["touchend","touchcancel","mouseup","dragstart","scroll"].forEach(function(n){document.addEventListener(n,off,{passive:true,capture:true})});
 window.addEventListener("pageshow",clr);window.addEventListener("pagehide",clr)})();

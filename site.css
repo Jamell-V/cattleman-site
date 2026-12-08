@@ -608,7 +608,7 @@ input,textarea{-webkit-user-select:text;user-select:text}
 .heart:active{transform:scale(.86)}
 .chip:active,.pill:active,#chips button:active{transform:scale(.94);background-color:rgba(31,27,24,.1)}
 .chip[aria-pressed=true]:active,#chips button[aria-pressed=true]:active{background-color:var(--ink)}
-.tile:active{transform:scale(.97)}
+.tile:active{transform:none}.tile .im{transition:transform .12s ease}.tile:active .im{transform:scale(.97)}
 .card .nm a.pp{transform:scale(.96)}
 .cat{cursor:pointer;pointer-events:auto;touch-action:manipulation;transition:transform .12s ease,background-color .15s ease}
 .cat:active{transform:scale(.94)}
@@ -620,7 +620,7 @@ html #shop .card .nm a.pp{background:#111!important;color:#fff!important;border-
 .heart:active{background:#111!important;color:#fff!important;transform:scale(.9)}
 .cat:active,.cat[aria-pressed=false]:active{background:#111!important;color:#fff!important;border-color:#111!important;transform:scale(.96)}
 .cat:active .c{color:#fff}
-.tile:active .lab b{background:#111;color:#fff}
+.tile .lab b.pp{background:#111;color:#fff}
 
 /* page changes: no fade, no dip - the old page stays on screen until the next one is ready, then swaps instantly */
 @view-transition{navigation:auto}
