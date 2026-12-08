@@ -1009,3 +1009,6 @@ svg.i:not(.s),.pko i svg,.pkdi svg{stroke-width:2.9!important}
 .srt button.on{background:#eeeefe;border-color:var(--pri)}.srt button.on .si{background:var(--grad);color:#fff}.srt button.on .rd{background:var(--pri);border-color:var(--pri)}.srt .rd svg.i{width:16px;height:16px}
 /* thicker description text under titles, same size */
 #app small,#app .mrow .m small{font-weight:800!important}
+/* smaller home headings */
+html.nun .sech h2,html.nun main h2{font-size:22.5px}
+html.nun .today .lbl{font-size:14px!important}
