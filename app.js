@@ -188,7 +188,7 @@ var TIPS=[
 (function(){var T=document.getElementById("ctaT"),K=document.getElementById("ctaK"),B=document.getElementById("ctaB"),W=document.querySelector(".ctaw");if(!T||!W)return;var o=shuf(TIPS),n=0;
 function show(){var t=o[n%o.length];n++;K.textContent=t[0];T.textContent=t[1];B.textContent=t[2]}
 function step(){W.classList.add("sw");setTimeout(function(){show();W.classList.remove("sw")},350)}
-show();setInterval(function(){if(!document.hidden)step()},5000)})();
+show();setInterval(function(){if(!document.hidden)step()},15000)})();
 
 /* ---------- shop render ---------- */
 var BEST_ON=false;
