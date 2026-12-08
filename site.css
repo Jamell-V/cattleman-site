@@ -754,3 +754,8 @@ html .card .ph,html .gal-main,html .gal-thumbs .th,html .th,html .slide{backgrou
 main:has(#pdpPage:empty)~footer{display:none!important}
 /* a little smaller on phones: whole site and the product photo */
 @media(max-width:700px){html{zoom:.9}.gal-main{aspect-ratio:1/1!important}}
+/* "You may also like": exactly two cards at a time, lined up with the page edges */
+html .relrow{margin-inline:0!important;padding-inline:0!important;gap:12px;scroll-snap-type:x mandatory;scroll-padding:0}
+html .relrow .card{flex:0 0 calc((100% - 12px)/2)!important;width:calc((100% - 12px)/2)!important;scroll-snap-align:start}
+/* wider banner on phones (the page zoom shrinks viewport-based widths, so compensate) */
+@media(max-width:700px){html .hero{width:calc((100vw - 16px)/.9)!important}}
