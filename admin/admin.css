@@ -1044,6 +1044,11 @@ html.nun .today .lbl{font-size:14px!important}
 #app.opening .sheet.bs{animation:none}
 @keyframes sheetUp{from{transform:translateY(48px)}}
 
-/* soft page change: the old screen fades into the new one, nothing moves and nothing goes blank */
-::view-transition{pointer-events:none}
-::view-transition-old(root),::view-transition-new(root){animation-duration:.24s;animation-timing-function:ease}
+
+
+/* no pull-down refresh circle */
+html,body{overscroll-behavior-y:none}
+/* the Home header starts with one flat colour across the top, the same colour the phone's top bar takes */
+.hhead{background:linear-gradient(180deg,#6d6ef2 0,#6d6ef2 10px,#5455e4 62%,#4a4bd8 100%)}
+/* content melts into the page colour above the phone's bottom bar instead of being sliced off; fixed, never changes */
+body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:34px;z-index:29;pointer-events:none;background:linear-gradient(0deg,#f7f8fc 0,#f7f8fc 12px,rgba(247,248,252,0))}

@@ -1274,11 +1274,8 @@ function revEditPage() {
 }
 const SCREENS = { reviews: reviewsPage, revedit: revEditPage, webstats: webstatsPage, wsmet: wsMetPage, smhist: smHistPage, gsearch: gsPage, fx: fxPage, look: lookPage, smart: smartPage, profile: profilePage, pickq: pickqScreen, webedit: webeditPage, pos: posScreen, pay: payScreen, product: productScreen, preorder: preorderPage, customers: customersPage, suppliers: suppliersPage, bills: billsPage, quotes: quotesPage, close: closePage, reports: reportsPage, notifs: notifsPage, install: installPage, backup: backupPage, settings: settingsPage };
 /* ---------------- events ---------------- */
-/* page changes melt softly from the old screen into the new one */
-const soft = fn => {
-  if (!document.startViewTransition || document.hidden) return fn();
-  const t = document.startViewTransition(() => { fn(); typeof themeBar === "function" && themeBar() }); t.ready.catch(() => { }); t.finished.then(() => typeof themeBar === "function" && themeBar(), () => { });
-};
+/* pages switch in one step: a see-through blend between two pages looked like a flash on the phone */
+const soft = fn => fn();
 const push = s => { (S.scrAt ||= {})[S.stack.length] = scrollY; S.stack.push(s); S.sheet = null; S.modal = null; soft(() => { render(); scrollTo(0, 0) }) };
 const reset = () => { S.scrAt = {}; S.stack = []; S.sheet = null; S.modal = null };
 function firstVariant(p) { for (let ci = 0; ci < p.col.length; ci++) for (const s of p.sz) if (varStock(p, ci, s) > 0) return [ci, s]; return [0, p.sz[0]] }
@@ -1556,6 +1553,17 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) naviga
 })();
 try { if (REMOTE && api.has()) localStorage.setItem("cm_notrack", "1") } catch (e) { }
 api.has() ? load() : render();
+/* pull-down refresh is off, so fetch new orders quietly when the app is opened again; redraw only if something changed */
+let quietAt = Date.now();
+document.addEventListener("visibilitychange", async () => {
+  if (document.hidden || !api.has() || S.loading || S.sheet || S.modal || S.stack.length || Date.now() - quietAt < 30e3) return;
+  quietAt = Date.now();
+  try {
+    const [p, o] = await Promise.all([api.products(), api.orders()]);
+    if (S.sheet || S.modal || S.stack.length || JSON.stringify([p, o]) === JSON.stringify([S.products, S.orders])) return;
+    S.products = p; S.orders = o; saveCache(); const y = scrollY; render(); scrollTo(0, y);
+  } catch (e) { }
+});
 if (REMOTE && api.has()) setTimeout(() => { ["today", "7d"].forEach(k => wsFetch(k).catch(() => { })) }, 1500);
 
 
