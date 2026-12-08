@@ -750,3 +750,7 @@ html .card .ph img{position:absolute;inset:0}
 /* product photo cards: subtle minimal grey */
 html .card .ph{background:#f1f1f0!important}
 html .card .ph,html .gal-main,html .gal-thumbs .th,html .th,html .slide{background:#f1f1f0!important}
+/* product page: no footer flash while the product is still loading */
+main:has(#pdpPage:empty)~footer{display:none!important}
+/* a little smaller on phones: whole site and the product photo */
+@media(max-width:700px){html{zoom:.9}.gal-main{aspect-ratio:1/1!important}}

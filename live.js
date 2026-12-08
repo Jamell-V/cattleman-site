@@ -180,7 +180,9 @@ function fix(img){
   while(stack.length){var c0=stack.pop(),cx=c0%w,cy=(c0-cx)/w,nb=[cx>0?c0-1:-1,cx<w-1?c0+1:-1,cy>0?c0-w:-1,cy<h-1?c0+w:-1];
    for(var k=0;k<4;k++){var n=nb[k];if(n<0||M[n])continue;
     if(dist(n,a[c0*4],a[c0*4+1],a[c0*4+2])<=7&&lite(n)){M[n]=1;stack.push(n)}}}
-  var cov=0;for(var q2=0;q2<N;q2++)cov+=M[q2];if(cov<N*.08||cov>N*.97)return;
+  var cov=0;for(var q2=0;q2<N;q2++)cov+=M[q2];if(cov<N*.08||cov>N*.9)return;
+  var cf=0,ct=0;for(var yy=Math.floor(h*.35);yy<h*.65;yy++)for(var xx=Math.floor(w*.35);xx<w*.65;xx++){ct++;cf+=M[yy*w+xx]}
+  if(cf>ct*.35)return;                                   /* the product itself would be wiped out (pale product): leave the photo as it is */
   /* soften the mask edge so no halo is left around the product */
   var F=new Float32Array(N),T=new Float32Array(N);for(q2=0;q2<N;q2++)F[q2]=M[q2];
   for(var pass=0;pass<2;pass++){for(var y=0;y<h;y++)for(var x2=0;x2<w;x2++){var i2=y*w+x2,v=F[i2];if(x2>0&&F[i2-1]>v)v=F[i2-1];if(x2<w-1&&F[i2+1]>v)v=F[i2+1];T[i2]=v}
