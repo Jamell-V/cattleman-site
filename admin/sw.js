@@ -1,10 +1,25 @@
-/* Opens the manager app quickly: versioned files come from the phone first and are refreshed in the background. */
+/* Opens the manager app quickly: the page and its versioned files come from the phone first and are refreshed in the background. */
 const C = "cm-app-1";
-self.addEventListener("install", () => self.skipWaiting());
+const SHELL = new URL("./", self.location).href;
+/* a redirected response cannot answer a page load, so store a clean copy */
+const keep = async res => {
+  if (!res.ok) return;
+  const c = await caches.open(C);
+  await c.put(SHELL, new Response(await res.clone().blob(), { headers: res.headers }));
+};
+const getShell = () => fetch(SHELL, { cache: "no-cache" }).then(async res => { await keep(res); return res.redirected ? fetch(SHELL) : res });
+self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(getShell().catch(() => { })) });
 self.addEventListener("activate", e => e.waitUntil(self.clients.claim()));
 self.addEventListener("fetch", e => {
   const r = e.request, u = new URL(r.url);
-  if (r.method !== "GET" || u.origin !== location.origin || !u.searchParams.has("v")) return;
+  if (r.method !== "GET" || u.origin !== location.origin) return;
+  if (r.mode === "navigate" && (u.pathname === new URL(SHELL).pathname || u.pathname === new URL("index.html", SHELL).pathname)) {
+    const fresh = getShell();
+    e.waitUntil(fresh.catch(() => { }));
+    e.respondWith(caches.open(C).then(c => c.match(SHELL)).then(hit => hit || fresh));
+    return;
+  }
+  if (!u.searchParams.has("v")) return;
   e.respondWith(caches.open(C).then(async c => {
     const hit = await c.match(r);
     const fresh = fetch(r).then(async res => {
