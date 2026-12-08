@@ -827,3 +827,6 @@ body.pp main{padding-bottom:0}
 html .card .meta .ct,html .card .meta .rate,html .card .meta .rate *,html .card .meta .sold,html .tools .count,html #count{font-weight:700!important}
 html .card .meta .ct{color:var(--ink,#1a1a1a)!important;opacity:.72}
 html .card .meta .price{font-weight:800!important}
+html .sheet,html .sheet p,html .sheet td,html .sheet th,html .sheet li,html .sheet small,html .sheet label,html .sheet span,html .sheet div,html .sheet a{font-weight:600!important}
+html .sheet h1,html .sheet h2,html .sheet h3,html .sheet h4,html .sheet b,html .sheet strong,html .sheet th,html .sheet .price,html .sheet button{font-weight:800!important}
+html .sheet td,html .sheet p{color:var(--ink,#1a1a1a)}
