@@ -733,3 +733,7 @@ html.hl .hero-in h1,html.hl .hero-in .lead,html.hl .hero-in .acts{opacity:1;anim
 html .hero,html .hero-art{background:#ece3d6!important}
 html .hero-art img{transition:opacity .3s ease!important}
 html .hero-art.wait img{opacity:0!important}
+/* no placeholder colours behind photos: they simply appear */
+html .hero,html .hero-art,html .card .ph,html .tile .im,html .tile .art,html .story-art,html .gal-main,html .gt,html .th{background:transparent!important}
+html:not(.rot) .hero-art img{transition:none!important}
+html .card .ph img,html .tile .im img{transition:none!important}
