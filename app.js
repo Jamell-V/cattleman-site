@@ -404,10 +404,10 @@ function payCfg(){var p=((window.SITE_SETTINGS||{}).pay)||{};
  var acc=String(p.accName||"").trim();if(!acc||/^cattleman(™)?$/i.test(acc))acc="Vernon Nsofwa";
  var nets=[["mtn","MTN MoMo",p.mtn],["airtel","Airtel Money",p.airtel],["zamtel","Zamtel Kwacha",p.zamtel]].filter(function(n){return n[2]&&String(n[2]).trim()});
  var m=[];
- if(!p.noMomo)m.push({id:"momo",t:"Mobile money",s:"MTN · Airtel · Zamtel",nets:nets,acc:acc});
+ if(!p.noMomo)m.push({id:"momo",t:"Mobile money",s:"MTN · Airtel",nets:nets,acc:acc});
  if(p.bankAcc&&String(p.bankAcc).trim())m.push({id:"bank",t:"Bank transfer",s:(p.bankName||"Bank")+" · "+(p.bankAcc),bank:{name:p.bankName||"",acc:p.bankAcc,holder:acc,branch:p.bankBranch||""}});
  if(p.linkUrl&&/^https?:\/\//.test(p.linkUrl))m.push({id:"link",t:p.linkLabel||"Card or online payment",s:"Pay securely now",url:p.linkUrl});
- if(!m.length)m.push({id:"momo",t:"Mobile money",s:"MTN · Airtel · Zamtel",nets:nets,acc:acc});
+ if(!m.length)m.push({id:"momo",t:"Mobile money",s:"MTN · Airtel",nets:nets,acc:acc});
  return m}
 var PIC={momo:'<svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.6"/><path d="M11 18h2"/></svg>',bank:'<svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg>',link:'<svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.6"/><path d="M3 10h18M7 15h4"/></svg>',cod:'<svg viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="19" height="11" rx="2.6"/><circle cx="12" cy="12" r="2.6"/></svg>'};
 /* pre-order estimated delivery: 10 to 14 days from the day of purchase */
