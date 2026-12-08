@@ -1035,3 +1035,11 @@ html.nun .today .lbl{font-size:14px!important}
 #edge-t{top:0}#edge-b{bottom:0}
 /* order screen: the status buttons are part of the page, under the total, and never float over it */
 .sheet .foot.flow,html.kb .sheet .foot.flow{position:static;display:block!important;background:none!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;padding:0;margin-top:14px}
+
+/* no blinking: pages switch at full strength; menus only slide, they never fade the page out */
+#app.entering main,#app.swl>*,#app.swr>*,#app.swl>main,#app.swr>main,#app.swl>.hhead,#app.swr>.hhead,#app.swl>.bar,#app.swr>.bar{animation:none!important}
+.bsin{animation:none!important}
+#app.opening .bsin{animation:sheetUp .3s cubic-bezier(.22,1,.36,1) both!important}
+#app.opening .modal,#app.opening .sheet{animation:sheetUp .3s cubic-bezier(.22,1,.36,1) both}
+#app.opening .sheet.bs{animation:none}
+@keyframes sheetUp{from{transform:translateY(48px)}}

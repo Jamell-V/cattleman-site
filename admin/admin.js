@@ -144,10 +144,12 @@ function loadCache() { try { const c = JSON.parse(localStorage.getItem(CK) || "n
 function saveCache() { try { localStorage.setItem(CK, JSON.stringify({ p: S.products, o: S.orders, s: S.settings, r: S.rec })) } catch (e) { } }
 async function load() {
   const warm = loadCache(); S.loading = !warm; render();
+  const snap = () => JSON.stringify([S.products, S.orders, S.settings, S.rec, !!S.recErr, S.err]), before = warm ? snap() : "";
   try { [S.products, S.orders] = await Promise.all([api.products(), api.orders()]); S.settings = await api.settings().catch(() => S.settings); syncCats(); S.err = "";
     try { for (const k of RK) S.rec[k] = await api.records(k); S.recErr = false } catch (e) { S.recErr = true } }
   catch (e) { if (e.message === "login") { api.logout(); } else if (!warm) S.err = "Could not load: " + e.message }
-  S.loading = false; if (!S.err) saveCache(); render();
+  S.loading = false; if (!S.err) saveCache();
+  if (!warm || !api.has() || snap() !== before) render();
 }
 const reloadAll = async () => { [S.products, S.orders] = await Promise.all([api.products(), api.orders()]) };
 const reloadRec = async k => { S.rec[k] = await api.records(k) };
