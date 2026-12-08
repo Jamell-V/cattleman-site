@@ -671,3 +671,4 @@ footer{padding-bottom:calc(40px + env(safe-area-inset-bottom,0px))!important}
 @media(max-width:600px){nav.main a[data-nav=home]{display:inline-block!important}.brand .mono img{height:16px;max-width:98px}nav.main{font-size:16px!important;gap:10px!important}.brand{margin-right:8px}}
 @media(max-width:380px){.brand .mono img{height:13px;max-width:80px}nav.main{font-size:15px!important;gap:8px!important}.brand{margin-right:6px}}
 @media(max-width:600px){#hCart{width:40px;height:44px}.hbar{gap:0}nav.main{gap:9px!important}}
+@media(max-width:600px){nav.main{flex:1 1 auto;justify-content:space-evenly;margin-left:0!important;gap:6px!important}.brand{margin-right:4px}#hCart{margin-left:0}}
