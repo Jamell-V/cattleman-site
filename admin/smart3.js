@@ -158,10 +158,8 @@ function edgeColour(y) {
   let out = [248, 249, 252]; for (const [r, g, b, a] of layers.reverse()) out = [r, g, b].map((x, i) => Math.round(x * a + out[i] * (1 - a)));
   return "#" + out.map(x => x.toString(16).padStart(2, "0")).join("");
 }
-/* the phone's top bar colour is set once per page and never follows touches or scrolling */
+/* the phone's top bar is always the same purple: changing it between pages showed as a flash */
 function themeBar() {
-  const m = document.querySelector('meta[name="theme-color"]'); if (!m || document.getElementById("splash") || typeof S === "undefined") return;
-  const home = !S.stack.length && S.tab === "home" && !S.sheet && document.querySelector("#app>.hhead");
-  const t = home ? "#6d6ef2" : S.sheet ? "#f8f9fc" : "#f7f8fc";
-  if (m.content !== t) m.content = t;
+  const m = document.querySelector('meta[name="theme-color"]');
+  if (m && m.content !== "#6d6ef2") m.content = "#6d6ef2";
 }
