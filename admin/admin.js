@@ -1426,9 +1426,9 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) naviga
 /* Remember where you are, so a refresh (or reopening the app soon after) puts you back on the same page */
 (function () {
   const K = "cm_nav", SKIP = ["pay", "pickq"], KEYS = ["wsper", "we", "ptab", "pcat", "sfilter", "period", "gfilter", "ofilter"];
-  const save = () => { try { if (!api.has()) { localStorage.removeItem(K); return } const o = { t: Date.now(), tab: S.tab, stack: S.stack.map(x => { const c = {}; for (const k in x) if (/^(string|number|boolean)$/.test(typeof x[k])) c[k] = x[k]; return c }), y: scrollY }; KEYS.forEach(k => { if (S[k] != null && typeof S[k] !== "object") o[k] = S[k] }); localStorage.setItem(K, JSON.stringify(o)) } catch (e) { } };
+  const save = () => { try { if (!api.has()) { sessionStorage.removeItem(K); return } const o = { t: Date.now(), tab: S.tab, stack: S.stack.map(x => { const c = {}; for (const k in x) if (/^(string|number|boolean)$/.test(typeof x[k])) c[k] = x[k]; return c }), y: scrollY }; KEYS.forEach(k => { if (S[k] != null && typeof S[k] !== "object") o[k] = S[k] }); sessionStorage.setItem(K, JSON.stringify(o)) } catch (e) { } };
   try {
-    const o = JSON.parse(localStorage.getItem(K) || "null");
+    const o = JSON.parse(sessionStorage.getItem(K) || "null");
     if (o && Date.now() - o.t < 12 * 3600 * 1000 && api.has()) {
       let ids = null; try { const c = JSON.parse(localStorage.getItem(CK) || "null"); ids = c && c.p ? c.p.map(p => p.id) : null } catch (e) { }
       const TABSOK = ["home", "orders", "products", "exp", "more"];
