@@ -14,6 +14,8 @@ const fxNum = v => { const n = parseFloat(String(v ?? "").replace(/,/g, "")); re
 const fxTime = t => t ? new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : "–";
 async function fxLoad(force) {
   if (FX.loading) return; if (!force && FX.rates && Date.now() - FX.at < FXHOUR) return;
+  if (!force && Date.now() - (FX.tried || 0) < 60e3) return; /* a failed try must not redraw the page over and over */
+  FX.tried = Date.now();
   FX.loading = true; FX.err = ""; fxRedraw();
   try {
     const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), 12000);

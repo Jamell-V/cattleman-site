@@ -46,10 +46,10 @@
     if (leaving) return;
     const keep = () => { try { history.pushState({ cm: 1 }, "") } catch (e) { } };
     if (typeof S === "undefined") return;
-    if (S.modal) { S.modal = null; render(); return keep() }
-    if (S.sheet) { S.sheet = null; render(); return keep() }
-    if (S.stack && S.stack.length) { S.stack.pop(); render(); window.cmSlide && cmSlide(-1); const y = (S.scrAt || {})[S.stack.length] || 0; scrollTo(0, y); requestAnimationFrame(() => scrollTo(0, y)); return keep() }
-    if (S.tab && S.tab !== "home") { S.tab = "home"; render(); scrollTo(0, 0); return keep() }
+    if (S.modal) { S.modal = null; soft(render); return keep() }
+    if (S.sheet) { S.sheet = null; soft(render); return keep() }
+    if (S.stack && S.stack.length) { S.stack.pop(); const y = (S.scrAt || {})[S.stack.length] || 0; soft(() => { render(); scrollTo(0, y) }); return keep() }
+    if (S.tab && S.tab !== "home") { S.tab = "home"; soft(() => { render(); scrollTo(0, 0) }); return keep() }
     leaving = true; history.back();
   });
 })();
@@ -104,7 +104,7 @@
     if (!ok) return; ok = false; const t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
     if (Math.abs(dx) < 70 || Math.abs(dx) < Math.abs(dy) * 1.8 || Date.now() - t0 > 700) return;
     const dir = dx < 0 ? 1 : -1, app = document.getElementById("app"), top = S.stack[S.stack.length - 1]; let moved = false;
-    if (!top) { const i = TABS_.indexOf(S.tab), n = TABS_[i + dir]; if (n) { reset(); S.tab = n; render(); scrollTo(0, 0); moved = true } }
+    if (!top) { const i = TABS_.indexOf(S.tab), n = TABS_[i + dir]; if (n) { reset(); S.tab = n; soft(() => { render(); scrollTo(0, 0) }) } }
     else if (top.id === "webedit" && typeof WE !== "undefined") { const ids = WE.map(w => w[0]), i = ids.indexOf(S.we || "banner"), n = ids[i + dir]; if (n) { S.we = n; render(); scrollTo(0, 0); moved = true; setTimeout(() => document.querySelector(".wenav .chip.on")?.scrollIntoView({ inline: "center", block: "nearest" }), 30) } else if (dir < 0) { history.back(); return } }
     else if (dir < 0 && top.id !== "pos") { history.back(); return }
     if (moved && app) { app.classList.remove("swl", "swr"); void app.offsetWidth; app.classList.add(dir > 0 ? "swl" : "swr"); setTimeout(() => app.classList.remove("swl", "swr"), 320);  }

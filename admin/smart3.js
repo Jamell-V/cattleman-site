@@ -148,6 +148,8 @@ function smSpeak(html) { if (!SM.speak || !window.speechSynthesis) return; try {
 /* ---- the phone's top and bottom edges follow whatever colour is on screen there ---- */
 function edgeColour(y) {
   const layers = []; let el = document.elementFromPoint(3, y);
+  /* while a page is melting into the next one nothing can be touched, so look at the new page's own parts */
+  if (!el || el === document.documentElement) el = (y < 10 && ((scrollY < 60 && document.querySelector("#app>.hhead")) || document.querySelector("#app>.bar"))) || document.body;
   for (; el; el = el.parentElement) {
     const c = getComputedStyle(el), g = c.backgroundImage.startsWith("linear-gradient") && c.backgroundImage.match(/rgba?\([^)]+\)/);
     const v = (g ? g[0] : c.backgroundColor).match(/[\d.]+/g); if (!v) continue;

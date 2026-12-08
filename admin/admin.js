@@ -149,6 +149,8 @@ async function load() {
     try { for (const k of RK) S.rec[k] = await api.records(k); S.recErr = false } catch (e) { S.recErr = true } }
   catch (e) { if (e.message === "login") { api.logout(); } else if (!warm) S.err = "Could not load: " + e.message }
   S.loading = false; if (!S.err) saveCache();
+  /* fetch product photos early so New Sale does not open with empty tiles */
+  window.__ph = S.products.map(p => { const m = /url\('(.*)'\)/.exec(thumb(p)); if (!m) return null; const i = new Image(); i.src = m[1]; return i });
   if (!warm || !api.has() || snap() !== before) render();
 }
 const reloadAll = async () => { [S.products, S.orders] = await Promise.all([api.products(), api.orders()]) };
@@ -1272,7 +1274,12 @@ function revEditPage() {
 }
 const SCREENS = { reviews: reviewsPage, revedit: revEditPage, webstats: webstatsPage, wsmet: wsMetPage, smhist: smHistPage, gsearch: gsPage, fx: fxPage, look: lookPage, smart: smartPage, profile: profilePage, pickq: pickqScreen, webedit: webeditPage, pos: posScreen, pay: payScreen, product: productScreen, preorder: preorderPage, customers: customersPage, suppliers: suppliersPage, bills: billsPage, quotes: quotesPage, close: closePage, reports: reportsPage, notifs: notifsPage, install: installPage, backup: backupPage, settings: settingsPage };
 /* ---------------- events ---------------- */
-const push = s => { (S.scrAt ||= {})[S.stack.length] = scrollY; S.stack.push(s); S.sheet = null; S.modal = null; render(); scrollTo(0, 0); window.cmSlide && cmSlide(1) };
+/* page changes melt softly from the old screen into the new one */
+const soft = fn => {
+  if (!document.startViewTransition || document.hidden) return fn();
+  const t = document.startViewTransition(() => { fn(); typeof themeBar === "function" && themeBar() }); t.ready.catch(() => { }); t.finished.then(() => typeof themeBar === "function" && themeBar(), () => { });
+};
+const push = s => { (S.scrAt ||= {})[S.stack.length] = scrollY; S.stack.push(s); S.sheet = null; S.modal = null; soft(() => { render(); scrollTo(0, 0) }) };
 const reset = () => { S.scrAt = {}; S.stack = []; S.sheet = null; S.modal = null };
 function firstVariant(p) { for (let ci = 0; ci < p.col.length; ci++) for (const s of p.sz) if (varStock(p, ci, s) > 0) return [ci, s]; return [0, p.sz[0]] }
 function refocus(id) { const n = $("#" + id); if (n && document.activeElement !== n) { n.focus({ preventScroll: true }); const v = n.value; try { n.setSelectionRange(v.length, v.length) } catch (e) { n.value = ""; n.value = v } } }
@@ -1300,7 +1307,7 @@ document.addEventListener("click", async e => {
       case "reload": await load(); return;
       case "seed": { b.disabled = true; toast("Loading products… please wait"); let i = 0; for (const p of P) { const { i: _i, out, ...d } = p; const stock = {}; p.col.forEach((c, ci) => p.sz.forEach(s => { stock[ci + "|" + s] = out.includes(s) ? 0 : 10 })); await api.saveProduct({ ...d, id: p.id, active: true, genders: p.genders || [], stock, sort: i++ }) } S.products = await api.products(); toast("Done. " + S.products.length + " products loaded"); render(); return }
       case "eye": S.hide = !S.hide; persist(); render(); return;
-      case "tab": { const TO = ["home", "orders", "products", "exp", "more"], dd = TO.indexOf(v) - TO.indexOf(S.tab); reset(); S.tab = v; render(); scrollTo(0, 0); if (dd) window.cmSlide && cmSlide(dd > 0 ? 1 : -1) } return;
+      case "tab": { const TO = ["home", "orders", "products", "exp", "more"], dd = TO.indexOf(v) - TO.indexOf(S.tab); reset(); S.tab = v; if (dd) soft(() => { render(); scrollTo(0, 0) }); else { render(); scrollTo(0, 0) } } return;
       case "revreload": S.revs = null; S.revErr = 0; render(); return;
       case "revnew": S.rv = { pid: (S.products[0] || {}).id || "", name: "", rating: 5, body: "", photos: [], approved: true }; push({ id: "revedit" }); return;
       case "revedit": S.rv = structuredClone(S.revs.find(x => String(x.id) === String(id))); push({ id: "revedit" }); return;
@@ -1314,7 +1321,7 @@ document.addEventListener("click", async e => {
       case "wsper": S.wsper = v; wsLoad(); return;
       case "wsmet": push({ id: "wsmet", m: v }); return;
       case "wscopy": { try { await navigator.clipboard.writeText(WS_SQL); toast("SQL copied. Paste it in Supabase, SQL Editor, then Run.") } catch (e) { toast("Could not copy. Press and hold the box to copy.") } return }
-      case "back": if (S.pay && S.stack.at(-1)?.id === "pay") { } S.stack.pop(); S.modal = null; render(); window.cmSlide && cmSlide(-1); { const y = (S.scrAt || {})[S.stack.length] || 0; scrollTo(0, y); requestAnimationFrame(() => scrollTo(0, y)) } return;
+      case "back": if (S.pay && S.stack.at(-1)?.id === "pay") { } S.stack.pop(); S.modal = null; { const y = (S.scrAt || {})[S.stack.length] || 0; soft(() => { render(); scrollTo(0, y) }) } return;
       case "close": S.sheet = null; render(); return;
       case "gosales": reset(); S.tab = "orders"; if (v) S.sfilter = v; render(); scrollTo(0, 0); return;
       case "gostock": reset(); S.tab = "products"; if (v) S.pcat = v; render(); scrollTo(0, 0); return;

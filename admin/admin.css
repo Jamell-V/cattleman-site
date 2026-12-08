@@ -1043,3 +1043,7 @@ html.nun .today .lbl{font-size:14px!important}
 #app.opening .modal,#app.opening .sheet{animation:sheetUp .3s cubic-bezier(.22,1,.36,1) both}
 #app.opening .sheet.bs{animation:none}
 @keyframes sheetUp{from{transform:translateY(48px)}}
+
+/* soft page change: the old screen fades into the new one, nothing moves and nothing goes blank */
+::view-transition{pointer-events:none}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.24s;animation-timing-function:ease}
