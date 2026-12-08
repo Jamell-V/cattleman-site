@@ -22,7 +22,7 @@ main{padding:0 16px calc(120px + var(--safe-b))}
 .spacer{flex:1}
 
 /* home */
-.hhead{background:var(--grad);color:#fff;padding:calc(14px + var(--safe-t)) 16px 120px;position:relative;overflow:hidden}
+.hhead{background:var(--grad);color:#fff;padding:calc(14px + var(--safe-t)) 16px 96px;position:relative;overflow:hidden}
 .hhead .pat{position:absolute;inset:0;width:100%;height:100%;opacity:.13;pointer-events:none}
 .hrow{display:flex;align-items:center;gap:14px;position:relative}
 .logo{width:46px;height:46px;border-radius:50%;background:#fff;border:3px solid rgba(255,255,255,.55);display:grid;place-items:center;flex:none;overflow:hidden}
@@ -994,3 +994,5 @@ svg.i.s{fill:currentColor!important;stroke:none!important;fill-rule:evenodd}
 .t-g{color:#10b981}.t-r{color:#ef4444}.t-t{color:#0f9488}.t-p{color:#6366f1}.t-v{color:#7c3aed}.t-b{color:#0ea5e9}.t-o{color:#f59e0b}.t-q{background:#dcf4f1;color:#14b8a6}
 /* line glyphs (arrows, ticks, plus, close) drawn heavy to match */
 svg.i:not(.s),.pko i svg,.pkdi svg{stroke-width:2.9!important}
+/* heavier menu titles on the More / settings list */
+.mrow .m b{font-weight:900!important}
