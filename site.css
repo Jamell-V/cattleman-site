@@ -747,3 +747,8 @@ html .tile .im{background:var(--t,var(--sand))!important}
 html.hl .hero-in h1,html.hl .hero-in .lead,html.hl .hero-in .acts{transition:none!important}
 html .card .ph{aspect-ratio:4/5!important;width:100%}
 html .card .ph img{position:absolute;inset:0}
+/* top edge of the banner photo melts softly into the menu bar */
+html .hero-art{-webkit-mask-image:linear-gradient(to bottom,transparent 0,rgba(0,0,0,.35) 9%,#000 24%);mask-image:linear-gradient(to bottom,transparent 0,rgba(0,0,0,.35) 9%,#000 24%)}
+html .hero{margin-top:0!important}
+html .hero::after{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 24%);mask-image:linear-gradient(to bottom,transparent 0,#000 24%)}
+@media(max-width:899px){html .hero::after{background:linear-gradient(180deg,rgba(15,10,8,0) 0%,rgba(15,10,8,0) 38%,rgba(15,10,8,.82) 100%)}}
