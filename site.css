@@ -725,3 +725,7 @@ body.pp #pdpPage{padding-top:0}
 html .heart[aria-pressed="true"]{color:#e11d48!important;background:#fff!important}
 html .heart[aria-pressed="true"] .ico,html .heart[aria-pressed="true"] svg{fill:#e11d48!important;stroke:#e11d48!important;color:#e11d48!important}
 .favgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.favgrid .card{min-width:0}
+/* banner words wait for the saved text so the default words never flash */
+@keyframes hshow{to{opacity:1}}
+.hero-in h1,.hero-in .lead,.hero-in .acts{opacity:0;animation:hshow .2s 3s forwards}
+html.hl .hero-in h1,html.hl .hero-in .lead,html.hl .hero-in .acts{opacity:1;animation:none;transition:opacity .25s ease}

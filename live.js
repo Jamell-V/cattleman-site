@@ -1,7 +1,7 @@
 /* Loads live products and site settings from Supabase (when configured), saves WhatsApp orders, then starts the store. */
 (function(){
 var C=window.CATTLEMAN||{},on=!!(C.supabaseUrl&&C.anonKey),started=false;
-function go(){if(started)return;started=true;window.startStore();try{if(window.SITE_SETTINGS){applyTexts(window.SITE_SETTINGS);applyLayout(window.SITE_SETTINGS)}}catch(e){}}
+function go(){if(started)return;started=true;window.startStore();try{if(window.SITE_SETTINGS){applyTexts(window.SITE_SETTINGS);applyLayout(window.SITE_SETTINGS)}}catch(e){}document.documentElement.classList.add("hl")}
 function H(){var h={apikey:C.anonKey,"Content-Type":"application/json"};if(C.anonKey.indexOf("sb_")!==0)h.Authorization="Bearer "+C.anonKey;return h}
 window.saveOrder=function(o){if(!on)return;try{fetch(C.supabaseUrl+"/rest/v1/rpc/place_order",{method:"POST",headers:H(),body:JSON.stringify({payload:o}),keepalive:true}).catch(function(){})}catch(e){}};
 /* Anonymous visit / click / love counter (no names, no IP). Skipped when the owner is signed in to the manager app on this device. */
