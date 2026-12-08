@@ -584,7 +584,7 @@ nav.main a:hover,nav.main a.on{color:var(--leather)}
 /* name pills v4: faint grey glass, single thin black line, no white edge */
 #shop .card .nm a{background:rgba(205,201,195,.34)!important;-webkit-backdrop-filter:blur(20px) saturate(1.3)!important;backdrop-filter:blur(20px) saturate(1.3)!important;border:1px solid #111!important;box-shadow:0 4px 14px rgba(40,28,18,.07)!important;color:#111!important;font-weight:700}
 
-.story-art img.sp{opacity:0;transition:opacity .9s ease}.story-art img.sp.on{opacity:1}
+.story-art .sp{opacity:0;transition:opacity 1s ease}.story-art .sp.on{opacity:1}
 .co-wrap{padding-bottom:120px!important}
 @media(min-width:900px){.co-bar{display:flex!important;justify-content:center;gap:28px}.co-bar .btn{flex:0 1 420px}.co-bar>div{grid-auto-flow:column;align-items:baseline;gap:10px}}
 
@@ -714,3 +714,5 @@ body.pp #pdpPage{padding-top:0}
 .hero .hero-card,.hero .hero-card b,.hero .hero-card span,.hero .hero-card small{color:#111!important;text-shadow:none!important}
 .hero .hero-card small{color:#3a332d!important;font-weight:700}
 .hero .hero-card b{font-weight:800}
+
+.story-art video.sp{position:absolute;inset:0;width:100%;height:100%;object-fit:cover!important;object-position:center;background:#1f1b18;pointer-events:none}
