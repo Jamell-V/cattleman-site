@@ -740,11 +740,18 @@ function wsRange(per) {
   const st = { today: d0, "7d": new Date(d0.getTime() - 6 * day), "30d": new Date(d0.getTime() - 29 * day), month: new Date(n.getFullYear(), n.getMonth(), 1), all: new Date(2020, 0, 1) }[per] || d0;
   return [st, end];
 }
+const wsKey = per => "cm_ws_" + per;
+const wsTz = () => Intl.DateTimeFormat().resolvedOptions().timeZone || "Africa/Lusaka";
+function wsCached(per) { try { const c = JSON.parse(localStorage.getItem(wsKey(per)) || "null"); return c && c.d && Date.now() - c.t < 7 * 864e5 ? c : null } catch (e) { return null } }
+async function wsFetch(per) { const [a, b] = wsRange(per), r = await api.webStats(a.toISOString(), b.toISOString(), wsTz()); try { localStorage.setItem(wsKey(per), JSON.stringify({ t: Date.now(), d: r })) } catch (e) { } return { data: r, per, a, b } }
 async function wsLoad() {
-  const per = S.wsper || (S.wsper = "7d"), [a, b] = wsRange(per); S.ws = { loading: true, per }; render();
-  try { const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || "Africa/Lusaka"; const r = await api.webStats(a.toISOString(), b.toISOString(), tz); if ((S.wsper || "7d") === per) S.ws = { data: r, per, a, b } }
-  catch (e) { S.ws = { err: e.message || "error", per, setup: /404|PGRST202|web_stats|function|schema cache/i.test(e.message || "") } }
+  const per = S.wsper || (S.wsper = "7d"), [a, b] = wsRange(per), c = wsCached(per);
+  if (c) S.ws = { data: c.d, per, a, b, stale: true }; else S.ws = { loading: true, per };
   render();
+  try { const r = await wsFetch(per); if ((S.wsper || "7d") === per) S.ws = r }
+  catch (e) { if (!c) S.ws = { err: e.message || "error", per, setup: /404|PGRST202|web_stats|function|schema cache/i.test(e.message || "") } }
+  render();
+  WS_PER.forEach(([k]) => { if (k !== per) setTimeout(() => { wsFetch(k).catch(() => { }) }, 400) });
 }
 function webstatsPage() {
   const per = S.wsper || "7d", w = S.ws || {}, nf = x => (+x || 0).toLocaleString("en-US");
@@ -1196,7 +1203,7 @@ document.addEventListener("click", async e => {
     switch (a) {
       case "scrim": case "mclose": S.modal = null; render(); return;
       case "login": { const em = $("#le").value.trim(), pw = $("#lp").value; if (!em || !pw) { $("#lerr").textContent = "Enter your email and password."; return } b.disabled = true; try { await api.login(em, pw); S.err = ""; await load() } catch (er) { S.err = er.message; render() } return }
-      case "logout": try { localStorage.removeItem("cm_notrack") } catch (e) { } api.logout(); S.products = []; S.orders = []; reset(); render(); return;
+      case "logout": try { localStorage.removeItem("cm_notrack"); WS_PER.forEach(([k]) => localStorage.removeItem(wsKey(k))) } catch (e) { } api.logout(); S.products = []; S.orders = []; reset(); render(); return;
       case "bkdl": {
         const b = bkMake(), d = new Date(), nm = "CATTLEMAN-backup-" + d.toISOString().slice(0, 10) + ".json", json = JSON.stringify(b, null, 2), file = new File([json], nm, { type: "application/json" });
         const mark = () => { try { localStorage.setItem("cm_bkat", b.at) } catch (e) { } };
@@ -1445,6 +1452,7 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) naviga
 })();
 try { if (REMOTE && api.has()) localStorage.setItem("cm_notrack", "1") } catch (e) { }
 api.has() ? load() : render();
+if (REMOTE && api.has()) setTimeout(() => { ["today", "7d"].forEach(k => wsFetch(k).catch(() => { })) }, 1500);
 
 /* touch feel: light tap vibration and soft ripple */
 document.addEventListener("pointerdown", e => {
