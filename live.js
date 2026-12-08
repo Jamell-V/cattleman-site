@@ -1,6 +1,11 @@
 /* Loads live products and site settings from Supabase (when configured), saves WhatsApp orders, then starts the store. */
 (function(){
 var C=window.CATTLEMAN||{},on=!!(C.supabaseUrl&&C.anonKey),started=false;
+try{if(on){var pc=document.createElement("link");pc.rel="preconnect";pc.href=C.supabaseUrl;pc.crossOrigin="";document.head.appendChild(pc)}}catch(e){}
+/* above-the-fold photos load right away instead of waiting to scroll */
+(function(){var q=0;function eg(){q=0;var n=0;[].forEach.call(document.querySelectorAll("#grid img[loading=lazy],#cats img[loading=lazy],.tile img[loading=lazy],.story-art img[loading=lazy]"),function(i){if(n++<14){i.loading="eager";i.setAttribute("fetchpriority","high")}})}
+ function sch(){if(!q){q=1;requestAnimationFrame(eg)}}
+ try{new MutationObserver(sch).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}sch()})();
 function go(){if(started)return;started=true;window.startStore();try{if(window.SITE_SETTINGS){applyTexts(window.SITE_SETTINGS);applyLayout(window.SITE_SETTINGS)}}catch(e){}document.documentElement.classList.add("hl")}
 function H(){var h={apikey:C.anonKey,"Content-Type":"application/json"};if(C.anonKey.indexOf("sb_")!==0)h.Authorization="Bearer "+C.anonKey;return h}
 window.saveOrder=function(o){if(!on)return;try{fetch(C.supabaseUrl+"/rest/v1/rpc/place_order",{method:"POST",headers:H(),body:JSON.stringify({payload:o}),keepalive:true}).catch(function(){})}catch(e){}};
