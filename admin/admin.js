@@ -1206,11 +1206,11 @@ function profilePage() {
   ${REMOTE ? '<button class="btn bad wide" style="margin-top:12px" data-act="logout">Log out</button>' : '<button class="btn bad wide" style="margin-top:12px" data-act="resetdemo">Reset demo data</button>'}${builtBy()}</main>`;
 }
 
-async function revLoad() { try { S.revErr = 0; S.revs = await api.reviews() } catch (e) { S.revs = S.revs || []; S.revErr = 1 } render() }
+async function revLoad() { try { S.revErr = 0; S.revs = await api.reviews() } catch (e) { S.revs = S.revs || []; S.revErr = (e && e.message) || "error" } render() }
 const revStars = n => '<span class="rvstars">' + [1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? "on" : ""}"></i>`).join("") + "</span>";
 const revProd = pid => (S.products.find(p => p.id === pid) || {}).n || pid;
 function reviewsPage() {
-  if (S.revErr) return pgHead("Reviews", "") + `<main><div class="card"><b>One more setup step</b><p style="color:var(--mute);margin-top:6px">Reviews need a small database update. In Supabase, open <b>SQL Editor</b> and run the reviews setup SQL, then press Refresh.</p><button class="btn sm" style="margin-top:12px" data-act="revreload">Refresh</button></div></main>`;
+  if (S.revErr) return pgHead("Reviews", "") + `<main><div class="card"><b>One more setup step</b><p style="color:var(--mute);margin-top:6px">Reviews need a small database update. In Supabase, open <b>SQL Editor</b> and run the reviews setup SQL, then press Refresh.</p><p style="color:var(--mute);margin-top:8px;font-size:12px">Details: ${String(S.revErr).replace(/</g,"&lt;")}</p><button class="btn sm" style="margin-top:12px" data-act="revreload">Refresh</button></div></main>`;
   if (!S.revs) { if (!S.revLoading) { S.revLoading = 1; revLoad().finally(() => S.revLoading = 0) } return pgHead("Reviews", "Loading…") + "<main></main>" }
   const L = S.revs, w = L.filter(x => !x.approved).length;
   return pgHead("Customer reviews", L.length + " review" + (L.length === 1 ? "" : "s") + (w ? " · " + w + " waiting" : ""), addBtn("star", "Add", "revnew")) + `<main>
