@@ -363,7 +363,7 @@ function settings() {
   <label class="f"><span>Business name (shown on Home)</span><input type="text" data-set="biz" value="${esc(s.biz || "")}" placeholder="CATTLEMAN"></label>
   <label class="f"><span>Top announcement bar (leave empty for the free-delivery message)</span><input type="text" data-set="announce" value="${esc(s.announce || "")}" placeholder="Free Lusaka delivery over ZMW 2,500"></label>
   <label class="f"><span>WhatsApp number for orders (with country code, digits only)</span><input type="tel" inputmode="numeric" data-set="wa" value="${esc(s.wa || "260766127803")}"></label>
-  <div class="two"><label class="f"><span>Free Lusaka delivery over (ZMW)</span><input type="number" inputmode="numeric" data-set="freeOver" value="${esc(s.freeOver ?? 2500)}"></label><label class="f"><span>Lusaka delivery fee</span><input type="number" inputmode="numeric" data-set="feeLusaka" value="${esc(s.feeLusaka ?? 50)}"></label></div>
+  <div class="two"><label class="f"><span>Free Lusaka delivery over (ZMW)</span><input type="number" inputmode="numeric" data-set="freeOver" value="${esc(s.freeOver ?? 2500)}"></label><label class="f"><span>Lusaka delivery fee</span><input type="number" inputmode="numeric" data-set="feeLusaka" value="${esc(s.feeLusaka ?? 80)}"></label></div>
   <label class="f"><span>Nationwide courier fee</span><input type="number" inputmode="numeric" data-set="feeNation" value="${esc(s.feeNation ?? 150)}"></label>
   <label class="f"><span>Instagram link</span><input type="text" data-set="ig" value="${esc(s.ig || "")}" placeholder="https://instagram.com/yourpage"></label>
   <label class="f"><span>Facebook link</span><input type="text" data-set="fb" value="${esc(s.fb || "")}" placeholder="https://facebook.com/yourpage"></label>
@@ -1369,7 +1369,7 @@ document.addEventListener("click", async e => {
       case "heldlist": S.modal = { type: "held", pos: 1 }; render(); return;
       case "resume": { const h = S.held.splice(+v, 1)[0]; if (S.cart.length) S.held.unshift({ t: new Date().toISOString(), cart: S.cart }); S.cart = h.cart; persist(); S.modal = null; render(); return }
       case "delheld": S.held.splice(+v, 1); persist(); render(); return;
-      case "checkout": S.pay = { print: (() => { try { return localStorage.getItem("cm_prrc") !== "0" } catch (e) { return true } })(), cust: null, delivery: "pickup", fee: S.settings.feeLusaka ?? 50, date: todayStr(), method: "", paid: "", note: "", addr: "", more: false }; S.modal = null; S.stack.push({ id: "pay" }); render(); scrollTo(0, 0); return;
+      case "checkout": S.pay = { print: (() => { try { return localStorage.getItem("cm_prrc") !== "0" } catch (e) { return true } })(), cust: null, delivery: "pickup", fee: S.settings.feeLusaka ?? 80, date: todayStr(), method: "", paid: "", note: "", addr: "", more: false }; S.modal = null; S.stack.push({ id: "pay" }); render(); scrollTo(0, 0); return;
       case "pickcust": S.modal = { type: "cust", q: "", f: "all", tall: 1, pos: 1 }; render(); return;
       case "custf": S.modal.f = v; render(); return;
       case "pickc": S.pay.cust = v ? customers().find(c => c.k === v) : null; S.modal = null; render(); return;
@@ -1440,7 +1440,7 @@ document.addEventListener("click", async e => {
       case "qsave": { const d = sh.d; d.total = sum(d.lines, l => l.qty * l.price); d.status = d.status || "sent"; await api.saveRecord("quote", d); await reloadRec("quote"); S.sheet = null; toast("Quotation saved"); render(); return }
       case "qdelete": if (await askConfirm("Delete this quotation?")) { await api.deleteRecord(sh.d.id); await reloadRec("quote"); S.sheet = null; render() } return;
       case "qconvert": { const d = sh.d; S.cart = d.lines.map(l => ({ id: l.id, ci: +l.ci, size: l.size, qty: +l.qty, price: +l.price, disc: 0 })); persist(); d.status = "converted"; d.total = sum(d.lines, l => l.qty * l.price); await api.saveRecord("quote", d); await reloadRec("quote"); const cu = customers().find(c => d.customer && c.name === d.customer);
-        S.pay = { cust: cu || (d.customer ? { k: "q", name: d.customer, phone: d.phone } : null), delivery: "pickup", fee: S.settings.feeLusaka ?? 50, date: todayStr(), method: "", paid: "", note: "", addr: "", more: false }; S.sheet = null; S.stack = [{ id: "pos" }, { id: "pay" }]; render(); scrollTo(0, 0); return }
+        S.pay = { cust: cu || (d.customer ? { k: "q", name: d.customer, phone: d.phone } : null), delivery: "pickup", fee: S.settings.feeLusaka ?? 80, date: todayStr(), method: "", paid: "", note: "", addr: "", more: false }; S.sheet = null; S.stack = [{ id: "pos" }, { id: "pay" }]; render(); scrollTo(0, 0); return }
     }
     if (sh?.type === "edit") editorAct(a, v, b);
   } catch (er) { if (er.message === "login") { api.logout(); render() } else toast("Error: " + er.message); if (b) b.disabled = false }

@@ -10,9 +10,9 @@ var CONFIG={
   waShow:"+260 76 612 7803",
   freeOver:2500,
   delivery:[
-    {id:"pickup",n:"Collect in Lusaka",p:0,note:"Free. Ready within 24 hours"},
-    {id:"lusaka",n:"Lusaka delivery",p:50,note:"1 to 2 working days"},
-    {id:"nation",n:"Nationwide courier",p:150,note:"2 to 5 days. Final fee confirmed on WhatsApp"}
+    {id:"pickup",n:"Collect in Lusaka",p:0,note:"Free. Ready within 30 minutes"},
+    {id:"lusaka",n:"Lusaka delivery",p:80,note:"Within 2 hours"},
+    {id:"nation",n:"Nationwide courier",p:150,note:"1 to 2 days. Final fee confirmed on WhatsApp"}
   ],
   social:[["Instagram","https://instagram.com/"],["Facebook","https://facebook.com/"],["TikTok","https://tiktok.com/"]]
 };
@@ -359,7 +359,7 @@ $("#hCart").onclick=openCart;
 
 /* ---------- info ---------- */
 var INFO={
- delivery:["Delivery information",'<h4>Collect in Lusaka</h4><p>Free. We message you when your order is ready, usually within 24 hours.</p><h4>Lusaka delivery</h4><p>ZMW 50, or free over '+money(CONFIG.freeOver)+'. Delivered in 1 to 2 working days.</p><h4>Nationwide courier</h4><p>From ZMW 150 depending on your town. Arrives in 2 to 5 days. We confirm the exact fee with you on WhatsApp before you pay.</p><h4>Payment</h4><p>Mobile money or bank transfer. You can pay at checkout and add your transaction ID, or pay after we confirm on WhatsApp.</p>'],
+ delivery:["Delivery information",'<h4>Collect in Lusaka</h4><p>Free. We message you when your order is ready, usually within 30 minutes.</p><h4>Lusaka delivery</h4><p>'+money(CONFIG.delivery[1].p)+', or free over '+money(CONFIG.freeOver)+'. Delivered within 2 hours.</p><h4>Nationwide courier</h4><p>From ZMW 150 depending on your town. Arrives in 1 to 2 days. We confirm the exact fee with you on WhatsApp before you pay.</p><h4>Payment</h4><p>Mobile money or bank transfer. You can pay at checkout and add your transaction ID, or pay after we confirm on WhatsApp.</p>'],
  sizes:["Size guide",'<h4>Boots (EU)</h4><table><tr><th>EU</th><th>39</th><th>41</th><th>43</th><th>45</th></tr><tr><td>Foot (cm)</td><td>24.5</td><td>26</td><td>27.5</td><td>29</td></tr></table><h4>Hats</h4><p>Measure around your head, just above the ears and eyebrows. Pick the nearest size. Between sizes, choose the larger and add a hat liner.</p><table><tr><th>Size</th><th>55 cm</th><th>57 cm</th><th>59 cm</th><th>61 cm</th></tr><tr><td>Fits</td><td>Small</td><td>Medium</td><td>Large</td><td>X-Large</td></tr></table><h4>Shirts</h4><table><tr><th>Size</th><th>S</th><th>M</th><th>L</th><th>XL</th><th>XXL</th></tr><tr><td>Chest (in)</td><td>36</td><td>38–40</td><td>42</td><td>44–46</td><td>48</td></tr></table><h4>Belts</h4><p>Order your trouser size plus 2 inches. Example: a 34 waist wears a size 36 belt.</p>'],
  returns:["Returns & exchanges",'<p>Not quite right? Message us on WhatsApp within 7 days of receiving your order. Unworn items in their original condition can be exchanged for another size or colour.</p><p>Hats and boots should be tried on indoors so they stay in sellable condition.</p>'],
  faq:["How ordering works",'<h4>1. Choose</h4><p>Pick your pieces, size and colour, and add them to your bag.</p><h4>2. Send on WhatsApp</h4><p>Check out and we open WhatsApp with your order already written. Just press send.</p><h4>3. Confirm and pay</h4><p>We reply to confirm stock, delivery and your total, then you pay by mobile money or bank transfer.</p>']};
