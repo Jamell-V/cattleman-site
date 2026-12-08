@@ -749,3 +749,4 @@ html .card .ph{aspect-ratio:4/5!important;width:100%}
 html .card .ph img{position:absolute;inset:0}
 /* product photo cards: subtle minimal grey */
 html .card .ph{background:#f1f1f0!important}
+html .card .ph,html .gal-main,html .gal-thumbs .th,html .th,html .slide{background:#f1f1f0!important}
