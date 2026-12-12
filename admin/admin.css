@@ -1072,3 +1072,15 @@ html{background:#f7f8fc}
 /* clean bottom button: solid bar, no shadow */
 .sheet .foot:not(.flow){background:#fff}
 .sheet.grn .b-main,.sheet.red .b-main,.foot .b-main{box-shadow:none!important}
+
+.hero .stats .sx{all:unset;box-sizing:border-box;display:grid;justify-items:center;gap:3px;text-align:center;cursor:pointer;border-radius:14px;padding:4px 2px;color:inherit;-webkit-tap-highlight-color:transparent;transition:background .12s,transform .12s}
+.hero .stats .sx+.sx{border-left:1px solid rgba(255,255,255,.22);border-radius:0 14px 14px 0}
+.hero .stats .sx:active{background:rgba(255,255,255,.2);transform:scale(.97)}
+.hero .stats .sx b{font-size:15.5px;font-weight:800}.hero .stats .sx small{opacity:.8;font-size:12.5px}
+.hero .stats .sx svg.i{opacity:.8;width:19px;height:19px}
+.stp{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #eceef3}
+.stp .nm{display:grid;gap:2px}.stp .nm b{font-size:17px;font-weight:800}.stp .nm small{color:var(--mute);font-size:13px;font-weight:600}
+.stp .ctl{display:flex;align-items:center;gap:8px}
+.stp .ctl button{width:44px;height:44px;border-radius:999px;border:0;background:#eef0ff;color:#4f46e5;font-size:24px;font-weight:800;line-height:1;cursor:pointer}
+.stp .ctl button:active{background:#dfe3ff}
+.stp .ctl input{width:64px;height:44px;border:2px solid #e3e6ee;border-radius:14px;text-align:center;font-size:18px;font-weight:800;background:#fff}

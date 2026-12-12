@@ -891,7 +891,7 @@ const cartSub = () => sum(S.cart, l => Math.max(0, l.qty * l.price - (+l.disc ||
 const varStock = (p, ci, s) => tracked(p) ? +(p.stock[ci + "|" + s] || 0) : Infinity;
 function modalHTML() {
   const m = S.modal; if (!m) return "";
-  const body = { addcart: addCartModal, cart: cartModal, held: heldModal, cust: custPickModal, receipt: receiptModal, addstock: addStockModal, period: periodModal, ssort: ssortModal, export: exportModal, xp: xpModal, eper: eperModal, cash: cashModal, hper: hperModal }[m.type](m);
+  const body = { addcart: addCartModal, cart: cartModal, held: heldModal, cust: custPickModal, receipt: receiptModal, addstock: addStockModal, pstock: pstockModal, pval: pvalModal, period: periodModal, ssort: ssortModal, export: exportModal, xp: xpModal, eper: eperModal, cash: cashModal, hper: hperModal }[m.type](m);
   return `<div class="scrim" data-act="scrim"><div class="modal ${m.tall ? "tall" : ""} ${m.pos ? "pos" : ""}" role="dialog">${body}</div></div>`;
 }
 const mhead = (t, extra = "") => `<div class="grab"></div><div class="mhead"><h3>${t}</h3>${extra}<button class="x" data-act="mclose" aria-label="Close">${ic("x")}</button></div>`;
@@ -1008,8 +1008,22 @@ function productScreen(sc) {
     content = ev.length ? `<div class="card flush" style="margin-top:14px">${ev.map(e => `<div class="row"><span class="av" style="${e.v < 0 ? "" : "background:var(--ok-soft);color:var(--ok)"}">${ic(e.v < 0 ? "archive" : "sales")}</span><span class="m"><b>${e.l}</b><small>${fmtDT(e.t)}${e.who ? " · " + esc(e.who) : ""}</small></span><span class="r"><b class="${e.v < 0 ? "neg" : ""}">${e.v < 0 ? "−" : ""}${n2(Math.abs(e.v))}</b></span></div>`).join("")}</div>` : emptyBox("clock", "No history yet"); }
   return `<div class="bar" style="gap:8px"><button class="sq" data-act="back" aria-label="Back">${ic("back")}</button><span class="spacer"></span><button class="pbtn" data-act="addstock" data-id="${esc(p.id)}">${ic("plus")}Add Stock</button><button class="sq" data-act="editp" data-id="${esc(p.id)}" aria-label="Edit">${ic("edit")}</button><button class="sq bad" data-act="delprod" data-id="${esc(p.id)}" aria-label="Delete">${ic("trash")}</button></div>
   <main><div class="pcard"><div class="th" style="${thumb(p)}"></div><h2>${esc(p.n)}</h2>${stockPill(p)}</div>
-  <div class="hero" style="margin-top:18px"><div class="lbl">${ic("wallet")} Stock Value</div><div class="big">${mk(val)}</div><div class="stats"><div>${ic("archive")}<b>${tracked(p) ? n2(t).replace(/\.00$/, ".0") + " Pcs" : "—"}</b><small>Stock</small></div><div>${ic("tag")}<b>${n2(p.price)}</b><small>Sell Price</small></div><div>${ic("reorder")}<b>${p.reorder ?? 5}</b><small>Reorder</small></div></div></div>
+  <div class="hero" style="margin-top:18px"><div class="lbl">${ic("wallet")} Stock Value</div><div class="big">${mk(val)}</div><div class="stats"><button class="sx" data-act="pstock" data-id="${esc(p.id)}">${ic("archive")}<b>${tracked(p) ? n2(t).replace(/\.00$/, ".0") + " Pcs" : "—"}</b><small>Stock</small></button><button class="sx" data-act="pval" data-v="price" data-id="${esc(p.id)}">${ic("tag")}<b>${n2(p.price)}</b><small>Sell Price</small></button><button class="sx" data-act="pval" data-v="reorder" data-id="${esc(p.id)}">${ic("reorder")}<b>${p.reorder ?? 5}</b><small>Reorder</small></button></div></div>
   <div class="chips" style="margin-top:18px">${chip("batches", "Batches", "", nb)}${chip("details", "Details")}${chip("report", "Report", "report")}${chip("history", "History", "clock")}</div>${content}</main>`;
+}
+function pstockModal(m) {
+  const p = prodOf(m.pid), keys = []; p.col.forEach((c, ci) => p.sz.forEach(z => keys.push([ci + "|" + z, c.n, z])));
+  const tot = keys.reduce((a, k) => a + (+m.st[k[0]] || 0), 0);
+  return mhead("Change stock") + `<div class="pmini"><div class="th" style="${thumb(p)}"></div><div><b>${esc(p.n)}</b><small>Tap + or − to change how many you have</small></div></div>
+  ${keys.map(k => `<div class="stp"><span class="nm"><b>${esc(k[1])}</b>${k[2] && k[2] !== "One size" ? `<small>${esc(k[2])}</small>` : ""}</span><span class="ctl"><button type="button" data-act="stk" data-k="${k[0]}" data-v="-1" aria-label="Less">−</button><input type="number" inputmode="numeric" min="0" data-stk="${k[0]}" value="${+m.st[k[0]] || 0}"><button type="button" data-act="stk" data-k="${k[0]}" data-v="1" aria-label="More">+</button></span></div>`).join("")}
+  <div class="sumbox"><span class="l">Total in stock</span><b class="t" id="stt">${tot}</b></div>
+  <div class="btns"><button class="b-line" data-act="mclose">Cancel</button><button class="b-main" data-act="savepstock">Save</button></div>`;
+}
+function pvalModal(m) {
+  const p = prodOf(m.pid), price = m.f === "price";
+  return mhead(price ? "Selling price" : "Reorder level") + `<div class="pmini"><div class="th" style="${thumb(p)}"></div><div><b>${esc(p.n)}</b><small>${price ? "What customers pay, in ZMW" : "You get a low-stock alert when stock drops to this number"}</small></div></div>
+  <label class="fl"><span>${price ? "Sell price (ZMW)" : "Reorder level (pieces)"}</span><input type="number" inputmode="${price ? "decimal" : "numeric"}" min="0" data-m="v" value="${m.v}" id="pvin"></label>
+  <div class="btns"><button class="b-line" data-act="mclose">Cancel</button><button class="b-main" data-act="savepval">Save</button></div>`;
 }
 function addStockModal(m) {
   const p = prodOf(m.pid), tot = (+m.qty || 0) * (+m.cost || 0);
@@ -1410,6 +1424,11 @@ document.addEventListener("click", async e => {
         try { await api.addSale(o) } catch (er) { b.disabled = false; return toast(/pay/.test(er.message) ? "Run the step 3 SQL in Supabase first" : "Error: " + er.message) }
         S.cart = []; persist(); await reloadAll(); reset(); S.tab = "orders"; S.sfilter = payStatus(o) === "paid" ? "paid" : payStatus(o); S.period = "today"; S.modal = { type: "receipt", o }; render(); scrollTo(0, 0); if (P.print) setTimeout(() => rcPrint(o), 600); return }
       /* ---- stock ---- */
+      case "pstock": { const p = prodOf(id), st = {}; p.col.forEach((c, ci) => p.sz.forEach(z => { st[ci + "|" + z] = +(p.stock || {})[ci + "|" + z] || 0 })); S.modal = { type: "pstock", pid: id, st }; render(); return }
+      case "stk": { const m = S.modal, k = b.dataset.k; m.st[k] = Math.max(0, (+m.st[k] || 0) + (+v)); render(); return }
+      case "savepstock": { const m = S.modal, p = structuredClone(prodOf(m.pid)); b.disabled = true; p.stock = {}; Object.keys(m.st).forEach(k => { p.stock[k] = Math.max(0, Math.floor(+m.st[k] || 0)) }); await api.saveProduct(p); await reloadAll(); S.modal = null; render(); toast("Stock updated. Website updated."); return }
+      case "pval": { const p = prodOf(id); S.modal = { type: "pval", pid: id, f: v, v: v === "price" ? (p.price ?? "") : (p.reorder ?? 5) }; render(); return }
+      case "savepval": { const m = S.modal, p = structuredClone(prodOf(m.pid)), n = +m.v; if (m.v === "" || !(n >= 0)) return toast("Enter a number"); b.disabled = true; if (m.f === "price") p.price = n; else p.reorder = Math.floor(n); await api.saveProduct(p); await reloadAll(); S.modal = null; render(); toast(m.f === "price" ? "Price updated. Website updated." : "Reorder level saved."); return }
       case "addstock": { const p = prodOf(id), [ci, size] = [0, p.sz[0]]; S.modal = { type: "addstock", pid: id, ci, size, qty: "", cost: p.cost || "", date: todayStr(), supplier: "" }; render(); return }
       case "savestock": {
         const m = S.modal, p = structuredClone(prodOf(m.pid)), q = Math.floor(+m.qty); if (!(q > 0)) return toast("Enter how many you received"); b.disabled = true;
@@ -1469,6 +1488,7 @@ document.addEventListener("click", async e => {
 });
 document.addEventListener("input", e => {
   const t = e.target, sh = S.sheet, d = t.dataset;
+  if (d.stk !== undefined && S.modal && S.modal.type === "pstock") { S.modal.st[d.stk] = Math.max(0, Math.floor(+t.value || 0)); const el = $("#stt"); if (el) el.textContent = Object.values(S.modal.st).reduce((a, n) => a + (+n || 0), 0); return }
   if (d.set) { setPath(S.settings, d.set, t.value); if (/^font\./.test(d.set) && t.tagName === "SELECT") rr(); return }
   if (d.xed !== undefined) { (S.xper ||= {})[d.xed] = t.value; return }
   if (d.galcap !== undefined) { const g = S.settings.gal = Array.isArray(S.settings.gal) && S.settings.gal.length ? S.settings.gal : galEff(); g[+d.galcap].cap = t.value; return }
