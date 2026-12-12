@@ -243,14 +243,20 @@ window.cmSlide = dir => { const app = document.getElementById("app"); if (!app) 
   function fit(row) {
     const cs = getComputedStyle(row), pl = parseFloat(cs.paddingLeft) || 0, W = row.clientWidth - pl - (parseFloat(cs.paddingRight) || 0);
     if (W < 40) return; /* not on screen yet */
-    const all = [...row.children], gap = parseFloat(cs.columnGap) || 0;
-    all.forEach(b => Object.assign(b.style, { flex: "0 0 auto", minWidth: "0", maxWidth: W + "px", scrollSnapAlign: "none", scrollSnapStop: "" }));
-    const items = all.filter(b => b.offsetWidth), wide = items.map(b => b.getBoundingClientRect().width), sets = [];
+    const all = [...row.children], gap = parseFloat(cs.columnGap) || 0, half = (W - gap) / 2; /* no button is ever longer than half the row */
+    all.forEach(b => Object.assign(b.style, { flex: "0 0 auto", minWidth: "0", maxWidth: "none", marginRight: "", paddingLeft: "", paddingRight: "", whiteSpace: "", lineHeight: "", scrollSnapAlign: "none", scrollSnapStop: "" }));
+    const items = all.filter(b => b.offsetWidth), wide = items.map(b => {
+      let w = b.getBoundingClientRect().width;
+      if (w > half) { Object.assign(b.style, { paddingLeft: "8px", paddingRight: "8px" }); w = b.getBoundingClientRect().width; if (w > half) Object.assign(b.style, { whiteSpace: "normal", lineHeight: "1.2" }) }
+      return Math.min(w, half);
+    }), sets = [];
     let used = 0;
     items.forEach((b, i) => { const w = wide[i]; if (!sets.length || used + gap + w > W + .5) { sets.push([]); used = w } else used += gap + w; sets[sets.length - 1].push([b, w]) });
     sets.forEach(set => {
-      const extra = (W - gap * (set.length - 1) - set.reduce((t, x) => t + x[1], 0)) / set.length;
-      set.forEach(([b, w], i) => Object.assign(b.style, { flex: "0 0 " + (w + extra) + "px", minWidth: (w + extra) + "px", justifyContent: "center", scrollSnapAlign: i ? "none" : "start", scrollSnapStop: i ? "" : "always" }));
+      let spare = W - gap * (set.length - 1) - set.reduce((t, x) => t + x[1], 0);
+      for (let n = 0; n < 4 && spare > .5; n++) { const room = set.filter(x => x[1] < half - .5); if (!room.length) break; const add = spare / room.length; room.forEach(x => { const a = Math.min(add, half - x[1]); x[1] += a; spare -= a }) }
+      set.forEach(([b, w], i) => Object.assign(b.style, { flex: "0 0 " + w + "px", minWidth: w + "px", maxWidth: w + "px", justifyContent: "center", textAlign: "center", scrollSnapAlign: i ? "none" : "start", scrollSnapStop: i ? "" : "always" }));
+      if (spare > .5) set[set.length - 1][0].style.marginRight = spare + "px"; /* keeps the next set starting on its own page */
     });
     row.dataset.fit = W; row.style.scrollPaddingLeft = pl + "px";
     /* open on the set that holds the chosen button */
