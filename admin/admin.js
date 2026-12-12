@@ -293,7 +293,7 @@ function editor(p) {
   <div class="sec"><h2>${p.preorder ? "Colours and photos" : "Colours, photos and stock"}</h2>
   ${p.col.map((c, ci) => `<div class="cc"><div class="two" style="grid-template-columns:1fr 58px 1fr"><label class="f" style="margin:0"><span>Colour name</span><input type="text" data-cf="${ci}:n" value="${esc(c.n)}"></label><label class="f" style="margin:0"><span>Swatch</span><button type="button" class="sw2" data-cpick="${ci}" style="--c:${c.c}" aria-label="Choose colour"><i></i></button></label><label class="f" style="margin:0"><span>Filter group</span><select data-cf="${ci}:f">${FAMILIES.map(f => `<option ${c.f === f ? "selected" : ""}>${f}</option>`).join("")}</select></label></div>
    <div class="photos">${(c.img || []).map((u, k) => `<div class="ph" style="background-image:url('${/^(https?:|data:)/.test(u) ? u : "../" + u}')"><button data-act="delph" data-v="${ci}:${k}" aria-label="Remove photo">×</button></div>`).join("")}${S.upn && +S.upci === ci ? Array.from({ length: S.upn }, () => LDTILE).join("") : ""}<label class="add-ph" aria-label="Add photos">${ic("plus")}<input type="file" accept="image/*" multiple data-up="${ci}"></label></div>
-   <div style="margin-top:12px;font-size:13px;font-weight:700;color:var(--mute);${p.preorder ? "display:none" : ""}">Stock per size</div><div class="stk" style="${p.preorder ? "display:none" : ""}">${p.sz.map(s => `<label>${esc(s)}<input type="number" inputmode="numeric" min="0" data-st="${ci}|${esc(s)}" value="${p.stock[ci + "|" + s] ?? 0}"></label>`).join("")}</div>
+   <div style="margin-top:12px;font-size:13px;font-weight:700;color:var(--mute);${p.preorder ? "display:none" : ""}">Stock per size</div><div class="stk" style="${p.preorder ? "display:none" : ""}">${colSizes(p, ci).map(s => `<label>${esc(s)}<input type="number" inputmode="numeric" min="0" data-st="${ci}|${esc(s)}" value="${p.stock[ci + "|" + s] ?? 0}"></label>`).join("")}</div>
    ${p.col.length > 1 ? `<button class="btn bad sm" style="margin-top:12px" data-act="delcol" data-v="${ci}">Remove this colour</button>` : ""}</div>`).join("")}
   <button class="btn line wide" style="margin-top:12px" data-act="addcol">＋ Add another colour</button></div>
   <div class="sec"><h2>Sizes</h2><div class="sizes">${sizeSet.map(s => `<button class="chip ${p.sz.includes(s) ? "on" : ""}" data-act="size" data-v="${esc(s)}">${esc(s)}</button>`).join("")}</div>
@@ -346,8 +346,8 @@ function editorAct(a, v, b) {
   else if (a === "addcol") { p.col.push({ n: "New colour", f: "Brown", c: "#7a5a3a", a: "#d3b88c", img: [] }); keep() }
   else if (a === "delcol") { const ci = +v; p.col.splice(ci, 1); const ns = {}; Object.entries(p.stock).forEach(([k, n]) => { const [c, s] = k.split("|"); if (+c < ci) ns[k] = n; else if (+c > ci) ns[(c - 1) + "|" + s] = n }); p.stock = ns; keep() }
   else if (a === "delph") { const [ci, k] = v.split(":").map(Number); p.col[ci].img.splice(k, 1); keep() }
-  else if (a === "size") { p.sz = p.sz.includes(v) ? p.sz.filter(s => s !== v) : SIZE_ORDER(p, [...p.sz, v]); keep() }
-  else if (a === "addsize") { const t = $("#newsz").value.trim(); if (t && !p.sz.includes(t)) p.sz.push(t); keep() }
+  else if (a === "size") { p.sz = p.sz.includes(v) ? p.sz.filter(s => s !== v) : SIZE_ORDER(p, [...p.sz, v]); if (p.sz.includes(v)) p.col.forEach(c => { if (c.sz && !c.sz.includes(v)) c.sz.push(v) }); keep() }
+  else if (a === "addsize") { const t = $("#newsz").value.trim(); if (t && !p.sz.includes(t)) { p.sz.push(t); p.col.forEach(c => { if (c.sz) c.sz.push(t) }) } keep() }
   else if (a === "delp") { askConfirm("Delete " + p.n + "? This removes it from the website.").then(ok => { if (ok) api.deleteProduct(p.id).then(async () => { S.products = await api.products(); S.sheet = null; if (S.stack.at(-1)?.id === "product") S.stack.pop(); toast("Product deleted"); render() }).catch(er => toast("Error: " + er.message)) }) }
   else if (a === "savep") saveProduct(b);
 }
@@ -360,7 +360,7 @@ async function saveProduct(b) {
   if (p._new) { let id = slug(p.n) || "product", k = 2; while (S.products.some(x => x.id === id)) id = slug(p.n) + "-" + k++; p.id = id }
   p.ty = TYPE[p.cat]; p.price = Math.round(+p.price); p.tone = p.tone || "#e8dccb";
   p.col.forEach(c => { if (!c.img || !c.img.length) delete c.img });
-  p.col.forEach((c, ci) => p.sz.forEach(s => { const k = ci + "|" + s; if (!(k in p.stock)) p.stock[k] = 0 }));
+  p.col.forEach((c, ci) => colSizes(p, ci).forEach(s => { const k = ci + "|" + s; if (!(k in p.stock)) p.stock[k] = 0 }));
   const out = { ...p }; delete out._new; b.disabled = true;
   await api.saveProduct(out); S.products = await api.products(); S.sheet = null; toast(REMOTE ? "Saved. Website updated." : "Saved (demo)"); render();
 }
@@ -898,7 +898,7 @@ const mhead = (t, extra = "") => `<div class="grab"></div><div class="mhead"><h3
 function addCartModal(m) {
   const p = m.p, st = varStock(p, m.ci, m.size), tot = Math.max(0, (+m.qty || 0) * (+m.price || 0) - (+m.disc || 0)), multi = p.col.length > 1 || (p.sz.length > 1);
   return `<div class="grab"></div><div class="pmini"><div class="th" style="${thumb(p)}"></div><div><b>${esc(p.n)}</b><small>Stock: ${st === Infinity ? "not tracked" : n2(st).replace(/\.00$/, ".0")}</small></div></div>
-  ${multi ? `<div class="${p.col.length > 1 && p.sz.length > 1 ? "two" : ""}">${p.col.length > 1 ? `<label class="fl sel"><span>Colour</span><select data-m="ci">${p.col.map((c, i) => `<option value="${i}" ${+m.ci === i ? "selected" : ""}>${esc(c.n)}</option>`).join("")}</select></label>` : ""}${p.sz.length > 1 ? `<label class="fl sel"><span>Size</span><select data-m="size">${p.sz.map(s => `<option ${m.size === s ? "selected" : ""} ${varStock(p, m.ci, s) <= 0 ? "disabled" : ""}>${esc(s)}</option>`).join("")}</select></label>` : ""}</div>` : ""}
+  ${multi ? `<div class="${p.col.length > 1 && p.sz.length > 1 ? "two" : ""}">${p.col.length > 1 ? `<label class="fl sel"><span>Colour</span><select data-m="ci">${p.col.map((c, i) => `<option value="${i}" ${+m.ci === i ? "selected" : ""}>${esc(c.n)}</option>`).join("")}</select></label>` : ""}${p.sz.length > 1 ? `<label class="fl sel"><span>Size</span><select data-m="size">${colSizes(p, m.ci).map(s => `<option ${m.size === s ? "selected" : ""} ${varStock(p, m.ci, s) <= 0 ? "disabled" : ""}>${esc(s)}</option>`).join("")}</select></label>` : ""}</div>` : ""}
   <label class="fl"><span>Quantity</span><input type="number" inputmode="numeric" min="1" data-m="qty" value="${m.qty}"></label>
   <label class="fl"><span>Price per Unit</span><input type="number" inputmode="decimal" min="0" data-m="price" value="${m.price}"></label><p class="help">Original: ${n2(p.price)}</p>
   <label class="fl" style="margin-top:8px"><span>Discount (Total)</span><input type="number" inputmode="decimal" min="0" data-m="disc" value="${m.disc}"></label><p class="help">Enter total discount - divides among units</p>
@@ -1001,7 +1001,7 @@ function productScreen(sc) {
   if (tab === "batches") content = bs.map(b => `<div class="batch ${b.avail > 0 ? "act" : ""}"><span class="bi">${ic("archive")}</span><span class="bm"><b>${b.opening ? "Opening stock" : new Date(b.date + "T12:00").toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}</b><span class="tags"><span class="tg">Restocked <b>${n2(b.qty)}</b></span><span class="tg ${b.avail > 0 ? "ok" : "off"}">Available <b>${n2(b.avail)}</b></span></span><span class="per">${n2(b.cost)}/unit${b.colour && p.col.length > 1 ? " · " + esc(b.colour) + (b.size && b.size !== "One size" ? ", " + esc(b.size) : "") : ""}</span></span><span class="bv"><b>${n2(b.avail * b.cost)}</b><br><span class="pill ${b.avail > 0 ? "active" : "grey"}">${b.avail > 0 ? "Active" : "Depleted"}</span></span></div>`).join("");
   else if (tab === "details") content = `<div class="card" style="margin-top:14px"><div class="kv"><span>Category</span><b>${esc(catName(p.cat))}</b></div><div class="kv"><span>Selling price</span><b>${n2(p.price)}</b></div><div class="kv"><span>Cost price</span><b>${n2(p.cost)}</b></div><div class="kv"><span>Profit per unit</span><b class="up">${n2(p.price - (+p.cost || 0))}</b></div><div class="kv"><span>Reorder level</span><b>${p.reorder ?? 5}</b></div><div class="kv"><span>On website</span><b>${p.active ? "Visible" : "Hidden"}</b></div></div>
   ${p.d ? `<div class="card" style="margin-top:12px"><p style="color:var(--mute)">${esc(p.d)}</p></div>` : ""}
-  ${p.col.map((c, ci) => `<div class="card" style="margin-top:12px"><b>${esc(c.n)}</b><div class="tags">${p.sz.map(s => `<span class="tg ${+(p.stock?.[ci + "|" + s]) > 0 ? "ok" : "off"}">${esc(s)}: <b>${tracked(p) ? p.stock[ci + "|" + s] ?? 0 : "-"}</b></span>`).join("")}</div></div>`).join("")}`;
+  ${p.col.map((c, ci) => `<div class="card" style="margin-top:12px"><b>${esc(c.n)}</b><div class="tags">${colSizes(p, ci).map(s => `<span class="tg ${+(p.stock?.[ci + "|" + s]) > 0 ? "ok" : "off"}">${esc(s)}: <b>${tracked(p) ? p.stock[ci + "|" + s] ?? 0 : "-"}</b></span>`).join("")}</div></div>`).join("")}`;
   else if (tab === "report") { const lines = S.orders.filter(o => COUNTED.includes(o.status)).flatMap(o => o.items.filter(i => i.id === p.id).map(i => ({ ...i, o }))), q = sum(lines, l => l.qty), r = sum(lines, l => l.qty * l.price), c = sum(lines, l => l.qty * itemCost(l));
     content = `<div class="mini" style="margin-top:14px"><div class="card"><small>Units sold</small><b>${q}</b></div><div class="card"><small>Revenue</small><b>${n2(r)}</b></div><div class="card"><small>Cost</small><b>${n2(c)}</b></div><div class="card"><small>Profit</small><b class="${r - c >= 0 ? "up" : "down"}">${n2(r - c)}</b></div></div>${r ? `<p class="hint">Margin ${Math.round((r - c) / r * 100)}%</p>` : ""}`; }
   else { const ev = [...S.orders.filter(o => o.status !== "cancelled").flatMap(o => o.items.filter(i => i.id === p.id).map(i => ({ t: o.created_at, l: `Sold ${i.qty} × ${n2(i.price)}`, who: o.customer_name || "Walk-in", v: i.qty * i.price, o }))), ...S.rec.batch.filter(b => b.pid === p.id).map(b => ({ t: b.date + "T12:00", l: `Restocked ${b.qty}`, who: b.supplier || "", v: -b.qty * b.cost }))].sort((a, b) => b.t.localeCompare(a.t)).slice(0, 60);
@@ -1011,13 +1011,63 @@ function productScreen(sc) {
   <div class="hero" style="margin-top:18px"><div class="lbl">${ic("wallet")} Stock Value</div><div class="big">${mk(val)}</div><div class="stats"><button class="sx" data-act="pstock" data-id="${esc(p.id)}">${ic("archive")}<b>${tracked(p) ? n2(t).replace(/\.00$/, ".0") + " Pcs" : "—"}</b><small>Stock</small></button><button class="sx" data-act="pval" data-v="price" data-id="${esc(p.id)}">${ic("tag")}<b>${n2(p.price)}</b><small>Sell Price</small></button><button class="sx" data-act="pval" data-v="reorder" data-id="${esc(p.id)}">${ic("reorder")}<b>${p.reorder ?? 5}</b><small>Reorder</small></button></div></div>
   <div class="chips" style="margin-top:18px">${chip("batches", "Batches", "", nb)}${chip("details", "Details")}${chip("report", "Report", "report")}${chip("history", "History", "clock")}</div>${content}</main>`;
 }
+/* sizes a colour comes in: its own list when it has one, otherwise all of the product's sizes */
+const colSizes = (p, ci) => { const own = p.col[ci]?.sz; return own && own.length ? p.sz.filter(s => own.includes(s)) : p.sz };
+const hexRGB = h => { const n = parseInt(String(h).replace("#", ""), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255] };
+const nearColour = hex => { const a = hexRGB(hex); return (window.COLOURS || [["Brown", "#7a4a2b"]]).map(([n, c]) => ({ n, d: hexRGB(c).reduce((t, v, i) => t + (v - a[i]) ** 2, 0) })).sort((x, y) => x.d - y.d)[0].n };
+const namedColour = name => { const t = String(name).trim().toLowerCase(), all = window.COLOURS || []; return all.find(c => c[0].toLowerCase() === t) || all.find(c => t.split(/[^a-z]+/).includes(c[0].toLowerCase())) };
+const familyOf = n => FAMILIES.includes(n) ? n : ({ Beige: "Cream", Gold: "Tan", Orange: "Tan", Yellow: "Cream", Olive: "Green", Turquoise: "Blue", Navy: "Blue", Purple: "Burgundy" })[n] || "Brown";
+function pstockState(p) {
+  return { type: "pstock", pid: p.id, add: null, cols: p.col.map((c, ci) => ({ c: structuredClone(c), sz: [...colSizes(p, ci)], st: Object.fromEntries(p.sz.map(z => [z, +(p.stock || {})[ci + "|" + z] || 0])) })) };
+}
+const pstockTotal = m => m.cols.reduce((a, x) => a + x.sz.reduce((b, z) => b + (+x.st[z] || 0), 0), 0);
 function pstockModal(m) {
-  const p = prodOf(m.pid), keys = []; p.col.forEach((c, ci) => p.sz.forEach(z => keys.push([ci + "|" + z, c.n, z])));
-  const tot = keys.reduce((a, k) => a + (+m.st[k[0]] || 0), 0);
+  const p = prodOf(m.pid), one = p.sz.length === 1 && p.sz[0] === "One size", sizes = SIZE_ORDER(p, [...new Set([...p.sz, ...m.cols.flatMap(x => x.sz)])]);
+  const row = (x, ci, z) => `<div class="stp"><span class="nm"><b>${esc(one ? "Quantity" : z)}</b></span><span class="ctl"><button type="button" class="stb" data-act="stk" data-ci="${ci}" data-sz="${esc(z)}" data-v="-1" aria-label="Less">${ic("minus")}</button><input type="number" inputmode="numeric" min="0" data-stk="${ci}" data-sz="${esc(z)}" value="${+x.st[z] || 0}"><button type="button" class="stb add" data-act="stk" data-ci="${ci}" data-sz="${esc(z)}" data-v="1" aria-label="More">${ic("plus")}</button></span>${!one && x.sz.length > 1 ? `<button type="button" class="szx" data-act="stkszx" data-ci="${ci}" data-sz="${esc(z)}" aria-label="Remove size ${esc(z)}">${ic("x")}</button>` : ""}</div>`;
+  const block = (x, ci) => { const left = sizes.filter(z => !x.sz.includes(z));
+    return `<div class="colb"><div class="colh"><button type="button" class="dot" data-act="stkwheel" data-ci="${ci}" style="--c:${x.c.c}" aria-label="Change shade"></button><input type="text" data-stcol="${ci}" value="${esc(x.c.n)}" aria-label="Colour name">${m.cols.length > 1 ? `<button type="button" class="colx" data-act="stkcolx" data-ci="${ci}">Remove</button>` : ""}</div>
+    ${x.sz.map(z => row(x, ci, z)).join("")}
+    ${!one && left.length ? `<div class="szadd"><span>Add size</span>${left.map(z => `<button type="button" class="chip" data-act="stkszadd" data-ci="${ci}" data-sz="${esc(z)}">${esc(z)}</button>`).join("")}</div>` : ""}</div>` };
+  const a = m.add, adder = a ? `<div class="coladd"><label class="fl"><span>Colour name</span><input type="text" data-stnew="1" value="${esc(a.n)}" placeholder="e.g. Brown"></label>
+    <button type="button" class="wheel" data-act="stkwheel" data-ci="new"><i style="--c:${a.c || "#e6e9f1"}" id="newdot"></i>Choose from colour wheel</button>
+    <div class="btns"><button type="button" class="b-line" data-act="stkcoladdx">Not now</button><button type="button" class="b-main" data-act="stkcoladd">Add colour</button></div></div>`
+    : `<button type="button" class="colnew" data-act="stkcolnew">${ic("plus")} Add another colour</button>`;
   return mhead("Change stock") + `<div class="pmini"><div class="th" style="${thumb(p)}"></div><div><b>${esc(p.n)}</b><small>Tap + or − to change how many you have</small></div></div>
-  ${keys.map(k => `<div class="stp"><span class="nm"><b>${esc(k[1])}</b>${k[2] && k[2] !== "One size" ? `<small>${esc(k[2])}</small>` : ""}</span><span class="ctl"><button type="button" class="stb" data-act="stk" data-k="${k[0]}" data-v="-1" aria-label="Less">${ic("minus")}</button><input type="number" inputmode="numeric" min="0" data-stk="${k[0]}" value="${+m.st[k[0]] || 0}"><button type="button" class="stb add" data-act="stk" data-k="${k[0]}" data-v="1" aria-label="More">${ic("plus")}</button></span></div>`).join("")}
-  <div class="sumbox"><span class="l">Total in stock</span><b class="t" id="stt">${tot}</b></div>
+  ${m.cols.map(block).join("")}${adder}
+  <div class="sumbox"><span class="l">Total in stock</span><b class="t" id="stt">${pstockTotal(m)}</b></div>
   <div class="btns"><button class="b-line" data-act="mclose">Cancel</button><button class="b-main" data-act="savepstock">Save</button></div>`;
+}
+function pstockAct(a, v, b) {
+  const m = S.modal, ci = b.dataset.ci, z = b.dataset.sz, x = m.cols[ci];
+  const keep = () => { const y = $(".modal")?.scrollTop || 0; render(); const el = $(".modal"); if (el) el.scrollTop = y };
+  if (a === "stk") x.st[z] = Math.max(0, (+x.st[z] || 0) + (+v));
+  else if (a === "stkszx") x.sz = x.sz.filter(s => s !== z);
+  else if (a === "stkszadd") { x.sz = SIZE_ORDER(prodOf(m.pid), [...x.sz, z]); if (!x.sz.includes(z)) x.sz.push(z); x.st[z] ||= 0 }
+  else if (a === "stkcolx") m.cols.splice(+ci, 1);
+  else if (a === "stkcolnew") m.add = { n: "", c: "" };
+  else if (a === "stkcoladdx") m.add = null;
+  else if (a === "stkwheel") {
+    const isNew = ci === "new", start = isNew ? (m.add.c || namedColour(m.add.n)?.[1]) : x.c.c;
+    pickColour(start, hx => { if (isNew) { m.add.c = hx; if (!m.add.n.trim()) m.add.n = nearColour(hx) } else x.c.c = hx; keep() }); return;
+  }
+  else if (a === "stkcoladd") {
+    const n = m.add.n.trim(); if (!n) return toast("Type a colour name or choose from the colour wheel");
+    if (m.cols.some(y => y.c.n.trim().toLowerCase() === n.toLowerCase())) return toast("That colour is already on the list");
+    const hex = m.add.c || namedColour(n)?.[1]; if (!hex) return toast("Choose its shade on the colour wheel");
+    const sz = [...new Set(m.cols.flatMap(y => y.sz))];
+    m.cols.push({ c: { n, f: familyOf(namedColour(n)?.[0] || nearColour(hex)), c: hex, a: "#d3b88c", img: [] }, sz: SIZE_ORDER(prodOf(m.pid), sz), st: {} }); m.add = null;
+  }
+  keep();
+}
+async function savePstock(b) {
+  const m = S.modal, p = structuredClone(prodOf(m.pid));
+  if (m.cols.some(x => !x.c.n.trim())) return toast("Every colour needs a name");
+  if (m.add && m.add.n.trim()) return toast("Tap Add colour first, or Not now");
+  b.disabled = true;
+  p.sz = SIZE_ORDER(p, [...new Set(m.cols.flatMap(x => x.sz))]); p.stock = {};
+  p.col = m.cols.map((x, ci) => { const c = { ...x.c, n: x.c.n.trim() }; if (x.sz.length < p.sz.length) c.sz = p.sz.filter(z => x.sz.includes(z)); else delete c.sz; x.sz.forEach(z => { p.stock[ci + "|" + z] = Math.max(0, Math.floor(+x.st[z] || 0)) }); return c });
+  try { await api.saveProduct(p) } catch (e) { b.disabled = false; return toast("Error: " + e.message) }
+  await reloadAll(); S.modal = null; render(); toast("Stock updated. Website updated.");
 }
 function pvalModal(m) {
   const p = prodOf(m.pid), price = m.f === "price";
@@ -1028,7 +1078,7 @@ function pvalModal(m) {
 function addStockModal(m) {
   const p = prodOf(m.pid), tot = (+m.qty || 0) * (+m.cost || 0);
   return mhead("Add Stock") + `<div class="pmini"><div class="th" style="${thumb(p)}"></div><div><b>${esc(p.n)}</b><small>Now: ${n2(stockTotal(p)).replace(/\.00$/, "")} pcs</small></div></div>
-  ${p.col.length > 1 || p.sz.length > 1 ? `<div class="two">${p.col.length > 1 ? `<label class="fl sel"><span>Colour</span><select data-m="ci">${p.col.map((c, i) => `<option value="${i}" ${+m.ci === i ? "selected" : ""}>${esc(c.n)}</option>`).join("")}</select></label>` : "<span></span>"}${p.sz.length > 1 ? `<label class="fl sel"><span>Size</span><select data-m="size">${p.sz.map(s => `<option ${m.size === s ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></label>` : "<span></span>"}</div>` : ""}
+  ${p.col.length > 1 || p.sz.length > 1 ? `<div class="two">${p.col.length > 1 ? `<label class="fl sel"><span>Colour</span><select data-m="ci">${p.col.map((c, i) => `<option value="${i}" ${+m.ci === i ? "selected" : ""}>${esc(c.n)}</option>`).join("")}</select></label>` : "<span></span>"}${p.sz.length > 1 ? `<label class="fl sel"><span>Size</span><select data-m="size">${colSizes(p, m.ci).map(s => `<option ${m.size === s ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></label>` : "<span></span>"}</div>` : ""}
   <label class="fl"><span>Quantity received</span><input type="number" inputmode="numeric" min="1" data-m="qty" value="${m.qty}"></label>
   <label class="fl"><span>Cost per unit</span><input type="number" inputmode="decimal" min="0" data-m="cost" value="${m.cost}"></label>
   <label class="fl"><span>Date</span><input type="date" data-m="date" value="${m.date}" max="${todayStr()}"></label>
@@ -1210,7 +1260,7 @@ function quoteSheet(d) {
   return `<div class="bar plain"><button class="sq" data-act="close" aria-label="Close">${ic("back")}</button><h1>${d.id ? "Quotation" : "New quotation"}</h1></div><div class="in">
   <label class="fl"><span>Customer name</span><input type="text" data-qf="customer" value="${esc(d.customer)}"></label><label class="fl"><span>Phone</span><input type="tel" data-qf="phone" value="${esc(d.phone)}"></label>
   ${d.lines.map((l, i) => { const p = prodOf(l.id) || prods[0]; return `<div class="cc"><label class="fl sel" style="margin-top:8px"><span>Product</span><select data-ql="${i}:id">${prods.map(x => `<option value="${esc(x.id)}" ${x.id === p.id ? "selected" : ""}>${esc(x.n)}</option>`).join("")}</select></label>
-  <div class="two"><label class="fl sel"><span>Colour</span><select data-ql="${i}:ci">${p.col.map((c, k) => `<option value="${k}" ${+l.ci === k ? "selected" : ""}>${esc(c.n)}</option>`).join("")}</select></label><label class="fl sel"><span>Size</span><select data-ql="${i}:size">${p.sz.map(s => `<option ${l.size === s ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></label></div>
+  <div class="two"><label class="fl sel"><span>Colour</span><select data-ql="${i}:ci">${p.col.map((c, k) => `<option value="${k}" ${+l.ci === k ? "selected" : ""}>${esc(c.n)}</option>`).join("")}</select></label><label class="fl sel"><span>Size</span><select data-ql="${i}:size">${colSizes(p, l.ci).map(s => `<option ${l.size === s ? "selected" : ""}>${esc(s)}</option>`).join("")}</select></label></div>
   <div class="two"><label class="fl"><span>Qty</span><input type="number" min="1" inputmode="numeric" data-ql="${i}:qty" value="${l.qty}"></label><label class="fl"><span>Price each</span><input type="number" inputmode="decimal" data-ql="${i}:price" value="${l.price}"></label></div>
   ${d.lines.length > 1 ? `<button class="btn bad sm" style="margin-top:12px" data-act="qdel" data-v="${i}">Remove</button>` : ""}</div>` }).join("")}
   <button class="btn line wide" style="margin-top:12px" data-act="qadd">${ic("plus")} Add another item</button>
@@ -1300,7 +1350,7 @@ const SCREENS = { reviews: reviewsPage, revedit: revEditPage, webstats: webstats
 const soft = fn => fn();
 const push = s => { (S.scrAt ||= {})[S.stack.length] = scrollY; S.stack.push(s); S.sheet = null; S.modal = null; soft(() => { render(); scrollTo(0, 0) }) };
 const reset = () => { S.scrAt = {}; S.stack = []; S.sheet = null; S.modal = null };
-function firstVariant(p) { for (let ci = 0; ci < p.col.length; ci++) for (const s of p.sz) if (varStock(p, ci, s) > 0) return [ci, s]; return [0, p.sz[0]] }
+function firstVariant(p) { for (let ci = 0; ci < p.col.length; ci++) for (const s of colSizes(p, ci)) if (varStock(p, ci, s) > 0) return [ci, s]; return [0, colSizes(p, 0)[0]] }
 function refocus(id) { const n = $("#" + id); if (n && document.activeElement !== n) { n.focus({ preventScroll: true }); const v = n.value; try { n.setSelectionRange(v.length, v.length) } catch (e) { n.value = ""; n.value = v } } }
 const keepSheet = () => { const y = $("#sheet")?.scrollTop; render(); if ($("#sheet")) $("#sheet").scrollTop = y };
 document.addEventListener("click", async e => {
@@ -1424,12 +1474,12 @@ document.addEventListener("click", async e => {
         try { await api.addSale(o) } catch (er) { b.disabled = false; return toast(/pay/.test(er.message) ? "Run the step 3 SQL in Supabase first" : "Error: " + er.message) }
         S.cart = []; persist(); await reloadAll(); reset(); S.tab = "orders"; S.sfilter = payStatus(o) === "paid" ? "paid" : payStatus(o); S.period = "today"; S.modal = { type: "receipt", o }; render(); scrollTo(0, 0); if (P.print) setTimeout(() => rcPrint(o), 600); return }
       /* ---- stock ---- */
-      case "pstock": { const p = prodOf(id), st = {}; p.col.forEach((c, ci) => p.sz.forEach(z => { st[ci + "|" + z] = +(p.stock || {})[ci + "|" + z] || 0 })); S.modal = { type: "pstock", pid: id, st }; render(); return }
-      case "stk": { const m = S.modal, k = b.dataset.k; m.st[k] = Math.max(0, (+m.st[k] || 0) + (+v)); render(); return }
-      case "savepstock": { const m = S.modal, p = structuredClone(prodOf(m.pid)); b.disabled = true; p.stock = {}; Object.keys(m.st).forEach(k => { p.stock[k] = Math.max(0, Math.floor(+m.st[k] || 0)) }); await api.saveProduct(p); await reloadAll(); S.modal = null; render(); toast("Stock updated. Website updated."); return }
+      case "pstock": S.modal = pstockState(prodOf(id)); render(); return;
+      case "stk": case "stkszx": case "stkszadd": case "stkcolx": case "stkcolnew": case "stkcoladdx": case "stkcoladd": case "stkwheel": pstockAct(a, v, b); return;
+      case "savepstock": await savePstock(b); return;
       case "pval": { const p = prodOf(id); S.modal = { type: "pval", pid: id, f: v, v: v === "price" ? (p.price ?? "") : (p.reorder ?? 5) }; render(); return }
       case "savepval": { const m = S.modal, p = structuredClone(prodOf(m.pid)), n = +m.v; if (m.v === "" || !(n >= 0)) return toast("Enter a number"); b.disabled = true; if (m.f === "price") p.price = n; else p.reorder = Math.floor(n); await api.saveProduct(p); await reloadAll(); S.modal = null; render(); toast(m.f === "price" ? "Price updated. Website updated." : "Reorder level saved."); return }
-      case "addstock": { const p = prodOf(id), [ci, size] = [0, p.sz[0]]; S.modal = { type: "addstock", pid: id, ci, size, qty: "", cost: p.cost || "", date: todayStr(), supplier: "" }; render(); return }
+      case "addstock": { const p = prodOf(id), [ci, size] = [0, colSizes(p, 0)[0]]; S.modal = { type: "addstock", pid: id, ci, size, qty: "", cost: p.cost || "", date: todayStr(), supplier: "" }; render(); return }
       case "savestock": {
         const m = S.modal, p = structuredClone(prodOf(m.pid)), q = Math.floor(+m.qty); if (!(q > 0)) return toast("Enter how many you received"); b.disabled = true;
         if (!tracked(p)) p.col.forEach((c, ci) => p.sz.forEach(s => { p.stock[ci + "|" + s] = 0 }));
@@ -1488,7 +1538,12 @@ document.addEventListener("click", async e => {
 });
 document.addEventListener("input", e => {
   const t = e.target, sh = S.sheet, d = t.dataset;
-  if (d.stk !== undefined && S.modal && S.modal.type === "pstock") { S.modal.st[d.stk] = Math.max(0, Math.floor(+t.value || 0)); const el = $("#stt"); if (el) el.textContent = Object.values(S.modal.st).reduce((a, n) => a + (+n || 0), 0); return }
+  if (S.modal && S.modal.type === "pstock") {
+    const m = S.modal;
+    if (d.stk !== undefined) { m.cols[d.stk].st[d.sz] = Math.max(0, Math.floor(+t.value || 0)); const el = $("#stt"); if (el) el.textContent = pstockTotal(m); return }
+    if (d.stcol !== undefined) { m.cols[d.stcol].c.n = t.value; return }
+    if (d.stnew !== undefined) { m.add.n = t.value; const h = m.add.c || namedColour(t.value)?.[1], dot = $("#newdot"); if (dot) dot.style.setProperty("--c", h || "#e6e9f1"); return }
+  }
   if (d.set) { setPath(S.settings, d.set, t.value); if (/^font\./.test(d.set) && t.tagName === "SELECT") rr(); return }
   if (d.xed !== undefined) { (S.xper ||= {})[d.xed] = t.value; return }
   if (d.galcap !== undefined) { const g = S.settings.gal = Array.isArray(S.settings.gal) && S.settings.gal.length ? S.settings.gal : galEff(); g[+d.galcap].cap = t.value; return }
@@ -1502,7 +1557,7 @@ document.addEventListener("input", e => {
     const m = S.modal; m[d.m] = t.value;
     if (m.type === "addcart") { if (d.m === "ci") { m.size = firstSizeFor(m.p, +m.ci) } if (d.m === "ci" || d.m === "size") { render(); return } const tot = Math.max(0, (+m.qty || 0) * (+m.price || 0) - (+m.disc || 0)); $("#mt").textContent = n2(tot); $("#mt-s").textContent = (m.qty || 0) + " × " + n2(m.price); }
     if (m.type === "cash") { const d = S.cday || todayStr(), os = S.orders.filter(o => COUNTED.includes(o.status) && day(o.created_at) === d), cashIn = sum(os.filter(o => (o.pay?.method || "Cash") === "Cash"), paidOf), cashOut = sum(S.rec.expense.filter(x => x.date === d && (x.method || "Cash") === "Cash"), x => +x.amount), diff = (+m.amt || 0) - (cashIn - cashOut), el = $("#cdiff"); if (el) { el.textContent = m.amt === "" ? "—" : n2(Math.abs(diff)); el.style.color = diff === 0 ? "var(--ok)" : diff > 0 ? "var(--warn)" : "var(--bad)"; const l = el.parentElement.querySelector(".l"); if (l) l.textContent = diff === 0 ? "Matches" : diff > 0 ? "Extra" : "Short" } return }
-    if (m.type === "addstock") { $("#mt").textContent = n2((+m.qty || 0) * (+m.cost || 0)); if (d.m === "ci" || d.m === "size") render() }
+    if (m.type === "addstock") { if (d.m === "ci") { const z = colSizes(prodOf(m.pid), +m.ci); if (!z.includes(m.size)) m.size = z[0] } $("#mt").textContent = n2((+m.qty || 0) * (+m.cost || 0)); if (d.m === "ci" || d.m === "size") render() }
     return;
   }
   if (d.pay !== undefined && S.pay) { S.pay[d.pay] = t.value; if (d.pay === "method" || d.pay === "date") render(); else { const c = payCalc(); const rem = $(".sumcard .rem b"); if (rem) rem.textContent = n2(c.rem); const tt = $(".sumcard .t b"); if (tt) tt.textContent = n2(c.total) } return }
@@ -1512,7 +1567,7 @@ document.addEventListener("input", e => {
   if (sh?.type === "quote") {
     if (d.qf) { sh.d[d.qf] = t.value; return }
     if (d.ql) { const [i, k] = d.ql.split(":"), l = sh.d.lines[+i]; l[k] = t.value; const p = prodOf(l.id);
-      if (k === "id") { l.ci = 0; l.size = p.sz[0]; l.price = p.price } if (t.tagName === "SELECT" || k === "qty" || k === "price") keepSheet(); return }
+      if (k === "id") { l.ci = 0; l.size = colSizes(p, 0)[0]; l.price = p.price } if (k === "ci") { const z = colSizes(prodOf(l.id), +l.ci); if (!z.includes(l.size)) l.size = z[0] } if (t.tagName === "SELECT" || k === "qty" || k === "price") keepSheet(); return }
   }
   if (sh?.type === "edit") {
     const p = sh.p;
@@ -1521,7 +1576,7 @@ document.addEventListener("input", e => {
     else if (d.st) p.stock[d.st] = Math.max(0, Math.floor(+t.value || 0));
   }
 });
-const firstSizeFor = (p, ci) => p.sz.find(s => varStock(p, ci, s) > 0) || p.sz[0];
+const firstSizeFor = (p, ci) => colSizes(p, ci).find(s => varStock(p, ci, s) > 0) || colSizes(p, ci)[0];
 document.addEventListener("change", async e => {
   const t = e.target;
   if (t.dataset.bkrestore !== undefined) {

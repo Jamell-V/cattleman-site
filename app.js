@@ -283,7 +283,7 @@ function renderPDP(){if(RV.pid!==D.p.id){RV.pid=D.p.id;RV.ph={};RV.form=0;RV.sen
   '<p class="desc">'+p.d+'</p>'+
   '<div class="opt"><div class="row"><b>Colour</b><span id="cn">'+col.n+'</span></div><div class="sw">'+p.col.map(function(c,i){return '<button data-ci="'+i+'" aria-pressed="'+(i===D.ci)+'" aria-label="'+c.n+'"><i style="background:'+c.c+'"></i></button>'}).join("")+'</div></div>'+
   '<div class="opt"><div class="row"><b>'+(p.cat==="boots"?"Size (EU)":p.cat==="hats"?"Hat size":p.cat==="belts"?"Waist (in)":"Size")+'</b>'+(p.sz.length>1?'<button data-info="sizes">Size guide</button>':'')+'</div><div class="sz" id="szs">'+
-   p.sz.map(function(s){var o=p.out.indexOf(s)>-1;return '<button data-sz="'+s+'" aria-pressed="'+(D.size===s)+'"'+(o?' disabled title="Sold out"':'')+'>'+s+'</button>'}).join("")+'</div><div class="errmsg" id="szerr">Please choose a size first.</div></div>'+
+   p.sz.filter(function(s){return !col.sz||col.sz.indexOf(s)>-1}).map(function(s){var o=p.out.indexOf(s)>-1;return '<button data-sz="'+s+'" aria-pressed="'+(D.size===s)+'"'+(o?' disabled title="Sold out"':'')+'>'+s+'</button>'}).join("")+'</div><div class="errmsg" id="szerr">Please choose a size first.</div></div>'+
   '<div class="buy"><div class="buyrow"><div class="qty"><button data-q="-1" aria-label="Decrease quantity">'+ic("minus")+'</button><output data-qv aria-live="polite">'+D.qty+'</output><button data-q="1" aria-label="Increase quantity">'+ic("plus")+'</button></div>'+
    '<button class="btn btn-dark" data-act="add">'+tx("addBag","Add to bag")+'<span class="hp"> · <span data-total>'+money(p.price)+'</span></span></button><button class="btn btn-line buynow" data-act="buy">'+(p.preorder?"Pre-order":"Buy now")+'</button></div>'+
    '<a class="btn btn-wa wide" data-wa target="_blank" rel="noopener">'+ic("wa")+' '+(p.preorder?"Pre-order on WhatsApp":"Order on WhatsApp")+'</a></div>'+
@@ -302,7 +302,7 @@ function needSize(){if(!D.size){$("#szs").classList.add("err");$("#szerr").class
 $("#pdpPage").addEventListener("click",function(e){var t=e.target,b;if(!D)return;
  if(b=t.closest("[data-gs]")){galStep(+b.dataset.gs);return}
  if(b=t.closest("[data-gi]")){D.img=+b.dataset.gi;setImg();return}
- if(b=t.closest("[data-ci]")){D.ci=+b.dataset.ci;D.img=0;renderPDP();return}
+ if(b=t.closest("[data-ci]")){D.ci=+b.dataset.ci;D.img=0;var cz=D.p.col[D.ci].sz;if(cz&&D.size&&cz.indexOf(D.size)<0)D.size="";renderPDP();return}
  if(b=t.closest("[data-sz]")){D.size=b.dataset.sz;$$("#szs button").forEach(function(x){x.setAttribute("aria-pressed",x===b)});$("#szs").classList.remove("err");$("#szerr").classList.remove("show");updPDP();return}
  if(b=t.closest("[data-q]")){D.qty=Math.max(1,Math.min(10,D.qty+ +b.dataset.q));updPDP();return}
  if(b=t.closest("[data-info]")){openInfo(b.dataset.info);return}

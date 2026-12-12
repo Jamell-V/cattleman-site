@@ -62,6 +62,7 @@
   function rgb2hsv(r, g, b) { r /= 255; g /= 255; b /= 255; const m = Math.max(r, g, b), d = m - Math.min(r, g, b); let h = 0; if (d) { h = m === r ? ((g - b) / d) % 6 : m === g ? (b - r) / d + 2 : (r - g) / d + 4; h *= 60; if (h < 0) h += 360 } return [h, m ? d / m : 0, m] }
   function hsv2rgb(h, s, v) { const f = n => { const k = (n + h / 60) % 6; return v - v * s * Math.max(0, Math.min(k, 4 - k, 1)) }; return [f(5) * 255, f(3) * 255, f(1) * 255] }
   const valid = h => /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.test(h.trim());
+  window.COLOURS = COMMON;
   window.pickColour = (start, cb) => {
     const old = document.querySelector(".cpk"); if (old) old.remove();
     let [h, s, v] = rgb2hsv(...hex2rgb(valid(start || "") ? start : "#1c1917"));

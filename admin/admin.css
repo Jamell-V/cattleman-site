@@ -1090,3 +1090,19 @@ html{background:#f7f8fc}
 .stb:active{transform:scale(.92);filter:brightness(.94)}
 .qty .stb{width:38px;height:38px;border-radius:13px}.qty .stb svg.i{width:19px;height:19px}
 .add-ph svg.i{width:30px;height:30px;stroke-width:2.2}
+/* change stock: one block per colour */
+.colb{margin-top:14px;border:1.5px solid var(--line);border-radius:20px;padding:4px 12px 2px}
+.colh{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.colh .dot{width:30px;height:30px;border-radius:10px;background:var(--c);border:2px solid #fff;box-shadow:0 0 0 1.5px var(--line2);flex:none;padding:0}
+.colh input{flex:1;min-width:0;border:0;background:transparent;font-size:18px;font-weight:800;padding:6px 0}
+.colx{color:var(--bad);font-weight:800;font-size:13px;flex:none;padding:8px 2px}
+.colb .stp{gap:8px;padding:10px 0}.colb .stp .nm{flex:1;min-width:0}.colb .stp .ctl{gap:6px}
+.colb .stp .stb{width:42px;height:42px;border-radius:14px}.colb .stp .ctl input{width:56px;height:42px}
+.colb .stp:last-child{border-bottom:0}
+.szx{width:28px;height:28px;border-radius:10px;display:grid;place-items:center;padding:0;color:var(--mute);flex:none}.szx svg.i{width:16px;height:16px}
+.szadd{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 0}.szadd>span{font-size:13px;font-weight:700;color:var(--mute)}.szadd .chip{padding:6px 12px}
+.colnew{width:100%;margin-top:12px;height:50px;border-radius:16px;border:2px dashed var(--line2);display:flex;align-items:center;justify-content:center;gap:8px;color:var(--pri);font-weight:800}
+.colnew svg.i{width:20px;height:20px;stroke-width:2.8}
+.coladd{margin-top:12px;border:1.5px solid var(--pri-line);border-radius:20px;padding:12px}
+.wheel{display:flex;align-items:center;gap:10px;width:100%;margin:10px 0 0;font-weight:700;color:var(--pri)}
+.wheel i{width:34px;height:34px;border-radius:12px;background:var(--c);box-shadow:0 0 0 1.5px var(--line2);flex:none}
