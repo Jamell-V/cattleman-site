@@ -187,7 +187,7 @@ function stats(k) {
 }
 const paidOf = o => o.pay && o.pay.paid !== undefined ? +o.pay.paid : (o.status === "delivered" ? +o.total : 0);
 const payStatus = o => { const p = paidOf(o); return +o.total > 0 && p >= +o.total ? "paid" : p > 0 ? "partial" : "unpaid" };
-const thumb = p => { const c = p.col?.[0]; const u = c?.img?.[0]; return u ? `background-image:url('${/^(https?:|data:)/.test(u) ? u : "../" + u}')` : `background:${c?.c || "#e8dccb"}` };
+const thumb = (p, ci) => { const c = p.col?.[ci] || p.col?.find(x => x.img?.[0]) || p.col?.[0]; const u = c?.img?.[0]; return u ? `background-image:url('${/^(https?:|data:)/.test(u) ? u : "../" + u}')` : `background:${c?.c || "#e8dccb"}` };
 const AV = () => S.settings.avatar ? `<img src="${esc(S.settings.avatar)}" alt="">` : LOGO;
 const LDTILE = '<div class="ph ld"><svg viewBox="0 0 100 130" preserveAspectRatio="none"><rect x="2" y="2" width="96" height="126" rx="12"/></svg><span class="ldd"><i></i><i></i><i></i></span></div>';
 /* floating upload indicator with moving dots */
@@ -913,7 +913,7 @@ function addCartModal(m) {
   <div class="btns"><button class="b-line" data-act="mclose">Cancel</button><button class="b-main pos" data-act="cartok">${m.idx !== undefined ? "Update Cart" : "Add to Cart"}</button></div>`;
 }
 function cartModal() {
-  const lines = S.cart.map((l, i) => { const p = prodOf(l.id); if (!p) return ""; return `<div class="cline"><span class="th" style="${thumb(p)};width:52px;height:52px"></span><span class="m"><b>${esc(p.n)}</b><small>${esc(p.col[l.ci]?.n || "")}${l.size && l.size !== "One size" ? " · " + esc(l.size) : ""} · ${n2(l.price)}${+l.disc ? " − " + n2(l.disc) : ""}</small></span><span class="qty"><button type="button" class="stb" data-act="lq" data-v="${i}:-1" aria-label="Less">${ic("minus")}</button><output>${l.qty}</output><button type="button" class="stb add" data-act="lq" data-v="${i}:1" aria-label="More">${ic("plus")}</button></span><button class="sq bad" style="width:38px;height:38px;border-radius:12px" data-act="lrm" data-v="${i}" aria-label="Remove">${ic("trash")}</button></div>` }).join("");
+  const lines = S.cart.map((l, i) => { const p = prodOf(l.id); if (!p) return ""; return `<div class="cline"><span class="th" style="${thumb(p, +l.ci)};width:52px;height:52px"></span><span class="m"><b>${esc(p.n)}</b><small>${esc(p.col[l.ci]?.n || "")}${l.size && l.size !== "One size" ? " · " + esc(l.size) : ""} · ${n2(l.price)}${+l.disc ? " − " + n2(l.disc) : ""}</small></span><span class="qty"><button type="button" class="stb" data-act="lq" data-v="${i}:-1" aria-label="Less">${ic("minus")}</button><output>${l.qty}</output><button type="button" class="stb add" data-act="lq" data-v="${i}:1" aria-label="More">${ic("plus")}</button></span><button class="sq bad" style="width:38px;height:38px;border-radius:12px" data-act="lrm" data-v="${i}" aria-label="Remove">${ic("trash")}</button></div>` }).join("");
   return mhead("Cart") + (S.cart.length ? `<div>${lines}</div><div class="sumbox"><span class="l">Subtotal</span><b class="t">${n2(cartSub())}</b></div>
   <div class="btns"><button class="b-line" data-act="holdcart">Hold</button><button class="b-main pos" data-act="checkout">Checkout</button></div>` : emptyBox("cart", "Cart is empty", "<p>Tap a product to add it.</p>"));
 }
