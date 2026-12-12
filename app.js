@@ -301,7 +301,7 @@ function updPDP(){var p=D.p,col=p.col[D.ci],tot=money(p.price*D.qty);
  var href="https://wa.me/"+CONFIG.wa+"?text="+encodeURIComponent("Hello CATTLEMAN™! I'd like to "+(p.preorder?"pre-order (estimated delivery "+etaDates()+"):":"order:")+"\n"+p.n+" — "+col.n+(D.size?", "+D.size:"")+" × "+D.qty+" — "+tot+"\n\nPlease confirm availability and delivery.");
  $$("[data-wa]").forEach(function(a){a.href=href})}
 function galStep(d){var n=D.n;D.img=(D.img+d+n)%n;setImg()}
-function setImg(){$$("#gm .slide").forEach(function(s,i){s.style.opacity=i===D.img?1:0;s.setAttribute("aria-hidden",i!==D.img)});window.cmGmFit&&cmGmFit();$$(".gal-thumbs button").forEach(function(b,i){b.setAttribute("aria-current",i===D.img)})}
+function setImg(){window.cmZoomOff&&cmZoomOff();$$("#gm .slide").forEach(function(s,i){s.style.opacity=i===D.img?1:0;s.setAttribute("aria-hidden",i!==D.img)});window.cmGmFit&&cmGmFit();$$(".gal-thumbs button").forEach(function(b,i){b.setAttribute("aria-current",i===D.img)})}
 function needSize(){if(!D.size){$("#szs").classList.add("err");$("#szerr").classList.add("show");$("#szs").scrollIntoView({behavior:"smooth",block:"center"});return true}return false}
 $("#pdpPage").addEventListener("click",function(e){var t=e.target,b;if(!D)return;
  if(b=t.closest("[data-gs]")){galStep(+b.dataset.gs);return}
@@ -314,7 +314,7 @@ $("#pdpPage").addEventListener("click",function(e){var t=e.target,b;if(!D)return
   if(b.dataset.act==="add")addToCart(D.p.id,D.ci,D.size,D.qty);
   else{addToCart(D.p.id,D.ci,D.size,D.qty,true);openCheckout()}return}
  if(t.closest("[data-wa]")){if(needSize())e.preventDefault();else if(window.saveOrder)window.saveOrder({note:"Product page WhatsApp order",delivery:"",items:[{id:D.p.id,ci:D.ci,size:D.size,qty:D.qty}]})}});
-(function(){var x0=null,el=$("#pdpPage");el.addEventListener("touchstart",function(e){x0=e.target.closest("#gm")?e.touches[0].clientX:null},{passive:true});el.addEventListener("touchend",function(e){if(x0==null||!D)return;var dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>40)galStep(dx<0?1:-1);x0=null})})();
+(function(){var x0=null,el=$("#pdpPage");el.addEventListener("touchstart",function(e){x0=e.touches.length===1&&e.target.closest("#gm:not(.zoomed)")?e.touches[0].clientX:null},{passive:true});el.addEventListener("touchend",function(e){if(x0==null||!D)return;var dx=e.changedTouches[0].clientX-x0;if(Math.abs(dx)>40)galStep(dx<0?1:-1);x0=null})})();
 
 /* ---------- cart ---------- */
 var view="cart",delivery="lusaka",form={name:"",phone:"",addr:"",note:""};
@@ -603,3 +603,49 @@ function off(){clearTimeout(t);t=setTimeout(clr,220)}function clr(){var l=docume
 document.addEventListener("touchstart",on,{passive:true,capture:true});document.addEventListener("mousedown",on,{passive:true,capture:true});
 ["touchend","touchcancel","mouseup","dragstart","scroll"].forEach(function(n){document.addEventListener(n,off,{passive:true,capture:true})});
 window.addEventListener("pageshow",clr);window.addEventListener("pagehide",clr)})();
+
+/* Zoom the product photo: pinch or double-tap, drag to look around. It goes back to normal on changing photo, tapping elsewhere, scrolling past, leaving or refreshing. */
+(function(){
+ var s=1,x=0,y=0,el=null,gm=null,pin=null,drag=null,tap=null,moved=false;
+ function box(){var r=gm.getBoundingClientRect(),k=r.width/gm.offsetWidth||1;return{r:r,k:k,w:gm.offsetWidth,h:gm.offsetHeight}}
+ function at(t){var b=box();return{x:(t.clientX-b.r.left)/b.k,y:(t.clientY-b.r.top)/b.k}}
+ function pick(g){var slides=g.querySelectorAll(".slide"),now=[].filter.call(slides,function(n){return n.getAttribute("aria-hidden")!=="true"})[0]||slides[0];if(now!==el){off();el=now;gm=g}return !!el}
+ function paint(smooth){var w=gm.offsetWidth,h=gm.offsetHeight;s=Math.max(1,Math.min(4,s));x=Math.min(0,Math.max(w*(1-s),x));y=Math.min(0,Math.max(h*(1-s),y));
+  el.style.transformOrigin="0 0";el.style.transition=smooth?"transform .25s ease,opacity .35s":"opacity .35s";el.style.transform=s>1?"translate("+x+"px,"+y+"px) scale("+s+")":"";
+  gm.classList.toggle("zoomed",s>1);gm.style.touchAction=s>1?"none":""}
+ /* change the zoom while keeping the touched spot under the finger */
+ function zoomAt(p,to,smooth){to=Math.max(1,Math.min(4,to));x=p.x-(p.x-x)*to/s;y=p.y-(p.y-y)*to/s;s=to;paint(smooth)}
+ function off(){if(el&&s>1){s=1;x=y=0;paint(false)}s=1;x=y=0;pin=drag=null}
+ window.cmZoomOff=function(){off();el=null};
+ function mid(e){var a=at(e.touches[0]),b=at(e.touches[1]);return{x:(a.x+b.x)/2,y:(a.y+b.y)/2,d:Math.hypot(a.x-b.x,a.y-b.y)||1}}
+ function inPhoto(e){var g=e.target.closest&&e.target.closest("#gm");return g&&!e.target.closest("button,a")&&pick(g)}
+ document.addEventListener("touchstart",function(e){
+  if(!inPhoto(e)){if(!(e.target.closest&&e.target.closest("#gm")))off();return}
+  moved=false;
+  if(e.touches.length===2){var m=mid(e);pin={d:m.d,s:s,p:m};drag=null;tap=null}
+  else drag={p:at(e.touches[0]),cx:e.touches[0].clientX,cy:e.touches[0].clientY}},{passive:true});
+ document.addEventListener("touchmove",function(e){
+  if(!el||!(pin||drag))return;
+  if(pin&&e.touches.length===2){e.preventDefault();var m=mid(e);x+=m.x-pin.p.x;y+=m.y-pin.p.y;pin.p=m;zoomAt(m,pin.s*m.d/pin.d);moved=true;return}
+  if(drag){if(Math.hypot(e.touches[0].clientX-drag.cx,e.touches[0].clientY-drag.cy)>8)moved=true;
+   if(s>1){e.preventDefault();var p=at(e.touches[0]);x+=p.x-drag.p.x;y+=p.y-drag.p.y;drag.p=p;paint()}}},{passive:false});
+ document.addEventListener("touchend",function(e){
+  if(!el)return;
+  if(pin){if(e.touches.length<2){pin=null;drag=null;moved=true;if(s<1.08)off()}return}
+  if(!drag)return;drag=null;if(moved){tap=null;return}
+  var t=e.changedTouches[0],now=Date.now();
+  if(tap&&now-tap.t<320&&Math.hypot(t.clientX-tap.x,t.clientY-tap.y)<40){e.preventDefault();if(s>1)zoomAt(at(t),1,true);else zoomAt(at(t),2.5,true);tap=null}
+  else tap={t:now,x:t.clientX,y:t.clientY}},{passive:false});
+ document.addEventListener("touchcancel",function(){pin=drag=null},{passive:true});
+ /* computer: double-click, pinch on a trackpad or Ctrl + scroll, then drag */
+ var md=null;
+ document.addEventListener("dblclick",function(e){if(e.pointerType==="touch"||!inPhoto(e)||("ontouchstart" in window))return;zoomAt(at(e),s>1?1:2.5,true)});
+ document.addEventListener("wheel",function(e){if(!e.ctrlKey||!inPhoto(e))return;e.preventDefault();zoomAt(at(e),s*Math.exp(-e.deltaY/200))},{passive:false});
+ document.addEventListener("mousedown",function(e){if(s>1&&inPhoto(e)){e.preventDefault();md=at(e)}else if(!(e.target.closest&&e.target.closest("#gm")))off()});
+ document.addEventListener("mousemove",function(e){if(!md||s<=1)return;var p=at(e);x+=p.x-md.x;y+=p.y-md.y;md=p;paint()});
+ document.addEventListener("mouseup",function(){md=null});
+ /* leaving */
+ addEventListener("pagehide",off);addEventListener("pageshow",off);
+ document.addEventListener("visibilitychange",function(){if(document.hidden)off()});
+ addEventListener("scroll",function(){if(s>1&&gm){var r=gm.getBoundingClientRect();if(r.bottom<60||r.top>innerHeight-60)off()}},{passive:true});
+})();
