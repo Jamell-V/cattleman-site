@@ -236,3 +236,31 @@ window.cmSlide = dir => { const app = document.getElementById("app"); if (!app) 
   };
   addEventListener("touchend", end); addEventListener("touchcancel", end);
 })();
+
+/* Button rows show whole buttons only: group them into sets that fit, stretch each set to the full row, and snap one set per swipe. */
+(function () {
+  const ROWS = ".chips:not(.tw),.fxchips,.wsrow,.smchips";
+  function fit(row) {
+    const cs = getComputedStyle(row), pl = parseFloat(cs.paddingLeft) || 0, W = row.clientWidth - pl - (parseFloat(cs.paddingRight) || 0);
+    if (W < 40) return; /* not on screen yet */
+    const all = [...row.children], gap = parseFloat(cs.columnGap) || 0;
+    all.forEach(b => Object.assign(b.style, { flex: "0 0 auto", minWidth: "0", maxWidth: W + "px", scrollSnapAlign: "none", scrollSnapStop: "" }));
+    const items = all.filter(b => b.offsetWidth), wide = items.map(b => b.getBoundingClientRect().width), sets = [];
+    let used = 0;
+    items.forEach((b, i) => { const w = wide[i]; if (!sets.length || used + gap + w > W + .5) { sets.push([]); used = w } else used += gap + w; sets[sets.length - 1].push([b, w]) });
+    sets.forEach(set => {
+      const extra = (W - gap * (set.length - 1) - set.reduce((t, x) => t + x[1], 0)) / set.length;
+      set.forEach(([b, w], i) => Object.assign(b.style, { flex: "0 0 " + (w + extra) + "px", minWidth: (w + extra) + "px", justifyContent: "center", scrollSnapAlign: i ? "none" : "start", scrollSnapStop: i ? "" : "always" }));
+    });
+    row.dataset.fit = W; row.style.scrollPaddingLeft = pl + "px";
+    /* open on the set that holds the chosen button */
+    const at = sets.findIndex(set => set.some(([b]) => b.classList.contains("on")));
+    if (at > 0) row.scrollLeft = at * (W + gap);
+  }
+  window.fitRows = force => document.querySelectorAll(ROWS).forEach(row => { if (force || !row.dataset.fit) { const x = row.scrollLeft; fit(row); if (force) row.scrollLeft = x } });
+  /* parts of a screen that redraw by themselves */
+  new MutationObserver(() => window.fitRows()).observe(document.documentElement, { childList: true, subtree: true });
+  addEventListener("resize", () => window.fitRows(true));
+  document.fonts?.ready.then(() => window.fitRows(true));
+  document.fonts?.addEventListener?.("loadingdone", () => window.fitRows(true));
+})();

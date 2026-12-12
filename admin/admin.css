@@ -1149,17 +1149,6 @@ html{background:#f7f8fc}
 .bbar{height:12px;border-radius:99px;background:#eef0f6;overflow:hidden}.bbar i{display:block;height:100%;background:var(--ok);border-radius:99px}
 .bverdict{margin:12px 0 6px;font-size:16px;font-weight:700}
 
-/* ===== button rows wrap onto the next line, so nothing is ever cut off at the edge ===== */
-.chips,.chips.blue,.chips.three,.fxchips,.wsrow{flex-wrap:wrap;overflow:visible;margin-left:0;margin-right:0;padding-left:0;padding-right:0}
-.chips .chip{max-width:100%}
-.chips.three .chip{flex:1 0 calc((100% - 16px)/3)}
-.wsrow button{flex:1 0 calc((100% - 20px)/3)}
-.smchips{flex-wrap:wrap;overflow:visible}
-.smchips button:nth-child(n+4):not(.smmore){display:none}
-.smchips.all button:nth-child(n){display:block}
-.smchips button.smmore{background:var(--pri-soft);font-weight:800}
-.chips .chip{flex:1 0 auto;justify-content:center}
-.chips.bfil{gap:8px}.chips.bfil .chip{padding:0 12px}
 .duo>div{align-content:start}
 
 /* Home: money spent line and the three figures under it */
@@ -1167,3 +1156,9 @@ html{background:#f7f8fc}
 .spentpill svg.i{width:18px;height:18px}.spentpill b{font-size:16.5px;font-weight:800;font-variant-numeric:tabular-nums}
 .duo.trio{grid-template-columns:repeat(3,minmax(0,1fr));padding:16px 4px}.duo.trio::after{display:none}
 .duo.trio .ic.p{background:#f0e9fe;color:#7c3aed}.duo.trio b{font-size:16px;max-width:100%}.duo.trio small{font-size:12.5px;text-align:center;line-height:1.25}
+
+/* ===== button rows: one line you swipe, a set of whole buttons at a time, inside the margins =====
+   fitRows() in ui.js sizes the buttons so each set fills the row exactly. */
+.chips.chips:not(.tw),.fxchips.fxchips,.wsrow.wsrow,.smchips.smchips{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;margin-left:0;margin-right:0;padding-left:0;padding-right:0;scroll-snap-type:x mandatory;scroll-padding:0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.smdock .smchips.smchips{margin-left:20px;margin-right:20px}.smdock .smchips::after{display:none}
+.chips.bfil{gap:8px}.chips.bfil .chip{padding:0 12px}
