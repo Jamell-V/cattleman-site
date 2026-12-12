@@ -277,6 +277,7 @@ function editor(p) {
   <label class="f"><span>Description</span><textarea data-f="d" placeholder="What makes this piece special?">${esc(p.d)}</textarea></label>
   <label class="f"><span>Category</span><select data-f="cat">${CATLIST.map(c => `<option value="${c.id}" ${p.cat === c.id ? "selected" : ""}>${esc(c.n)}</option>`).join("")}</select></label>
   <h2 class="gh">Pricing</h2>
+  ${fcHTML(p)}
   <div class="two"><label class="f"><span>Cost price (ZMW)</span><input type="number" inputmode="decimal" min="0" data-f="cost" value="${p.cost || ""}" placeholder="0.00"></label>
   <label class="f"><span>Selling price (ZMW) *</span><input type="number" inputmode="decimal" min="0" data-f="price" value="${p.price || ""}" placeholder="0.00"></label></div>
   <label class="f"><span>Minimum selling price (optional)</span><input type="number" inputmode="decimal" min="0" data-f="minp" value="${p.minp || ""}" placeholder="Lowest you will accept"></label>
@@ -342,7 +343,8 @@ function resize(file, big) {
 function editorAct(a, v, b) {
   const p = S.sheet.p;
   const keep = () => { const y = $("#sheet").scrollTop; render(); $("#sheet").scrollTop = y };
-  if (a === "gender") { p.genders = p.genders.includes(v) ? p.genders.filter(g => g !== v) : [...p.genders, v]; keep() }
+  if (a === "ccur") { fcPick(v); keep() }
+  else if (a === "gender") { p.genders = p.genders.includes(v) ? p.genders.filter(g => g !== v) : [...p.genders, v]; keep() }
   else if (a === "toggle") { p[v] = p[v] ? 0 : 1; if (v === "active") p.active = !!p.active; keep() }
   else if (a === "addcol") { p.col.push({ n: "New colour", f: "Brown", c: "#7a5a3a", a: "#d3b88c", img: [] }); keep() }
   else if (a === "delcol") { const ci = +v; p.col.splice(ci, 1); const ns = {}; Object.entries(p.stock).forEach(([k, n]) => { const [c, s] = k.split("|"); if (+c < ci) ns[k] = n; else if (+c > ci) ns[(c - 1) + "|" + s] = n }); p.stock = ns; keep() }
@@ -856,7 +858,7 @@ function sheetHTML() {
   const bs = s.type === "rec" && s.d.kind !== "expense"; return `<div class="sheet${s.type === "edit" ? " grn" : s.type === "rec" && s.d.kind === "expense" ? " red" : ""}${bs ? " bs" : ""}" id="sheet">${bs ? '<div class="bsx" data-act="close"></div>' : ""}${h}</div>`;
 }
 /* keep the cursor where the user is typing, even when the screen redraws */
-const FKEYS = ["id", "data-set", "data-f", "data-m", "data-rf", "data-bf", "data-pay", "data-op", "data-qf", "data-ql", "data-cat", "data-cf", "data-st", "data-dr", "data-rv"];
+const FKEYS = ["id", "data-fc", "data-set", "data-f", "data-m", "data-rf", "data-bf", "data-pay", "data-op", "data-qf", "data-ql", "data-cat", "data-cf", "data-st", "data-dr", "data-rv"];
 function focusKey() {
   const n = document.activeElement; if (!n || !/^(INPUT|TEXTAREA|SELECT)$/.test(n.tagName) || n.type === "file" || n.type === "checkbox") return null;
   const q = FKEYS.filter(k => n.hasAttribute(k)).map(k => `[${k}="${CSS.escape(n.getAttribute(k))}"]`).join(""); if (!q) return null;

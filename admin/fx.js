@@ -24,10 +24,14 @@ async function fxLoad(force) {
     FX.prev = FX.rates && FX.at && Date.now() - FX.at > 600e3 ? FX.rates : FX.prev; FX.rates = j.rates; FX.at = Date.now();
     try { localStorage.setItem("cm_fx", JSON.stringify({ rates: FX.rates, at: FX.at, prev: FX.prev })) } catch (e) { }
   } catch (e) { FX.err = FX.rates ? "Could not refresh. Showing the last saved rates." : "Could not load rates. Check your internet." }
-  FX.loading = false; fxRedraw();
+  FX.loading = false; fxRedraw(); document.dispatchEvent(new Event("fxrates"));
 }
 function fxRedraw() { if (typeof S !== "undefined" && S.stack?.at(-1)?.id === "fx" && typeof rr === "function") { const y = scrollY; rr(); scrollTo(0, y) } }
-setInterval(() => { if (S.stack?.at(-1)?.id === "fx" && FX.rates && Date.now() - FX.at >= FXHOUR) fxLoad(true) }, 60e3);
+/* rates stay fresh everywhere in the app: on opening, on coming back to it, and every hour while it is open */
+setTimeout(() => fxLoad(false), 1500);
+setInterval(() => { if (!document.hidden) fxLoad(false) }, 60e3);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) fxLoad(false) });
+addEventListener("online", () => fxLoad(false));
 
 /* ---------- business tools ---------- */
 const BT = {
@@ -94,7 +98,7 @@ function fxPage() {
   fxLoad(false);
   const tabs = [["rates", "Rates"], ["conv", "Convert"], ["calc", "Calculator"], ["biz", "Business"]], R = FX.rates;
   const body = FX.tab === "rates" ? fxRates() : FX.tab === "conv" ? fxConvert() : FX.tab === "calc" ? fxCalc() : fxBusiness();
-  return pageBar("Currency & calculator") + `<main style="padding-top:8px"><div class="fxhead"><div><small>Live rates to Kwacha</small><b>${FX.loading ? "Updating…" : R ? "Updated " + fxTime(FX.at) : "Not loaded"}</b><small class="fxnext">${R && !FX.loading ? "Refreshes every hour while this page is open" : ""}</small></div><button class="fxref${FX.loading ? " spin" : ""}" data-fxa="refresh" aria-label="Refresh rates">${ic("sync")}</button></div>
+  return pageBar("Currency & calculator") + `<main style="padding-top:8px"><div class="fxhead"><div><small>Live rates to Kwacha</small><b>${FX.loading ? "Updating…" : R ? "Updated " + fxTime(FX.at) : "Not loaded"}</b><small class="fxnext">${R && !FX.loading ? "Refreshes every hour" : ""}</small></div><button class="fxref${FX.loading ? " spin" : ""}" data-fxa="refresh" aria-label="Refresh rates">${ic("sync")}</button></div>
   ${FX.err && R ? `<p class="hint" style="color:#e11d48;margin:0 2px 8px">${esc(FX.err)}</p>` : ""}
   <div class="smseg fxtabs">${tabs.map(([k, l]) => `<button class="${FX.tab === k ? "on" : ""}" data-fxa="tab:${k}">${l}</button>`).join("")}</div>${body}</main>`;
 }
@@ -120,4 +124,39 @@ document.addEventListener("input", e => {
 document.addEventListener("change", e => {
   const s = e.target.dataset.fxs; if (!s) return;
   if (s === "from" || s === "to") { FX[s] = e.target.value; rr() } else if (s === "bcur") { (FX.b[FX.bt] ||= {}).cur = e.target.value; fxBRedraw() }
+});
+
+/* ---------- cost price paid in dollars or yuan ---------- */
+const fcNote = p => !fxZ(p.ccur) && !p.crate ? "Getting today's rate…" : `1 ${p.ccur} = ${fxN(p.crate || fxZ(p.ccur), 4)} ZMW · ${S.sheet?.fxLive ? "updated " + fxTime(FX.at) : "rate saved with this product"}`;
+function fcHTML(p) {
+  const c = p.ccur || "ZMW";
+  return `<div class="fclbl">I paid for it in</div><div class="smseg">${[["ZMW", "Kwacha"], ["USD", "US dollar"], ["CNY", "Yuan"]].map(([k, l]) => `<button type="button" class="${c === k ? "on" : ""}" data-act="ccur" data-v="${k}">${l}</button>`).join("")}</div>
+  ${c === "ZMW" ? "" : `<label class="f"><span>Cost price in ${c === "USD" ? "US dollars ($)" : "Chinese yuan (¥)"}</span><input type="number" inputmode="decimal" min="0" data-fc value="${esc(p.cfor ?? "")}" placeholder="0.00"></label><small class="bnote" id="fcnote">${fcNote(p)}</small>`}`;
+}
+/* work out the kwacha cost from the foreign amount at the newest rate */
+function fcApply() {
+  const p = S.sheet.p, rate = fxZ(p.ccur); if (!S.sheet.fxLive || !rate) return;
+  p.crate = +rate.toFixed(4); p.cost = fxNum(p.cfor) ? +(fxNum(p.cfor) * p.crate).toFixed(2) : 0;
+  const box = document.querySelector('#sheet [data-f="cost"]'); if (box) box.value = p.cost || "";
+  const n = document.getElementById("fcnote"); if (n) n.textContent = fcNote(p);
+}
+function fcPick(c) {
+  const p = S.sheet.p;
+  if (c === "ZMW") { delete p.ccur; delete p.cfor; delete p.crate; S.sheet.fxLive = false; return }
+  if (p.ccur === c) return;
+  p.ccur = c; delete p.crate; S.sheet.fxLive = true; fxLoad(false); fcApply();
+}
+document.addEventListener("input", e => {
+  if (S.sheet?.type !== "edit") return;
+  if (e.target.matches("[data-fc]")) { S.sheet.p.cfor = e.target.value; S.sheet.fxLive = true; fcApply() }
+  else if (e.target.matches('#sheet [data-f="cost"]') && S.sheet.p.ccur) { /* typed in kwacha by hand: that wins */
+    const p = S.sheet.p; delete p.cfor; delete p.crate; S.sheet.fxLive = false;
+    const b = document.querySelector("#sheet [data-fc]"); if (b) b.value = ""; const n = document.getElementById("fcnote"); if (n) n.textContent = "Using the kwacha amount you typed";
+  }
+});
+/* when newer rates arrive, open forms that are not yet saved follow them */
+document.addEventListener("fxrates", () => {
+  if (S.sheet?.type === "edit" && S.sheet.p.ccur) fcApply();
+  const d = S.sheet?.type === "rec" && S.sheet.d, r = d && d.kind === "expense" && d.r;
+  if (r && r.cur && r.cur !== "ZMW" && !r.rateOwn && !r.id && fxZ(r.cur)) { r.rate = +fxZ(r.cur).toFixed(4); keepSheet() }
 });

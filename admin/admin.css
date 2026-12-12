@@ -1173,3 +1173,9 @@ html{background:#f7f8fc}
 
 /* delete and remove buttons sit in the middle */
 [data-act=delcol],[data-act=delp],[data-act=delrec],[data-act=qdelete],[data-act=revdel].btn:not(.sm),[data-bact=del],[data-act=resetdemo],[data-act=layreset],[data-aidel].btn{display:flex;width:fit-content!important;max-width:80%;margin-left:auto!important;margin-right:auto!important;justify-content:center}
+
+/* long messages: a rounded box that hides completely when it is done */
+#toast{width:max-content;max-width:calc(100vw - 32px);border-radius:22px;text-align:center;line-height:1.35;transform:translate(-50%,calc(-100% - 90px))}
+#toast.on{transform:translate(-50%,0)}
+.fclbl{margin-top:14px;font-size:14px;font-weight:700;color:var(--mute)}
+#fcnote{display:block;color:var(--mute);margin-top:6px}
