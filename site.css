@@ -854,3 +854,10 @@ html .th img,html .t img{min-width:0;min-height:0;max-width:100%;max-height:100%
 .hero{justify-content:center}
 @media(min-width:900px){.hero::after{background:linear-gradient(180deg,rgba(15,10,8,.12) 0%,rgba(15,10,8,0) 30%,rgba(15,10,8,.82) 100%)}}
 @media(min-width:900px) and (max-width:1399px){.hero .hero-card{display:none}}
+
+/* product page: the small photo cards run exactly from the left edge of the big picture to its right edge; swipe for more */
+html .gal-thumbs{gap:10px;width:100%;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+html .gal-thumbs::-webkit-scrollbar{display:none}
+html .gal-thumbs button{flex:0 0 calc((100% - 30px)/4)!important;width:auto!important;height:auto!important;aspect-ratio:4/5!important;scroll-snap-align:start}
+html .gal-thumbs button:first-child:nth-last-child(3),html .gal-thumbs button:first-child:nth-last-child(3)~button{flex-basis:calc((100% - 20px)/3)!important}
+html .gal-thumbs button img{object-fit:cover!important}

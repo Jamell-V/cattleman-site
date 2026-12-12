@@ -315,7 +315,7 @@ function updPDP(){var p=D.p,col=p.col[D.ci],tot=money(p.price*D.qty);
 function galStep(d){var n=D.n;D.img=(D.img+d+n)%n;setImg()}
 function syncColour(){var s=D.v&&D.v[D.img];if(!s||s.ci===D.ci)return;setColour(s.ci);var col=D.p.col[D.ci];
  $$(".sw [data-ci]").forEach(function(b){b.setAttribute("aria-pressed",+b.dataset.ci===D.ci)});$("#cn").textContent=col.n;$("#szs").innerHTML=szHTML(D.p,col);updPDP()}
-function showThumb(){var th=$(".gal-thumbs"),b=th&&th.children[D.img];if(!b)return;var l=b.offsetLeft-th.offsetLeft;if(l<th.scrollLeft||l+b.offsetWidth>th.scrollLeft+th.clientWidth)th.scrollTo({left:l-(th.clientWidth-b.offsetWidth)/2,behavior:"smooth"})}
+function showThumb(){var th=$(".gal-thumbs"),b=th&&th.children[D.img];if(!b)return;var l=b.offsetLeft-th.children[0].offsetLeft,w=b.offsetWidth;if(l<th.scrollLeft-1)th.scrollTo({left:l,behavior:"smooth"});else if(l+w>th.scrollLeft+th.clientWidth+1)th.scrollTo({left:l+w-th.clientWidth,behavior:"smooth"})}
 function setImg(){window.cmZoomOff&&cmZoomOff();syncColour();$$("#gm .slide").forEach(function(s,i){s.style.opacity=i===D.img?1:0;s.setAttribute("aria-hidden",i!==D.img)});window.cmGmFit&&cmGmFit();$$(".gal-thumbs button").forEach(function(b,i){b.setAttribute("aria-current",i===D.img)});showThumb()}
 function needSize(){if(!D.size){$("#szs").classList.add("err");$("#szerr").classList.add("show");$("#szs").scrollIntoView({behavior:"smooth",block:"center"});return true}return false}
 $("#pdpPage").addEventListener("click",function(e){var t=e.target,b;if(!D)return;
@@ -583,9 +583,8 @@ function rvShrink(file,cb){var fr=new FileReader();fr.onload=function(){var im=n
  heroApply();
  function gmFit(){var gm=document.getElementById("gm");if(!gm)return;var sl=gm.querySelectorAll(".slide"),i=(typeof D!=="undefined"&&D&&D.img)||0,im=sl[i]&&sl[i].querySelector("img"),k=r(im);if(k)gm.style.aspectRatio=String(k)}
  window.cmGmFit=gmFit;
- function one(im){var k=r(im);if(!k)return;var t;
+ function one(im){var k=r(im);if(!k)return;
   if(im.closest(".card .ph"))return;
-  else if((t=im.closest(".gal-thumbs button"))){t.style.aspectRatio=String(k);t.style.width="auto";t.style.height="88px"}
   else if(im.closest("#gm"))gmFit();
   else if(art&&art.contains(im))heroFit()}
  function sweep(){document.querySelectorAll(".card .ph img,.gal-thumbs img,#gm img,#heroArt img").forEach(function(im){if(im.dataset.fit!==im.currentSrc+""){if(r(im)){im.dataset.fit=im.currentSrc+"";one(im)}}})}
