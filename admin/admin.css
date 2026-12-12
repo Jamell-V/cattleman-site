@@ -1162,3 +1162,11 @@ html{background:#f7f8fc}
 .chips.chips:not(.tw),.fxchips.fxchips,.wsrow.wsrow,.smchips.smchips{display:flex;flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;margin-left:0;margin-right:0;padding-left:0;padding-right:0;scroll-snap-type:x mandatory;scroll-padding:0;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .smdock .smchips.smchips{margin-left:20px;margin-right:20px}.smdock .smchips::after{display:none}
 .chips.bfil{gap:8px}.chips.bfil .chip{padding:0 12px}
+
+/* ===== no action button runs the whole width of the screen ===== */
+.btn:not(.sm),.b-main,.b-line,.b-ok,.b-bad,.arrbtn,.smbtn.pri,.colnew,.acc{max-width:66%}
+.btn.wide,.bfull,.arrbtn,.badd,.smbtn.pri,main>.btn,.card>.btn,.modal>.btn,.sec>.btn{display:flex;margin-left:auto;margin-right:auto;min-width:min(220px,100%)}
+.b-main:only-child,.b-line:only-child,.b-ok:only-child,.b-bad:only-child{margin-left:auto;margin-right:auto}
+.colnew,.acc{display:flex;width:100%;margin-left:auto;margin-right:auto}.acc{justify-content:center;gap:10px}.acc small{margin-left:0}
+.expd{width:fit-content;max-width:66%;margin-left:auto;margin-right:auto;gap:10px;font-size:16px;line-height:1.25}.expd span{flex:none}
+.cbar{min-width:0;padding:0 16px;gap:8px;font-size:14.5px}.cbar b{font-size:15px;margin-left:4px}
