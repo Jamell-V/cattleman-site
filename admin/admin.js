@@ -182,7 +182,8 @@ function stats(k) {
   const [a, b] = prange(k), os = S.orders.filter(o => COUNTED.includes(o.status) && inRange(o, a, b));
   const sales = sum(os, o => +o.total), cost = sum(os, o => sum(o.items, i => i.qty * itemCost(i))) + packCost(a, b);
   const ex = S.rec.expense.filter(x => { const t = +new Date(x.date + "T12:00"); return isOpex(x) && t >= a && t < b }), exp = sum(ex, x => +x.amount);
-  return { os, sales, cost, gp: sales - cost, exp, ex, a, b };
+  const every = S.rec.expense.filter(x => { const t = +new Date(x.date + "T12:00"); return t >= a && t < b }), spent = sum(every, x => +x.amount);
+  return { os, sales, cost, gp: sales - cost, exp, ex, every, spent, a, b };
 }
 const paidOf = o => o.pay && o.pay.paid !== undefined ? +o.pay.paid : (o.status === "delivered" ? +o.total : 0);
 const payStatus = o => { const p = paidOf(o); return +o.total > 0 && p >= +o.total ? "paid" : p > 0 ? "partial" : "unpaid" };
@@ -562,12 +563,12 @@ function closePage() {
 /* ---------- HOME ANALYTICS ---------- */
 function analytics() {
   const st = stats(hp()), profit = Math.max(0, st.gp - st.exp), tot = profit + st.exp + st.cost;
-  const parts = [{ n: "Profit", v: profit, c: "#12b886" }, { n: "Expenses", v: st.exp, c: "#e5484d" }, { n: "Cost", v: st.cost, c: "#5b5ce6" }];
+  const parts = [{ n: "Profit", v: profit, c: "#12b886" }, { n: "Running costs", v: st.exp, c: "#e5484d" }, { n: "Cost", v: st.cost, c: "#5b5ce6" }];
   const dparts = tot > 0 ? parts : parts.map(p => ({ ...p, v: 1 }));
   const comp = st.os.filter(o => payStatus(o) === "paid").length, part = st.os.filter(o => payStatus(o) === "partial").length, pend = pending().filter(o => inRange(o, ...prange(hp()))).length;
   const bars = [["Completed", comp, "#12b886"], ["Pending", pend, "#f59f00"], ["Partial", part, "#8e5cf0"]], bm = Math.max(3, ...bars.map(b => b[1]));
   const bsvg = `<svg class="chart" viewBox="0 0 320 190">${[0, 1, 2, 3].map(i => { const y = 20 + i * 42; return `<line x1="30" x2="312" y1="${y}" y2="${y}" stroke="#e3e6f0" stroke-dasharray="4 5"/><text x="8" y="${y + 4}">${Math.round(bm * (1 - i / 3))}</text>` }).join("")}${bars.map((b, i) => { const h = b[1] / bm * 126, x = 54 + i * 90; return `<rect x="${x}" y="${146 - h}" width="42" height="${h}" rx="9" fill="${b[2]}"/><text x="${x + 21}" y="172" text-anchor="middle">${b[0]}</text>` }).join("")}</svg>`;
-  const units = sum(st.os, o => sum(o.items, i => +i.qty)), byE = {}; st.ex.forEach(x => byE[x.cat] = (byE[x.cat] || 0) + (+x.amount));
+  const units = sum(st.os, o => sum(o.items, i => +i.qty)), byE = {}; st.every.forEach(x => byE[x.cat] = (byE[x.cat] || 0) + (+x.amount));
   const days = [], map = {}; for (let i = 13; i >= 0; i--) { const k = day(Date.now() - i * 864e5); days.push(k); map[k] = 0 } S.orders.filter(o => COUNTED.includes(o.status)).forEach(o => { const k = day(o.created_at); if (k in map) map[k] += +o.total });
   const labs = days.map(k => { const x = new Date(k + "T12:00"); return x.getDate() + " " + x.toLocaleString("en-GB", { month: "short" }) });
   const pd = {}, pdays = days.slice(-14); S.orders.filter(o => COUNTED.includes(o.status)).forEach(o => { const k = day(o.created_at); if (!pdays.includes(k)) return; o.items.forEach(i => { const e = (pd[i.name] ||= { n: i.name, t: 0, v: pdays.map(() => 0) }); const v = i.qty * i.price; e.v[pdays.indexOf(k)] += v; e.t += v }) });
@@ -578,7 +579,7 @@ function analytics() {
   const dw = [0, 0, 0, 0, 0, 0, 0], DN = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]; st.os.forEach(o => { const d = (new Date(o.created_at).getDay() + 6) % 7; dw[d] += +o.total }); const dMax = Math.max(1, ...dw), dTop = dw.indexOf(Math.max(...dw)), dowBest = Math.max(...dw) > 0 ? DN[dTop] + " is best" : "";
   const dowSvg = Math.max(...dw) > 0 ? `<svg class="chart" viewBox="0 0 320 190"><defs><linearGradient id="dwg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#14b8a6"/><stop offset="1" stop-color="#5eead4"/></linearGradient></defs>${dw.map((v, i) => { const h = Math.max(4, v / dMax * 130), x = 14 + i * 43; return `<rect x="${x}" y="${150 - h}" width="30" height="${h}" rx="10" fill="${i === dTop ? "url(#dwg)" : "#d9ecea"}"/><text x="${x + 15}" y="176" text-anchor="middle" style="font-weight:800">${DN[i]}</text>${i === dTop ? `<text x="${x + 15}" y="${142 - h}" text-anchor="middle" style="fill:#0f8f80;font-weight:900;font-size:12px">${n2(Math.round(v))}</text>` : ""}` }).join("")}</svg>` : `<div class="enone">No sales yet</div>`;
   const kf = v => v >= 1e6 ? (v / 1e6).toFixed(1) + "M" : v >= 1e4 ? Math.round(v / 1e3) + "k" : v >= 1e3 ? (v / 1e3).toFixed(1) + "k" : n2(Math.round(v));
-  const em = {}; days.forEach(k => em[k] = 0); S.rec.expense.filter(isOpex).forEach(x => { if (x.date in em) em[x.date] += +x.amount || 0 });
+  const em = {}; days.forEach(k => em[k] = 0); S.rec.expense.forEach(x => { if (x.date in em) em[x.date] += +x.amount || 0 });
   const ev = days.map(k => em[k]), eMax = Math.max(1, ...ev), ek = v => v >= 1000 ? Math.round(v / 100) / 10 + "k" : Math.round(v), EY = v => 150 - v / eMax * 128, eTot14 = sum(ev, x => x), eTop = Object.entries(byE).sort((a, b) => b[1] - a[1]).slice(0, 3);
   const expSvg = eTot14 > 0 ? `<svg class="chart" viewBox="0 0 320 214">${[0, 1, 2, 3].map(i => { const y = 22 + i * 42.7; return `<line x1="34" x2="312" y1="${y}" y2="${y}" stroke="#e3e6f0" stroke-dasharray="3 6"/><text x="2" y="${y + 4}" style="font-size:10px">${ek(eMax * (1 - i / 3))}</text>` }).join("")}${[0, 3, 6, 9, 13].map(i => `<text x="${PX(i)}" y="170" text-anchor="middle" style="font-size:10px">${labs[i]}</text>`).join("")}<path d="${smooth(ev.map((v, i) => [PX(i), EY(v)]))}" fill="none" stroke="#e5484d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>${ev.map((v, i) => v > 0 ? `<circle cx="${PX(i)}" cy="${EY(v)}" r="4.4" fill="#fff" stroke="#e5484d" stroke-width="2.6"/>` : `<circle cx="${PX(i)}" cy="${EY(v)}" r="2" fill="#e5484d" opacity=".45"/>`).join("")}</svg>${eTop.length ? `<div class="lg3 lgt">${eTop.map(([k, v]) => `<div><span><i style="background:#e5484d"></i>${esc(k.length > 12 ? k.slice(0, 11) + "…" : k)}</span><b>${kf(v)}</b></div>`).join("")}</div>` : ""}` : `<div class="enone">No expenses in the last 14 days</div>`;
   const SD = smData(), stkAll = S.products.filter(p => p.active && !p.preorder && tracked(p)), stkOut = stkAll.filter(p => stockTotal(p) === 0).length, stkLow = SD.low.length, stkOk = Math.max(0, stkAll.length - stkOut - stkLow), stkTot = stkAll.length;
@@ -591,7 +592,7 @@ function analytics() {
     sl("#5b5ce6", "Revenue", "", `<div class="dwrap">${donut(dparts)}<div class="dc"><small>Total</small><b>${mk(st.sales)}</b></div></div><div class="lg3">${parts.map(p => `<div><span><i style="background:${p.c}"></i>${p.n}</span><b>${mk(p.v)}</b></div>`).join("")}</div>`),
     sl("#2f8cf0", "Orders", st.os.length + pend + " total", bsvg),
     sl("#12b886", "Sales", mk(st.sales), `<div class="t4"><div class="b1"><span>${ic("cart")}</span><b>${st.os.length}</b><small>Orders</small></div><div class="b2"><span>${ic("up")}</span><b>${mk(st.os.length ? st.sales / st.os.length : 0)}</b><small>Avg Value</small></div><div class="b3"><span>${ic("tag")}</span><b>${mk(sum(st.os, o => sum(o.items, i => +i.disc || 0)))}</b><small>Discounts</small></div><div class="b4"><span>${ic("archive")}</span><b>${units}</b><small>Products</small></div></div>`),
-    sl("#e5484d", "Expenses", mk(st.exp), expSvg),
+    sl("#e5484d", "Expenses", mk(st.spent), expSvg),
     sl("#14b8a6", "Stock health", "worth " + kf(SD.stockRetail), stkBody),
     sl("#8e5cf0", "Product sales", "last 14 days", catBars),
     sl("#14b8a6", "Busiest days", dowBest, dowSvg),
@@ -613,7 +614,7 @@ function homeTab() {
   return `<div class="hhead">${PAT}<div class="hrow"><button class="logo" data-act="page" data-v="profile" aria-label="My profile">${AV()}</button><button class="who" data-act="page" data-v="profile"><b>${greet()} 👋</b><small>${esc(OWNER())}</small></button><button class="bell" data-act="page" data-v="notifs" aria-label="Notifications">${ic("bell")}${nc ? `<i>${nc > 9 ? "9+" : nc}</i>` : ""}</button></div></div>
   <div class="today"><div class="top"><span class="chip-s">${esc(BIZ())}</span><button class="chip-d" data-act="hpick">${ic("cal")}${hp() === "today" ? new Date().toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" }).replace(/^(\w+) /, "$1, ") : esc(hpLabel())}${ic("chevd")}</button></div>
   <div class="lbl">${hp() === "today" ? "Today's Net Profit" : "Net Profit · " + esc(hpLabel())} ${eye()}</div><div class="big" style="${st.gp - st.exp < 0 ? "color:#e0394a" : ""}">${mk(st.gp - st.exp)}</div>
-  <div class="duo"><div><span class="ic g">${ic("up")}</span><b>${mk(st.gp)}</b><small>Gross Profit</small></div><div><span class="ic r">${ic("down")}</span><b>${mk(st.exp)}</b><small>Expenses</small></div></div></div>
+  <div class="duo"><div><span class="ic g">${ic("up")}</span><b>${mk(st.gp)}</b><small>Gross Profit</small></div><div><span class="ic r">${ic("down")}</span><b>${mk(st.spent)}</b><small>Expenses</small>${st.spent - st.exp > .004 ? `<small class="stk-note">${mk(st.spent - st.exp)} is stock or packaging</small>` : ""}</div></div></div>
   <main><div class="sech"><h2>Quick Actions</h2></div>
   <div class="qgrid">${Q.map(([a, v, i, l, t]) => `<button class="qa" data-act="${a}" ${v ? `data-v="${v}"` : ""}><span class="${t}">${ic(i)}</span>${l}</button>`).join("")}</div>
   ${pend || low || billsDue().length ? `<div class="sech"><h2>Needs attention</h2></div>` : ""}

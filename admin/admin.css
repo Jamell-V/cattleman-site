@@ -1160,3 +1160,5 @@ html{background:#f7f8fc}
 .smchips button.smmore{background:var(--pri-soft);font-weight:800}
 .chips .chip{flex:1 0 auto;justify-content:center}
 .chips.bfil{gap:8px}.chips.bfil .chip{padding:0 12px}
+.duo small.stk-note{font-size:11.5px;text-align:center;line-height:1.3;margin-top:-2px;padding:0 6px}
+.duo>div{align-content:start}
