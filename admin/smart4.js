@@ -64,7 +64,7 @@ Rules:
 - When it helps, end with ONE natural follow-up question that builds on what you just said (not a generic one).
 - On the very last line write: CHIPS: option one | option two | option three  (2-3 short things the owner might tap next, each under 5 words).
 - If the owner asks you to RECORD AN EXPENSE or ADD A PRODUCT, reply with ONLY a JSON object and nothing else:
-  {"action":"expense","amount":number,"category":"Stock|Rent|Transport|Marketing|Packaging|Salaries|Utilities|Bills|Other","note":"text","date":"YYYY-MM-DD","method":"Cash|Mobile Money|Bank Transfer|Card"}
+  {"action":"expense","amount":number,"category":"Stock|Ads|Rent|Transport|Marketing|Packaging|Salaries|Utilities|Bills|Other","note":"text","date":"YYYY-MM-DD","method":"Cash|Mobile Money|Bank Transfer|Card"}
   or {"action":"product","name":"text","category":"hats|boots|shirts|belts|acc","price":number,"cost":number,"qty":number,"colour":"text","preorder":true|false,"description":"2-3 sentences in the shop's style"}
   Use 0 for unknown numbers. Today is ${todayStr()}.
 ${AISITE()}

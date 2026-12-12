@@ -101,7 +101,7 @@ async function smSaveProduct(id) {
 function smRedraw(id) { const el = document.querySelector(`.smdraft[data-id="${id}"]`); if (el) el.outerHTML = smDraftCard(id) }
 
 /* ---- expense / move drafting ---- */
-const EXPKW = [["Transport", /transport|courier|fuel|petrol|bus|taxi|delivery|uber|bolt/], ["Rent", /\brent\b/], ["Marketing", /ads?\b|advert|facebook|instagram|boost|marketing|promo|flyer/], ["Packaging", /box|packag|tape|bag|wrap/], ["Salaries", /salary|salaries|wage|worker|staff|tailor/], ["Utilities", /zesco|electric|water|airtime|data|wifi|internet|utility|utilities/], ["Stock", /stock|restock|supplier|fabric|leather|buy .*(hats?|boots?|belts?)/], ["Bills", /\bbill/]];
+const EXPKW = [["Transport", /transport|courier|fuel|petrol|bus|taxi|delivery|uber|bolt/], ["Rent", /\brent\b/], ["Ads", /\bads?\b|advert|facebook|instagram|boost/], ["Marketing", /marketing|promo|flyer/], ["Packaging", /box|packag|tape|bag|wrap/], ["Salaries", /salary|salaries|wage|worker|staff|tailor/], ["Utilities", /zesco|electric|water|airtime|data|wifi|internet|utility|utilities/], ["Stock", /stock|restock|supplier|fabric|leather|buy .*(hats?|boots?|belts?)/], ["Bills", /\bbill/]];
 function smParseExpense(raw) {
   const t = raw.toLowerCase(), amt = moneyOf(raw.replace(/\d+\s*(?:pcs|pieces)/, "")); const cat = (EXPKW.find(([, r]) => r.test(t)) || ["Other"])[0];
   const method = /momo|mobile money|airtel|mtn|zamtel/.test(t) ? "Mobile Money" : /bank|transfer/.test(t) ? "Bank Transfer" : /card/.test(t) ? "Card" : "Cash";

@@ -195,7 +195,7 @@ const OWNER = () => S.settings.owner || "Vernon Nsofwa";
 const BIZ = () => S.settings.biz || "CATTLEMAN";
 const greet = () => { const h = new Date().getHours(); return h < 12 ? "Good Morning" : h < 17 ? "Good Afternoon" : "Good Evening" };
 const PAYM = ["Cash", "Mobile Money", "Bank Transfer", "Card", "Credit (pay later)"];
-const EXPCATS = ["Stock", "Rent", "Transport", "Marketing", "Packaging", "Salaries", "Utilities", "Bills", "Loan interest", "Taxes", "Other"];
+const EXPCATS = ["Stock", "Ads", "Rent", "Transport", "Marketing", "Packaging", "Salaries", "Utilities", "Bills", "Loan interest", "Taxes", "Other"];
 const waLink = (phone, text) => "https://wa.me/" + (phone || "").replace(/\D/g, "") + "?text=" + encodeURIComponent(text);
 
 /* ---------------- icons ---------------- */
