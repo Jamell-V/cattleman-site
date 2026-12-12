@@ -198,7 +198,7 @@ show();setInterval(function(){if(!document.hidden)step()},15000)})();
 
 /* ---------- shop render ---------- */
 var BEST_ON=false;
-function bestSet(){var f=P.filter(function(p){return p.best&&!p.preorder&&inStock(p)});if(f.length)return f;return P.filter(function(p){return !p.preorder&&inStock(p)}).slice(0,12)}
+function bestSet(){var f=P.filter(function(p){return p.best});if(f.length)return f;return P.filter(function(p){return !p.preorder&&inStock(p)}).slice(0,12)}
 function filtered(){var q=S.q.trim().toLowerCase(),bs=BEST_ON?bestSet():null;
  var r=P.filter(function(p){
   if(bs&&bs.indexOf(p)<0)return false;
