@@ -38,7 +38,9 @@ window.saveOrder=function(o){if(!on)return;try{fetch(C.supabaseUrl+"/rest/v1/rpc
   var tile=el.closest(".tile");if(tile){send("click",null,"Category: "+((tile.getAttribute("aria-label")||"").replace(/^Shop\s+/,"")||lab));return}
   if(lab)send("click",pid,lab)},true)})();
 if(!on){go();return}
-var timer=setTimeout(go,3500);
+var raw=null,late=false;
+/* slow connection: start from the last products this phone saw, not the built-in list */
+var timer=setTimeout(function(){try{var c=localStorage.getItem("cm_prod");if(c){use(JSON.parse(c));raw=c}}catch(e){}late=true;go()},3500);
 function get(p){return fetch(C.supabaseUrl+"/rest/v1/"+p,{headers:H()}).then(function(r){return r.ok?r.json():Promise.reject()}).catch(function(){return null})}
 function esc(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
 var TH={leather:["--leather"],leatherD:["--leather-d"],paper:["--paper"],cream:["--cream"],sand:["--sand"],ink:["--ink","--char"],mute:["--mute"]};
@@ -153,15 +155,22 @@ function applySettings(s){
 }
 try{window.REVIEWS=JSON.parse(localStorage.getItem("cm_rv")||"{}")||{}}catch(e){window.REVIEWS={}}
 function rpc(n){return fetch(C.supabaseUrl+"/rest/v1/rpc/"+n,{method:"POST",headers:H(),body:"{}"}).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
+function use(rows){
+ var list=rows.map(function(r,i){var p=r.data;p.id=r.id;p.i=i;p.genders=r.genders||[];p.tone=p.tone||TONES[i%TONES.length];
+  var s=r.stock;if(s&&Object.keys(s).length){p.out=p.sz.filter(function(z){return p.col.every(function(c,ci){return !(Number(s[ci+"|"+z])>0)})})}else p.out=p.out||[];if(p.preorder)p.out=[];
+  p.stock=s;return p});
+ P.length=0;list.forEach(function(p){P.push(p)});Object.keys(byId).forEach(function(k){delete byId[k]});P.forEach(function(p){byId[p.id]=p});
+}
 Promise.all([get("products?select=*&active=eq.true&order=sort.asc"),get("settings?select=value&key=eq.site"),rpc("get_reviews")]).then(function(res){
  var rows=res[0],st=res[1];
  if(res[2]&&typeof res[2]==="object"){window.REVIEWS=res[2];try{localStorage.setItem("cm_rv",JSON.stringify(res[2]))}catch(e){}}
  if(st&&st[0])applySettings(st[0].value);
  if(!rows||!rows.length)return;
- var list=rows.map(function(r,i){var p=r.data;p.id=r.id;p.i=i;p.genders=r.genders||[];p.tone=p.tone||TONES[i%TONES.length];
-  var s=r.stock;if(s&&Object.keys(s).length){p.out=p.sz.filter(function(z){return p.col.every(function(c,ci){return !(Number(s[ci+"|"+z])>0)})})}else p.out=p.out||[];if(p.preorder)p.out=[];
-  p.stock=s;return p});
- P.length=0;list.forEach(function(p){P.push(p)});Object.keys(byId).forEach(function(k){delete byId[k]});P.forEach(function(p){byId[p.id]=p});
+ var now=JSON.stringify(rows),saved=false;
+ try{localStorage.setItem("cm_prod",now);saved=true}catch(e){}
+ /* the page is already on screen with something older: draw it again with today's products */
+ if(late){if(saved&&now!==raw&&!/^(INPUT|TEXTAREA|SELECT)$/.test((document.activeElement||{}).tagName))location.reload();return}
+ use(rows);
 }).catch(function(){}).then(function(){clearTimeout(timer);go()});
 })();
 /* Photos whose own backdrop is not the soft grey (pinkish, beige...) get that backdrop recoloured to the card grey automatically. */

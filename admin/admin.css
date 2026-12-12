@@ -1170,3 +1170,6 @@ html{background:#f7f8fc}
 .colnew,.acc{display:flex;width:100%;margin-left:auto;margin-right:auto}.acc{justify-content:center;gap:10px}.acc small{margin-left:0}
 .expd{width:fit-content;max-width:66%;margin-left:auto;margin-right:auto;gap:10px;font-size:16px;line-height:1.25}.expd span{flex:none}
 .cbar{min-width:0;padding:0 16px;gap:8px;font-size:14.5px}.cbar b{font-size:15px;margin-left:4px}
+
+/* delete and remove buttons sit in the middle */
+[data-act=delcol],[data-act=delp],[data-act=delrec],[data-act=qdelete],[data-act=revdel].btn:not(.sm),[data-bact=del],[data-act=resetdemo],[data-act=layreset],[data-aidel].btn{display:flex;width:fit-content!important;max-width:80%;margin-left:auto!important;margin-right:auto!important;justify-content:center}

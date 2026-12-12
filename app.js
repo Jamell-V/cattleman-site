@@ -128,7 +128,7 @@ function art(type,c,a,o){o=o||{};var u="g"+(++UID),sh=shade(c,-22),hl=shade(c,20
 }
 
 function IMG(s){return /^(https?:)?\/\//.test(s)||s.indexOf("data:")===0?s:BASE+s}
-function pArt(p,ci,v){var col=p.col[ci||0];if(col.img)return '<img src="'+IMG(col.img[0])+'" alt="'+p.n+', '+col.n+'" loading="lazy" decoding="async">';return art(p.ty,col.c,col.a,{plaid:p.plaid,tooled:p.tooled,card:p.card})}
+function pArt(p,ci,v){var col=p.col[ci||0];if(col.img&&col.img[0])return '<img src="'+IMG(col.img[0])+'" alt="'+p.n+', '+col.n+'" loading="lazy" decoding="async">';return art(p.ty,col.c,col.a,{plaid:p.plaid,tooled:p.tooled,card:p.card})}
 var inStock=function(p){return p.preorder||p.sz.some(function(s){return p.out.indexOf(s)<0})};
 /* sold-out pieces stay orderable: treat them as pre-order so every size can be picked */
 P.forEach(function(p){if(!p.preorder&&p.sz.length&&!inStock(p)){p.preorder=1;p.eta="";p.out=[]}});
@@ -266,7 +266,7 @@ var HOME=BASE+"index.html";
 function catUrl(id){return BASE+"collections/"+id+".html"}
 function pageUrl(id){return (BASE||"")+"product.html?id="+encodeURIComponent(id)}
 function views(p,ci){var c=p.col[ci];
- if(c.img){var v=c.img.map(function(src){return{img:IMG(src),bg:"#efebe4"}});
+ if(c.img&&c.img[0]){var v=c.img.map(function(src){return{img:IMG(src),bg:"#efebe4"}});
   return v}
  var pr=pArt(p,ci);
  return [{bg:p.tone,html:pr,s:1},{bg:"#d8c9b2",html:pr,s:1.75,o:p.ty==="boot"?"70% 80%":p.ty==="hat"?"50% 45%":p.ty==="shirt"?"50% 30%":"30% 50%"},{bg:"#2b2623",html:pr,s:.82}]}

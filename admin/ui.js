@@ -270,3 +270,34 @@ window.cmSlide = dir => { const app = document.getElementById("app"); if (!app) 
   document.fonts?.ready.then(() => window.fitRows(true));
   document.fonts?.addEventListener?.("loadingdone", () => window.fitRows(true));
 })();
+
+/* Nothing is deleted or removed without asking first. */
+(function () {
+  const ASK = {
+    delcol: "Remove this colour and its photos?", delph: "Remove this photo?", delbanner: "Remove this from the banner?", delstory: "Remove this from the story?", rmstory: "Remove the story picture?",
+    galdel: "Delete this tile?", catdel: "Delete this category?", dellogo: "Remove the logo?", delreceipt: "Remove this receipt photo?", lrm: "Remove this item from the cart?", lq: "Remove this item from the cart?",
+    delheld: "Delete this held cart?", qdel: "Remove this item from the quotation?", revph: "Remove this photo?", stkcolx: "Remove this colour?", layreset: "Reset the layout to the original?", resetdemo: "Reset the demo data?"
+  };
+  const BACT = { dline: "Remove this item from the purchase?", dcharge: "Remove this cost?" };
+  const SEL = "[data-act],[data-bact],[data-smnd],[data-sattx],[data-aidel]";
+  const question = el => {
+    const d = el.dataset;
+    if (d.smnd !== undefined) return "Delete this note?";
+    if (d.sattx !== undefined) return "Remove this attachment?";
+    if (d.aidel !== undefined) return "Remove the AI key?";
+    if (d.bact !== undefined) return BACT[d.bact];
+    if (d.act === "lq") { const [i, n] = String(d.v).split(":").map(Number); return n < 0 && S.cart[i] && S.cart[i].qty + n < 1 ? ASK.lq : "" }
+    return ASK[d.act];
+  };
+  let pass = false;
+  addEventListener("click", async e => {
+    if (pass) return;
+    const el = e.target.closest?.(SEL); if (!el) return;
+    const q = question(el); if (!q) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const again = el.tagName + [...el.attributes].filter(a => a.name.startsWith("data-")).map(a => `[${a.name}="${CSS.escape(a.value)}"]`).join("");
+    if (!(await askConfirm(q, /^Reset/.test(q) ? "Reset" : /^Remove/.test(q) ? "Remove" : "Delete"))) return;
+    const t = el.isConnected ? el : document.querySelector(again); if (!t) return;
+    pass = true; try { t.click() } finally { pass = false }
+  }, true);
+})();
