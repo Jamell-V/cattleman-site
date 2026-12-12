@@ -156,7 +156,7 @@ function applySettings(s){
 try{window.REVIEWS=JSON.parse(localStorage.getItem("cm_rv")||"{}")||{}}catch(e){window.REVIEWS={}}
 function rpc(n){return fetch(C.supabaseUrl+"/rest/v1/rpc/"+n,{method:"POST",headers:H(),body:"{}"}).then(function(r){return r.ok?r.json():null}).catch(function(){return null})}
 function use(rows){
- var list=rows.map(function(r,i){var p=r.data;p.id=r.id;p.i=i;p.genders=r.genders||[];p.tone=p.tone||TONES[i%TONES.length];
+ var list=rows.map(function(r,i){var p=r.data;p.id=r.id;p.i=i;p.up=r.updated_at;p.genders=r.genders||[];p.tone=p.tone||TONES[i%TONES.length];
   var s=r.stock;if(s&&Object.keys(s).length){p.out=p.sz.filter(function(z){return p.col.every(function(c,ci){return !(Number(s[ci+"|"+z])>0)})})}else p.out=p.out||[];if(p.preorder)p.out=[];
   p.stock=s;return p});
  P.length=0;list.forEach(function(p){P.push(p)});Object.keys(byId).forEach(function(k){delete byId[k]});P.forEach(function(p){byId[p.id]=p});
