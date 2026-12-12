@@ -198,6 +198,10 @@ show();setInterval(function(){if(!document.hidden)step()},15000)})();
 
 /* ---------- shop render ---------- */
 var BEST_ON=false;
+/* Best sellers are shuffled: a new order on every visit and every 5 minutes. Available ones still come first. */
+function mixBest(){P.forEach(function(p){p.mix=Math.random()})}
+mixBest();
+setInterval(function(){if(!document.hidden&&BEST_ON){mixBest();render()}},3e5);
 function bestSet(){var f=P.filter(function(p){return p.best});if(f.length)return f;return P.filter(function(p){return !p.preorder&&inStock(p)}).slice(0,12)}
 function filtered(){var q=S.q.trim().toLowerCase(),bs=BEST_ON?bestSet():null;
  var r=P.filter(function(p){
@@ -213,6 +217,7 @@ function filtered(){var q=S.q.trim().toLowerCase(),bs=BEST_ON?bestSet():null;
  if(S.sort==="lo")r.sort(function(a,b){return a.price-b.price});
  if(S.sort==="hi")r.sort(function(a,b){return b.price-a.price});
  if(S.sort==="az")r.sort(function(a,b){return a.n.localeCompare(b.n)});
+ if(BEST_ON&&S.sort==="feat")r.sort(function(a,b){return a.mix-b.mix});
  if(S.sort==="feat"){var ok=r.filter(function(p){return !p.preorder&&inStock(p)}),rest=r.filter(function(p){return p.preorder||!inStock(p)});r=ok.concat(rest)}
  return r}
 /* featured mix: 14 in-stock pieces from different categories, reshuffled on every load and every 5 minutes; up to 2 sold-out / pre-order at the bottom */
