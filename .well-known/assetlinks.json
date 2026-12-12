@@ -7,8 +7,7 @@
       "namespace": "android_app",
       "package_name": "com.cattlemanzm.manager",
       "sha256_cert_fingerprints": [
-        "41:EA:9D:37:C5:F9:F2:F0:93:15:4D:88:6E:0D:A5:21:C9:3B:BA:A5:02:5F:32:55:A6:16:91:39:77:AC:32:D9",
-        "43:3F:4A:30:23:0A:4F:65:20:CF:2B:8D:D4:31:4F:EA:DD:1E:47:74:A3:1A:58:4D:3A:73:76:9E:7C:4C:1B:17"
+        "41:EA:9D:37:C5:F9:F2:F0:93:15:4D:88:6E:0D:A5:21:C9:3B:BA:A5:02:5F:32:55:A6:16:91:39:77:AC:32:D9"
       ]
     }
   },
