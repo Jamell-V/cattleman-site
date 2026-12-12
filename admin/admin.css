@@ -1148,3 +1148,15 @@ html{background:#f7f8fc}
 .bstep button{width:40px;height:40px;border-radius:13px;background:var(--pri-soft);color:var(--pri2);display:grid;place-items:center}
 .bbar{height:12px;border-radius:99px;background:#eef0f6;overflow:hidden}.bbar i{display:block;height:100%;background:var(--ok);border-radius:99px}
 .bverdict{margin:12px 0 6px;font-size:16px;font-weight:700}
+
+/* ===== button rows wrap onto the next line, so nothing is ever cut off at the edge ===== */
+.chips,.chips.blue,.chips.three,.fxchips,.wsrow{flex-wrap:wrap;overflow:visible;margin-left:0;margin-right:0;padding-left:0;padding-right:0}
+.chips .chip{max-width:100%}
+.chips.three .chip{flex:1 0 calc((100% - 16px)/3)}
+.wsrow button{flex:1 0 calc((100% - 20px)/3)}
+.smchips{flex-wrap:wrap;overflow:visible}
+.smchips button:nth-child(n+4):not(.smmore){display:none}
+.smchips.all button:nth-child(n){display:block}
+.smchips button.smmore{background:var(--pri-soft);font-weight:800}
+.chips .chip{flex:1 0 auto;justify-content:center}
+.chips.bfil{gap:8px}.chips.bfil .chip{padding:0 12px}

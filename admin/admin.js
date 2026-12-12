@@ -973,7 +973,7 @@ function custPickModal(m) {
   const sel = S.pay.cust;
   return `<div class="grab"></div><div class="mhead"><h3>Select Customer</h3><button class="nw" data-act="newcust">${ic("plus")}New</button><button class="x" data-act="mclose">${ic("x")}</button></div>
   <div class="search" style="margin-top:0"><label>${ic("search")}<input id="cpq" type="search" placeholder="Search by name or phone..." value="${esc(m.q || "")}"></label></div>
-  <div class="chips blue" style="margin:14px -20px 0;padding:2px 20px">${[["all", "All"], ["debt", "Debt"], ["recent", "Recent"]].map(([k, l]) => `<button class="chip ${f === k ? "on" : ""}" data-act="custf" data-v="${k}">${l}</button>`).join("")}</div>
+  <div class="chips blue" style="margin-top:14px">${[["all", "All"], ["debt", "Debt"], ["recent", "Recent"]].map(([k, l]) => `<button class="chip ${f === k ? "on" : ""}" data-act="custf" data-v="${k}">${l}</button>`).join("")}</div>
   <button class="pick ${!sel ? "on" : ""}" data-act="pickc" data-v=""><span class="av">${ic("user")}</span><span><b>Walk-in Customer</b><small>No customer record</small></span>${!sel ? `<span class="ck">${ic("check")}</span>` : ""}</button>
   <p style="color:var(--mute);font-size:18px;margin:20px 0 4px">${list.length} customer${list.length === 1 ? "" : "s"}</p>
   ${list.map(c => `<button class="pick ${sel && sel.k === c.k ? "on" : ""}" data-act="pickc" data-v="${esc(c.k)}"><span class="av">${esc((c.name[0] || "?").toUpperCase())}</span><span><b>${esc(c.name)}</b><small>${c.phone ? ic("call") + esc(c.phone) : "No phone"}${c.owed ? ` · owes ${n2(c.owed)}` : ""}</small></span>${sel && sel.k === c.k ? `<span class="ck">${ic("check")}</span>` : ""}</button>`).join("")}`;
