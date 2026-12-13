@@ -2,7 +2,7 @@
    the photo's own background is carried on to the card's edges. Nothing is cut and no empty bands are left.
    Used by the website and the manager app. */
 (function(){
-var IMGS=".card .ph img,.gal-main img,.gal-thumbs img,.th img,.t img,.cs-t img,.tile img,.gt img,img.sp,.hero-art img,.rvp img",
+var IMGS=".card .ph img,.gal-main img,.gal-thumbs img,.th img,.t img,.cs-t img,.tile img,.gt img,img.sp,.rvp img",
     BGS=".th,.pc .im,.ph,.wsth,.cimg,.smimg,.rvph i",
     done={},srcs={},busy={};
 function load(src,cb){
@@ -46,6 +46,7 @@ function get(src,R,cb){
 function imgShape(im){var m=im.closest("#gm");if(m){var a=parseFloat(m.style.aspectRatio);if(a>0)return a}
  var w=im.clientWidth,h=im.clientHeight;return w>8&&h>8?w/h:0}
 function doImg(im){
+ if(im.closest(".hero"))return;                              /* the banner is simply filled, edge to edge */
  var cur=im.getAttribute("src");if(!cur||/\.svg(\?|$)/i.test(cur))return;
  if(cur!==im._cf)im._src=cur,im._R=0;                       /* a new photo was put in this element */
  var R=imgShape(im),src=im._src;if(!R||!src||Math.abs((im._R||0)-R)<.005)return;
@@ -54,6 +55,7 @@ function doImg(im){
   im.dataset.k=v.k;im._cf=v.url||src;if(im.getAttribute("src")!==im._cf)im.src=im._cf;
   im.style.setProperty("object-fit","cover","important");im.style.setProperty("object-position","center","important")})}
 function doBg(el){
+ if(el.classList.contains("bnr"))return;
  var cur=el.style.backgroundImage;if(!cur||cur.indexOf("url(")<0||/contain/.test(el.getAttribute("style")||""))return;
  if(cur!==el._cf){var m=/url\(["']?(.*?)["']?\)/.exec(cur);if(!m)return;el._src=m[1];el._R=0}
  var w=el.clientWidth,h=el.clientHeight,src=el._src;if(w<8||h<8||!src)return;var R=w/h;if(Math.abs((el._R||0)-R)<.005)return;

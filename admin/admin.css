@@ -1184,3 +1184,4 @@ html{background:#f7f8fc}
 .ph[style*="contain"]{background-size:contain!important}
 /* never cut a photo (fill.js then fills the rest of the card) */
 .wsth,.cimg,.smimg,.rvph i{background-size:contain!important;background-repeat:no-repeat!important;background-position:center!important}
+.ph.bnr{background-size:cover!important}
