@@ -753,7 +753,7 @@ html .card .ph,html .gal-main,html .gal-thumbs .th,html .th,html .slide{backgrou
 /* product page: no footer flash while the product is still loading */
 main:has(#pdpPage:empty)~footer{display:none!important}
 /* a little smaller on phones: whole site and the product photo */
-@media(max-width:700px){html{zoom:.9}.gal-main{aspect-ratio:1/1!important}}
+@media(max-width:700px){html{zoom:.9}.gal-main{aspect-ratio:1/1}}
 /* "You may also like": exactly two cards at a time, lined up with the page edges */
 html .relrow{margin-inline:0!important;padding-inline:0!important;gap:12px;scroll-snap-type:x mandatory;scroll-padding:0}
 html .relrow .card{flex:0 0 calc((100% - 12px)/2)!important;width:calc((100% - 12px)/2)!important;scroll-snap-align:start}
@@ -861,3 +861,8 @@ html .gal-thumbs::-webkit-scrollbar{display:none}
 html .gal-thumbs button{flex:0 0 calc((100% - 30px)/4)!important;width:auto!important;height:auto!important;aspect-ratio:4/5!important;scroll-snap-align:start}
 html .gal-thumbs button:first-child:nth-last-child(3),html .gal-thumbs button:first-child:nth-last-child(3)~button{flex-basis:calc((100% - 20px)/3)!important}
 html .gal-thumbs button img{object-fit:cover!important}
+
+/* every photo fills its frame: no empty bands, and the frame's rounded corners shape the photo */
+html .card .ph img,html .card .ph.photo img,html .gal-main .slide img,html .gal-thumbs button img,html .th img,html .t img,html .cs-t img,html .tile .im img,html .tile .art img,html .gt img,html .gt.w img{object-fit:cover!important;object-position:center!important;width:100%!important;height:100%!important;mix-blend-mode:normal;border-radius:inherit}
+html .card .ph,html .gal-main,html .gal-thumbs button,html .th,html .t,html .tile .im,html .gt{overflow:hidden}
+html .gal-main .slide{border-radius:inherit}

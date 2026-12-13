@@ -862,7 +862,7 @@ main{padding-bottom:calc(120px + var(--safe-b) + var(--nav-h,0px))}
 .smth.ld rect{fill:none;stroke:#5b5ce6;stroke-width:2.4;stroke-linecap:round;stroke-dasharray:1 7;vector-effect:non-scaling-stroke;animation:march 1s linear infinite}
 .smth.ld .ldd{gap:3px}.smth.ld .ldd i{width:5px;height:5px;background:#5b5ce6}
 /* app: photos are never cropped */
-.ph,.pc .im,.th,.pmini .th,.cline .th{background-size:contain!important;background-repeat:no-repeat!important;background-position:center!important;background-color:#f1f2f8}
+.ph,.pc .im,.th,.pmini .th,.cline .th{background-size:cover!important;background-repeat:no-repeat!important;background-position:center!important;background-color:#f1f2f8}
 
 .smseg.lay:has(button:nth-child(6)){display:grid;grid-template-columns:repeat(3,1fr);border-radius:24px;gap:4px}
 .fsamp{margin-top:12px;padding:16px;border-radius:18px;background:#f6f1e9;color:#1f1b18}
@@ -1179,3 +1179,6 @@ html{background:#f7f8fc}
 #toast.on{transform:translate(-50%,0)}
 .fclbl{margin-top:14px;font-size:14px;font-weight:700;color:var(--mute)}
 #fcnote{display:block;color:var(--mute);margin-top:6px}
+
+/* the logo is the one picture that must not be trimmed */
+.ph[style*="contain"]{background-size:contain!important}
