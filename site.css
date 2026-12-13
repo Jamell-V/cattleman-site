@@ -876,3 +876,5 @@ html .card .ph img,html .card .ph.photo img,html .gal-main .slide img,html .gal-
 /* the big product photo box is the same size for every photo and fits any screen */
 html #pdpPage .gal-main{aspect-ratio:4/5!important;width:100%}
 @media(max-width:700px){html #pdpPage .pgal{width:calc(100% + 32px);margin-inline:-16px}}
+/* computers and tablets: keep the whole photo box and its small cards on the screen */
+@media(min-width:900px){html #pdpPage .pgal{width:100%;max-width:max(320px,calc((100vh - 270px)*.8));justify-self:center}}
