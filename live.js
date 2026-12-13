@@ -173,35 +173,3 @@ Promise.all([get("products?select=*&active=eq.true&order=sort.asc"),get("setting
  use(rows);
 }).catch(function(){}).then(function(){clearTimeout(timer);go()});
 })();
-/* Photos whose own backdrop is not the soft grey (pinkish, beige...) get that backdrop recoloured to the card grey automatically. */
-(function(){
-var G=[241,241,240],done={},mem={};
-function fix(img){
- var src=img.currentSrc||img.src;if(!src||img.getAttribute("data-bg")||/^data:/.test(src))return;
- img.setAttribute("data-bg","1");
- if(mem[src]){img.src=mem[src];return}
- var o=new Image();o.crossOrigin="anonymous";
- o.onload=function(){try{
-  var W=o.naturalWidth,H=o.naturalHeight;if(!W||!H)return;var k=Math.min(1,640/Math.max(W,H)),w=Math.max(8,Math.round(W*k)),h=Math.max(8,Math.round(H*k));
-  var c=document.createElement("canvas");c.width=w;c.height=h;var x=c.getContext("2d");x.drawImage(o,0,0,w,h);
-  var d=x.getImageData(0,0,w,h),a=d.data,e=[],t=Math.max(2,Math.round(Math.min(w,h)*.02));
-  function pk(px,py){var i=(py*w+px)*4;return[a[i],a[i+1],a[i+2]]}
-  var pts=[];for(var s=0;s<w;s+=Math.max(1,w>>4)){pts.push(pk(s,t),pk(s,h-1-t))}for(s=0;s<h;s+=Math.max(1,h>>4)){pts.push(pk(t,s),pk(w-1-t,s))}
-  var m=[0,0,0];pts.forEach(function(p){for(var j=0;j<3;j++)m[j]+=p[j]/pts.length});
-  var bad=0;pts.forEach(function(p){if(Math.abs(p[0]-m[0])+Math.abs(p[1]-m[1])+Math.abs(p[2]-m[2])>16)bad++});
-  if(bad>0)return;                                    /* only perfectly flat backdrops: gradients, studios and scenes are never touched */
-  var df=Math.abs(m[0]-G[0])+Math.abs(m[1]-G[1])+Math.abs(m[2]-G[2]);
-  if(df<14||Math.min(m[0],m[1],m[2])>=244)return;     /* already grey or white (white blends by itself) */
-  /* the middle of the photo must look clearly different from the backdrop, otherwise the product could be washed out */
-  var cs=0,cn=0;for(var yy=Math.floor(h*.4);yy<h*.6;yy+=2)for(var xx=Math.floor(w*.4);xx<w*.6;xx+=2){var ii=(yy*w+xx)*4,r0=a[ii]-m[0],g0=a[ii+1]-m[1],b0=a[ii+2]-m[2];cs+=Math.sqrt(r0*r0+g0*g0+b0*b0);cn++}
-  if(cs/cn<80)return;
-  for(var i=0;i<a.length;i+=4){var dr=a[i]-m[0],dg=a[i+1]-m[1],db=a[i+2]-m[2],dd=Math.sqrt(dr*dr+dg*dg+db*db),al=(dd-12)/28;al=al<0?0:al>1?1:al;
-   a[i]=G[0]*(1-al)+a[i]*al;a[i+1]=G[1]*(1-al)+a[i+1]*al;a[i+2]=G[2]*(1-al)+a[i+2]*al}
-  x.putImageData(d,0,0);var u=c.toDataURL("image/jpeg",.92);mem[src]=u;img.style.mixBlendMode="normal";img.src=u;
- }catch(err){}};
- o.src=src;
-}
-var q=0;function scan(){q=0;[].forEach.call(document.querySelectorAll(".card .ph img,.gal-main img,.gal-thumbs img"),function(i){if(i.complete&&i.naturalWidth)fix(i);else if(!i.__bgl){i.__bgl=1;i.addEventListener("load",function(){fix(i)},{once:true})}})}
-function sch(){if(!q){q=1;setTimeout(scan,60)}}
-try{new MutationObserver(sch).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}sch();
-})();

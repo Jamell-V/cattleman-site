@@ -867,5 +867,8 @@ html .card .ph img,html .card .ph.photo img,html .gal-main .slide img,html .gal-
 html .card .ph,html .gal-main,html .gal-thumbs button,html .th,html .t,html .tile .im,html .gt{overflow:hidden}
 html .gal-main .slide{border-radius:inherit}
 
-/* phones: the photo and its small cards are wider than the old 90% column but keep the old height; the trim comes mostly off the bottom */
-@media(max-width:700px){html .gal-thumbs button{aspect-ratio:9/10!important}html .gal-main .slide img{object-position:50% 20%!important}}
+/* phones: the photo and its small cards are wider than the old 90% column but keep the old height */
+@media(max-width:700px){html .gal-thumbs button{aspect-ratio:9/10!important}}
+
+/* never cut a photo: it is shown whole, and fill.js carries its background on to the card's edges */
+html .card .ph img,html .card .ph.photo img,html .gal-main .slide img,html .gal-thumbs button img,html .th img,html .t img,html .cs-t img,html .tile .im img,html .tile .art img,html .gt img,html .gt.w img,html .story-art img.sp,html .hero-art img,html .hero.tallimg .hero-art img,html .rvp img{object-fit:contain!important;object-position:center!important}

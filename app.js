@@ -589,7 +589,7 @@ function rvShrink(file,cb){var fr=new FileReader();fr.onload=function(){var im=n
  function heroApply(){}
  function heroFit(){}
  heroApply();
- function gmFit(){var gm=document.getElementById("gm");if(!gm)return;var im=gm.querySelector('.slide[aria-hidden="false"] img'),k=r(im);if(k)gm.style.aspectRatio=String(Math.max(.7,Math.min(1.4,k))*(matchMedia("(max-width:700px)").matches?10/9:1))}
+ function gmFit(){var gm=document.getElementById("gm");if(!gm)return;var im=gm.querySelector('.slide[aria-hidden="false"] img'),k=(im&&+im.dataset.k)||r(im);if(k)gm.style.aspectRatio=String(Math.max(.7,Math.min(1.4,k))*(matchMedia("(max-width:700px)").matches?10/9:1))}
  window.cmGmFit=gmFit;
  function one(im){var k=r(im);if(!k)return;
   if(im.closest(".card .ph"))return;
