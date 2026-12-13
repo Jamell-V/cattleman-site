@@ -3,7 +3,7 @@ SM.last = ""; SM.ctx = {}; SM.pend = null; SM.offer = ""; SM.speak = false; SM.f
 const smTag = (k, h) => { SM.last = k; return h };
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const PERKEYS = { smOverview: 1, smProfit: 1, smSales: 1, smExpenses: 1, smBest: 1, smCats: 1 };
-const CATRE = { hats: /\bhats?\b/, boots: /\bboots?\b/, shirts: /\bshirts?\b/, belts: /\bbelts?\b|buckles?/, acc: /\bwallets?\b|accessor\w*|bandanas?/ };
+const CATRE = { hats: /\bhats?\b/, boots: /\bboots?\b/, shirts: /\bshirts?\b/, belts: /\bbelts?\b|buckles?/, jeans: /\bjeans?\b/, acc: /\bwallets?\b|accessor\w*|bandanas?/ };
 const plain = h => String(h).replace(/<br\s*\/?>/g, ". ").replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
 
 /* ---- one-line headline so replies sound like a person, not a template ---- */

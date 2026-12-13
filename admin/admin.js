@@ -10,8 +10,8 @@ const CATLIST = CATS.map(c => ({ id: c.id, n: c.n }));
 function catsEff() { const s = (typeof S !== "undefined" && S.settings) || {}; const base = CATS.map(c => ({ id: c.id, n: c.n, s: c.s, img: c.img || "" })); if (!s.cats || !s.cats.length) return base; const ids = new Set(s.cats.map(c => c.id)); return [...s.cats, ...base.filter(c => !ids.has(c.id))] }
 function syncCats() { CATLIST.length = 0; catsEff().forEach(c => { CATLIST.push({ id: c.id, n: c.n || c.id }); if (!SIZESETS[c.id]) SIZESETS[c.id] = OS; if (!TYPE[c.id]) TYPE[c.id] = "wallet" }) }
 const catName = id => (CATLIST.find(c => c.id === id) || { n: id }).n;
-const SIZESETS = { hats: SZ_HAT, boots: eu(39, 46), shirts: SZ_CL, belts: SZ_BELT, acc: OS };
-const TYPE = { hats: "hat", boots: "boot", shirts: "shirt", belts: "belt", acc: "wallet" };
+const SIZESETS = { hats: SZ_HAT, boots: eu(39, 46), shirts: SZ_CL, belts: SZ_BELT, jeans: SZ_JEANS, acc: OS };
+const TYPE = { hats: "hat", boots: "boot", shirts: "shirt", belts: "belt", jeans: "jeans", acc: "wallet" };
 const FAMILIES = ["Black", "Blue", "Brown", "Cream", "Green", "Red", "Silver", "Tan", "White", "Grey", "Pink", "Burgundy"];
 const STATUS = ["pending", "confirmed", "delivered", "cancelled"];
 const COUNTED = ["confirmed", "delivered"];
@@ -1579,7 +1579,7 @@ document.addEventListener("input", e => {
   }
   if (sh?.type === "edit") {
     const p = sh.p;
-    if (d.f) { const f = d.f; if (f === "mat") p.mat = t.value.split("\n").map(x => x.trim()).filter(Boolean); else if (f === "price" || f === "cost" || f === "reorder") p[f] = +t.value; else p[f] = t.value; if (f === "minp") p.minp = +t.value; if (f === "cat" && t.tagName === "SELECT") { p.ty = TYPE[p.cat]; if (p._new) p.sz = [...SIZESETS[p.cat]]; p.stock = {}; keepSheet() } }
+    if (d.f) { const f = d.f; if (f === "mat") p.mat = t.value.split("\n").map(x => x.trim()).filter(Boolean); else if (f === "price" || f === "cost" || f === "reorder") p[f] = +t.value; else p[f] = t.value; if (f === "minp") p.minp = +t.value; if (f === "cat" && t.tagName === "SELECT") { p.ty = TYPE[p.cat]; if (p._new || !Object.values(p.stock || {}).some(n => +n > 0)) { p.sz = [...SIZESETS[p.cat]]; p.col.forEach(c => delete c.sz) } p.stock = {}; keepSheet() } }
     else if (d.cf) { const [ci, k] = d.cf.split(":"); p.col[+ci][k] = t.value }
     else if (d.st) p.stock[d.st] = Math.max(0, Math.floor(+t.value || 0));
   }

@@ -3,12 +3,13 @@
 var CATS=[{id:"hats",img:"photos/hat-chocolate.jpg",n:"Cowboy Hats",s:"Hats",t:"#e8dccb",ty:"hat",c:"#bdb5a8",a:"#5b3d28"},
  {id:"boots",img:"photos/boot-two-tone.jpg",n:"Cowboy Boots",s:"Boots",t:"#d9c5aa",ty:"boot",c:"#b07a48",a:"#f0d9b0"},
  {id:"shirts",n:"Western Shirts",s:"Shirts",t:"#e3ded2",ty:"shirt",c:"#8e3f2a",a:"#e9d5b0",o:{plaid:1}},
+ {id:"jeans",n:"Cowboy Jeans",s:"Jeans",t:"#d5dbe3",ty:"jeans",c:"#3f5d85",a:"#d8a25a"},
  {id:"belts",n:"Leather Belts",s:"Belts",t:"#3a322d",ty:"belt",c:"#9a6a3f",a:"#e5cfa4",o:{tooled:1}},
  {id:"acc",n:"Wallets & Accessories",s:"Accessories",t:"#e6d6bd",ty:"wallet",c:"#6b4129",a:"#d8bd8f"}];
 var catById={};CATS.forEach(function(c){catById[c.id]=c});
 function C(n,f,h,a,i){return{n:n,f:f,c:h,a:a,img:i}}
 var TONES=["#e8dccb","#d9c5aa","#e3ded2","#cdb99c","#ece4d6","#d4c3ab"];
-var SZ_HAT=["55 cm","57 cm","59 cm","61 cm"],SZ_CL=["S","M","L","XL","XXL"],SZ_BELT=["32","34","36","38","40","42"],OS=["One size"];
+var SZ_HAT=["55 cm","57 cm","59 cm","61 cm"],SZ_CL=["S","M","L","XL","XXL"],SZ_BELT=["32","34","36","38","40","42"],SZ_JEANS=["28","30","32","34","36","38","40","42"],OS=["One size"];
 function eu(a,b){var r=[];for(var i=a;i<=b;i++)r.push(String(i));return r}
 var P=[
  {id:"silverbelly-felt-hat",n:"Silverbelly Felt Hat",cat:"hats",price:1450,ty:"hat",isNew:1,d:"A structured felt crown with a classic pinch and a gently curved brim. Finished with a slim leather-look band and a small buckle keeper.",col:[C("Silverbelly","Cream","#d9d2c4","#5b3d28",["photos/hat-silverbelly.jpg"]),C("Black","Black","#262320","#a98b5c",["photos/hat-black.jpg"]),C("Chocolate","Brown","#5a3926","#d3b88c",["photos/hat-chocolate.jpg"])],sz:SZ_HAT,out:["61 cm"],mat:["Felt crown and brim","Leather-look band with buckle keeper"],care:"Brush gently with the nap. Store crown-down. Keep dry."},

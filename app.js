@@ -48,6 +48,7 @@ var I={
  c_hats:'<path d="M2.500 16c0-1.500 3-2 5-2 0-4 1-8 3-8 1 0 1 1.200 2 1.200s1-1.200 2-1.200c2 0 3 4 3 8 2 0 5 .5 5 2 0 2-4.500 3-10 3s-10-1-10-3z"/>',
  c_boots:'<path d="M7 3h7l.5 9c.3 1.500 3 1.800 5.500 3.200 1 .6 1.200 1.800 1 3.300H6z"/><path d="M6 21h15"/>',
  c_shirts:'<path d="M9 3L3 6l2.500 5L8 10v11h8V10l2.500 1L21 6l-6-3c-1.500 2-4.500 2-6 0z"/>',
+ c_jeans:'<path d="M7 3h10l2 18h-5l-2-11-2 11H5z"/><path d="M6.700 6.500h10.600M12 6.500V10"/>',
  c_belts:'<rect x="2" y="9" width="20" height="6" rx="1"/><rect x="6" y="6.500" width="6" height="11" rx="2"/><path d="M15 12h.01M18 12h.01"/>',
  c_acc:'<rect x="3" y="6" width="18" height="13" rx="2.500"/><path d="M3 10h18M16 14h2"/>'
 };
@@ -89,6 +90,13 @@ function art(type,c,a,o){o=o||{};var u="g"+(++UID),sh=shade(c,-22),hl=shade(c,20
     '<g fill="'+(o.plaid?"#f1e6d0":"#f6f0e4")+'" stroke="#000" stroke-opacity=".2" stroke-width=".6"><circle cx="100" cy="68" r="2.800"/><circle cx="100" cy="92" r="2.800"/><circle cx="100" cy="116" r="2.800"/><circle cx="100" cy="140" r="2.800"/><circle cx="100" cy="164" r="2.800"/></g>'+
     '<g fill="none" stroke="#000" stroke-opacity=".28" stroke-width="1.600"><path d="M66 102h26v22l-13 6-13-6z"/><path d="M108 102h26v22l-13 6-13-6z"/></g>'+
     '<path d="M24 54l18 44M176 54l-18 44" stroke="#000" stroke-opacity=".12" stroke-width="1.500"/>';
+  }else if(type==="jeans"){
+    s='<ellipse cx="100" cy="188" rx="58" ry="5" fill="#000" opacity=".12"/>'+
+    '<path d="M64 20h72l16 164h-38L100 80L86 184H48z" fill="'+c+'"/>'+
+    '<path d="M64 20h72l1.200 13H62.800z" fill="'+sh+'"/>'+
+    '<path d="M100 33v46" stroke="'+dk+'" stroke-width="2" fill="none"/>'+
+    '<g fill="none" stroke="'+a+'" stroke-width="1.600" stroke-dasharray="3 3"><path d="M66 38q4 22 26 22M134 38q-4 22-26 22M108 36v32q-2 8-8 10"/><path d="M54 176h30M116 176h30"/></g>'+
+    '<circle cx="100" cy="27" r="3.500" fill="'+a+'"/>';
   }else if(type==="belt"){
     var tool=o.tooled?'<g fill="'+sh+'" opacity=".55">'+[0,1,2,3,4,5,6,7].map(function(i){return '<path d="M'+(78+i*14)+' 99l5-6 5 6-5 6z"/>'}).join("")+'</g>':"";
     s='<ellipse cx="100" cy="132" rx="86" ry="6" fill="#000" opacity=".12"/>'+
@@ -298,7 +306,7 @@ function renderPDP(){if(RV.pid!==D.p.id){RV.pid=D.p.id;RV.ph={};RV.form=0;RV.sen
  '<div class="pinfo"><span class="eyebrow">'+catById[p.cat].n+(p.preorder?' · Pre-order':'')+'</span><h1>'+p.n+'</h1><div class="price" id="pp">'+money(p.price)+'</div>'+rvLine(p,1)+
   '<p class="desc">'+p.d+'</p>'+
   '<div class="opt"><div class="row"><b>Colour</b><span id="cn">'+col.n+'</span></div><div class="sw">'+p.col.map(function(c,i){return '<button data-ci="'+i+'" aria-pressed="'+(i===D.ci)+'" aria-label="'+c.n+'"><i style="background:'+c.c+'"></i></button>'}).join("")+'</div></div>'+
-  '<div class="opt"><div class="row"><b>'+(p.cat==="boots"?"Size (EU)":p.cat==="hats"?"Hat size":p.cat==="belts"?"Waist (in)":"Size")+'</b>'+(p.sz.length>1?'<button data-info="sizes">Size guide</button>':'')+'</div><div class="sz" id="szs">'+
+  '<div class="opt"><div class="row"><b>'+(p.cat==="boots"?"Size (EU)":p.cat==="hats"?"Hat size":p.cat==="belts"||p.cat==="jeans"?"Waist (in)":"Size")+'</b>'+(p.sz.length>1?'<button data-info="sizes">Size guide</button>':'')+'</div><div class="sz" id="szs">'+
    szHTML(p,col)+'</div><div class="errmsg" id="szerr">Please choose a size first.</div></div>'+
   '<div class="buy"><div class="buyrow"><div class="qty"><button data-q="-1" aria-label="Decrease quantity">'+ic("minus")+'</button><output data-qv aria-live="polite">'+D.qty+'</output><button data-q="1" aria-label="Increase quantity">'+ic("plus")+'</button></div>'+
    '<button class="btn btn-dark" data-act="add">'+tx("addBag","Add to bag")+'<span class="hp"> · <span data-total>'+money(p.price)+'</span></span></button><button class="btn btn-line buynow" data-act="buy">'+(p.preorder?"Pre-order":"Buy now")+'</button></div>'+
@@ -384,7 +392,7 @@ $("#hCart").onclick=openCart;
 /* ---------- info ---------- */
 var INFO={
  delivery:["Delivery information",'<h4>Collect in Lusaka</h4><p>Free. We message you when your order is ready, usually within 30 minutes.</p><h4>Lusaka delivery</h4><p>'+money(CONFIG.delivery[1].p)+', or free over '+money(CONFIG.freeOver)+' on available items. Delivered within 2 hours. Pre-orders always pay the fee and are delivered when they arrive.</p><h4>Nationwide courier</h4><p>From ZMW 150 depending on your town. Arrives in 1 to 2 days. We confirm the exact fee with you on WhatsApp before you pay.</p><h4>Payment</h4><p>Mobile money or bank transfer. You can pay at checkout and add your transaction ID, or pay after we confirm on WhatsApp.</p>'],
- sizes:["Size guide",'<h4>Boots (EU)</h4><table><tr><th>EU</th><th>39</th><th>41</th><th>43</th><th>45</th></tr><tr><td>Foot (cm)</td><td>24.5</td><td>26</td><td>27.5</td><td>29</td></tr></table><h4>Hats</h4><p>Measure around your head, just above the ears and eyebrows. Pick the nearest size. Between sizes, choose the larger and add a hat liner.</p><table><tr><th>Size</th><th>55 cm</th><th>57 cm</th><th>59 cm</th><th>61 cm</th></tr><tr><td>Fits</td><td>Small</td><td>Medium</td><td>Large</td><td>X-Large</td></tr></table><h4>Shirts</h4><table><tr><th>Size</th><th>S</th><th>M</th><th>L</th><th>XL</th><th>XXL</th></tr><tr><td>Chest (in)</td><td>36</td><td>38–40</td><td>42</td><td>44–46</td><td>48</td></tr></table><h4>Belts</h4><p>Order your trouser size plus 2 inches. Example: a 34 waist wears a size 36 belt.</p>'],
+ sizes:["Size guide",'<h4>Boots (EU)</h4><table><tr><th>EU</th><th>39</th><th>41</th><th>43</th><th>45</th></tr><tr><td>Foot (cm)</td><td>24.5</td><td>26</td><td>27.5</td><td>29</td></tr></table><h4>Hats</h4><p>Measure around your head, just above the ears and eyebrows. Pick the nearest size. Between sizes, choose the larger and add a hat liner.</p><table><tr><th>Size</th><th>55 cm</th><th>57 cm</th><th>59 cm</th><th>61 cm</th></tr><tr><td>Fits</td><td>Small</td><td>Medium</td><td>Large</td><td>X-Large</td></tr></table><h4>Shirts</h4><table><tr><th>Size</th><th>S</th><th>M</th><th>L</th><th>XL</th><th>XXL</th></tr><tr><td>Chest (in)</td><td>36</td><td>38–40</td><td>42</td><td>44–46</td><td>48</td></tr></table><h4>Jeans</h4><p>Jeans sizes are your waist in inches. Measure around where you wear your jeans and pick that number. Between sizes, choose the larger.</p><h4>Belts</h4><p>Order your trouser size plus 2 inches. Example: a 34 waist wears a size 36 belt.</p>'],
  returns:["Returns & exchanges",'<p>Not quite right? Message us on WhatsApp within 7 days of receiving your order. Unworn items in their original condition can be exchanged for another size or colour.</p><p>Hats and boots should be tried on indoors so they stay in sellable condition.</p>'],
  faq:["How ordering works",'<h4>1. Choose</h4><p>Pick your pieces, size and colour, and add them to your bag.</p><h4>2. Send on WhatsApp</h4><p>Check out and we open WhatsApp with your order already written. Just press send.</p><h4>3. Confirm and pay</h4><p>We reply to confirm stock, delivery and your total, then you pay by mobile money or bank transfer.</p>']};
 function openInfo(k){var i=INFO[k];if(!i)return;$("#infoSheet").innerHTML='<div class="dh"><h3>'+i[0]+'</h3><button class="xc" data-x aria-label="Close">'+ic("close")+'</button></div><div class="dbody">'+i[1]+'</div>';openOv("#info")}

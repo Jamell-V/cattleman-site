@@ -65,7 +65,7 @@ Rules:
 - On the very last line write: CHIPS: option one | option two | option three  (2-3 short things the owner might tap next, each under 5 words).
 - If the owner asks you to RECORD AN EXPENSE or ADD A PRODUCT, reply with ONLY a JSON object and nothing else:
   {"action":"expense","amount":number,"category":"Stock|Ads|Rent|Transport|Marketing|Packaging|Salaries|Utilities|Bills|Other","note":"text","date":"YYYY-MM-DD","method":"Cash|Mobile Money|Bank Transfer|Card"}
-  or {"action":"product","name":"text","category":"hats|boots|shirts|belts|acc","price":number,"cost":number,"qty":number,"colour":"text","preorder":true|false,"description":"2-3 sentences in the shop's style"}
+  or {"action":"product","name":"text","category":"hats|boots|shirts|belts|jeans|acc","price":number,"cost":number,"qty":number,"colour":"text","preorder":true|false,"description":"2-3 sentences in the shop's style"}
   Use 0 for unknown numbers. Today is ${todayStr()}.
 ${AISITE()}
 - Owner notes to respect: ${JSON.stringify(SMNOTES())}.
@@ -100,7 +100,7 @@ function aiDraft(j) {
 async function aiDescribe(id, b64, mime) {
   const d = SM.dr[id]; if (!d || d.kind !== "product") return; const pics = (Array.isArray(b64) ? b64 : [b64]).filter(Boolean).slice(0, 4); d.busy = 1; smRedraw(id);
   const P = smProfile().cats, ex = S.products.filter(p => p.d).slice(0, 4).map(p => `${p.n}: ${p.d}`).join("\n");
-  const sys = `You write product listings for CATTLEMAN, a Western wear shop in Zambia. Look at the photo(s) (several photos show the same product from different angles) and return ONLY JSON: {"name":"short product name","category":"hats|boots|shirts|belts|acc","colour":"main colour word","materials":["..."],"description":"2-3 sentences"}. Match the voice of these existing descriptions (warm, plain, specific, no hype):\n${ex}`;
+  const sys = `You write product listings for CATTLEMAN, a Western wear shop in Zambia. Look at the photo(s) (several photos show the same product from different angles) and return ONLY JSON: {"name":"short product name","category":"hats|boots|shirts|belts|jeans|acc","colour":"main colour word","materials":["..."],"description":"2-3 sentences"}. Match the voice of these existing descriptions (warm, plain, specific, no hype):\n${ex}`;
   try {
     const t = await aiCall(sys, [{ role: "user", parts: [...pics.map(x => ({ inline_data: { mime_type: mime || "image/jpeg", data: x } })), { text: `The owner says: "${d.n}${d.price ? ", price " + d.price : ""}". Describe what you see.` }] }], { json: true, max: 500 });
     const j = JSON.parse(t.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim());
@@ -147,7 +147,7 @@ function aiLocalWrite(p) {
   const noun = title(CATNOUN[p.cat] || "piece"), col = (p.col[0]?.n || "").trim(), c = col;
   const f = (FEAT[p.cat] || FEAT.acc), mk = a => a.filter(Boolean).join(" ");
   const titles = [mk([c, noun]), mk(["Classic", c, noun]), mk(["Western", c, noun])].map(x => title(x)).filter((x, i, a) => a.indexOf(x) === i);
-  const care = { hats: "Brush gently and store on its crown away from damp.", boots: "Wipe clean and condition the leather now and then.", shirts: "Machine wash cold and hang to dry.", belts: "Wipe with a dry cloth and keep away from water.", acc: "Wipe clean with a damp cloth." }[p.cat] || "Wipe clean with a damp cloth.";
+  const care = { hats: "Brush gently and store on its crown away from damp.", boots: "Wipe clean and condition the leather now and then.", shirts: "Machine wash cold and hang to dry.", belts: "Wipe with a dry cloth and keep away from water.", jeans: "Wash inside out in cold water and hang to dry.", acc: "Wipe clean with a damp cloth." }[p.cat] || "Wipe clean with a damp cloth.";
   return { titles, description: smDescribe({ cat: p.cat, colour: c, n: p.n || titles[0], extra: "" }), details: f.slice(0, 3).map(x => x.charAt(0).toUpperCase() + x.slice(1)), care };
 }
 async function aiWrite() {
@@ -158,7 +158,7 @@ async function aiWrite() {
   try {
     const pics = (await Promise.all(urls.map(aiImgB64))).filter(Boolean); if (!pics.length) throw new Error("photos");
     const ex = S.products.filter(x => x.d && x.id !== p.id).slice(0, 4).map(x => `${x.n}: ${x.d}`).join("\n");
-    const sys = `You write product listings for CATTLEMAN, a Western wear shop in Zambia. Look at the photos (they show ONE product from different angles) and return ONLY JSON: {"titles":["3 short, catchy product names, 2-5 words each"],"description":"2-3 warm, plain, specific sentences, no hype","category":"hats|boots|shirts|belts|acc","colour":"main colour word","colour_hex":"#rrggbb","details":["3-5 short feature lines, e.g. Felt crown and brim"],"care":"one short care sentence","genders":["men","women","kids"]}. Match the voice of these existing descriptions:\n${ex}`;
+    const sys = `You write product listings for CATTLEMAN, a Western wear shop in Zambia. Look at the photos (they show ONE product from different angles) and return ONLY JSON: {"titles":["3 short, catchy product names, 2-5 words each"],"description":"2-3 warm, plain, specific sentences, no hype","category":"hats|boots|shirts|belts|jeans|acc","colour":"main colour word","colour_hex":"#rrggbb","details":["3-5 short feature lines, e.g. Felt crown and brim"],"care":"one short care sentence","genders":["men","women","kids"]}. Match the voice of these existing descriptions:\n${ex}`;
     const t = await aiCall(sys, [{ role: "user", parts: [...pics.map(x => ({ inline_data: { mime_type: "image/jpeg", data: x } })), { text: `The owner typed: name "${p.n || ""}", category "${p.cat}", price ${p.price || "unknown"}. Describe what you see.` }] }], { json: true, max: 700, total: 45000, ms: 25000 });
     const j = JSON.parse(t.replace(/^```(?:json)?/i, "").replace(/```$/, "").trim()), c0 = p.col[0];
     if (Array.isArray(j.titles)) sh.sug = j.titles.map(x => title(String(x).replace(/["*]/g, "").trim())).filter(Boolean).slice(0, 3);
