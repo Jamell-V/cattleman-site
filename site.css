@@ -871,7 +871,7 @@ html .gal-main .slide{border-radius:inherit}
 @media(max-width:700px){html .gal-thumbs button{aspect-ratio:1/1!important}}
 
 /* never cut a photo: it is shown whole, and fill.js carries its background on to the card's edges */
-html .card .ph img,html .card .ph.photo img,html .gal-main .slide img,html .gal-thumbs button img,html .th img,html .t img,html .cs-t img,html .tile .im img,html .tile .art img,html .gt img,html .gt.w img,html .story-art img.sp,html .rvp img{object-fit:contain!important;object-position:center!important}
+html .card .ph img,html .card .ph.photo img,html .gal-main .slide img,html .gal-thumbs button img,html .th img,html .t img,html .cs-t img,html .tile .im img,html .tile .art img,html .rvp img{object-fit:contain!important;object-position:center!important}
 
 /* the big product photo box is the same size for every photo and fits any screen */
 html #pdpPage .gal-main{aspect-ratio:4/5!important;width:100%}
@@ -880,3 +880,5 @@ html #pdpPage .gal-main{aspect-ratio:4/5!important;width:100%}
 @media(min-width:900px){html #pdpPage .pgal{width:100%;max-width:max(320px,calc((100vh - 270px)*.8));justify-self:center}}
 /* the banner is different: photos fill it edge to edge, never with blurred or extended sides */
 html .hero .hero-art img,html .hero.tallimg .hero-art img,html .hero .t img{object-fit:cover!important}
+/* the story picture and the gallery tiles are filled edge to edge too; the upper part is kept, where faces are */
+html .gt img,html .gt.w img,html .story-art img.sp{object-fit:cover!important;object-position:50% 30%!important}

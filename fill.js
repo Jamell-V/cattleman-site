@@ -2,7 +2,7 @@
    the photo's own background is carried on to the card's edges. Nothing is cut and no empty bands are left.
    Used by the website and the manager app. */
 (function(){
-var IMGS=".card .ph img,.gal-main img,.gal-thumbs img,.th img,.t img,.cs-t img,.tile img,.gt img,img.sp,.rvp img",
+var IMGS=".card .ph img,.gal-main img,.gal-thumbs img,.th img,.t img,.cs-t img,.tile img,.rvp img",
     BGS=".th,.pc .im,.ph,.wsth,.cimg,.smimg,.rvph i",
     done={},srcs={},busy={};
 function load(src,cb){
