@@ -250,7 +250,7 @@ function cardHTML(p){
  '</div><div class="dash" aria-hidden="true">'+dash+'</div>'+
  '<div class="meta"><div class="nmrow"><p class="nm"><a href="'+pageUrl(p.id)+'">'+p.n+'</a></p><button class="heart" data-heart="'+p.id+'" aria-pressed="'+liked+'" aria-label="Save '+p.n+'">'+ic("heart")+'</button></div><p class="ct">'+catById[p.cat].n+'</p>'+rvLine(p)+'<span class="price">'+money(p.price)+'</span>'+
  (p.preorder?'<span class="sold pre">'+(p.eta?'Ready '+p.eta:'Pre-order')+'</span>':(inStock(p)?'':'<span class="sold">'+tx("tagSold","Sold out")+'</span>'))+
- (sw?'<div class="sws">'+sw+'</div>':'')+'<a class="qa" href="'+pageUrl(p.id)+'">'+ic("bag")+'<span>Add to bag</span></a></div></article>'}
+ '</div></article>'}
 var LIM=12,LIMSIG="";
 function render(){var def=isDefault(),r;if(def){if(!FEAT||!FEAT.length)buildFeat();r=FEAT.filter(function(p){return byId[p.id]});if(!r.length){FEAT=null;def=false;r=filtered()}}else r=filtered();
  var sig=JSON.stringify([S.cat,S.q,S.g,S.sort,S.max,S.color,S.stock,S.pre]);if(sig!==LIMSIG){LIMSIG=sig;LIM=12}var paged=!!document.querySelector("#shop .shead h1")&&r.length>LIM,rr=paged?r.slice(0,LIM):r;
