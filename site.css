@@ -882,3 +882,31 @@ html #pdpPage .gal-main{aspect-ratio:4/5!important;width:100%}
 html .hero .hero-art img,html .hero.tallimg .hero-art img,html .hero .t img{object-fit:cover!important}
 /* the story picture and the gallery tiles are filled edge to edge too; the upper part is kept, where faces are */
 html .gt img,html .gt.w img,html .story-art img.sp{object-fit:cover!important;object-position:50% 30%!important}
+
+/* ===== Premium heavy header + type (Tecovas-style feel) ===== */
+html header.site{background:#fbf8f3!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-bottom:1px solid #e4dccd!important;box-shadow:0 1px 0 rgba(43,38,35,.03)}
+html .hbar{height:76px!important;gap:22px!important}
+html nav.main{gap:26px!important;margin-left:22px!important;font-family:var(--f)!important;font-size:15.5px!important;font-weight:900!important;letter-spacing:.07em!important;text-transform:uppercase}
+html nav.main a{position:relative;color:#2b2623!important;padding:10px 2px!important}
+html nav.main a::after{content:"";position:absolute;left:0;right:0;bottom:2px;height:3px;border-radius:3px;background:var(--ink,#2b2623);transform:scaleX(0);transform-origin:left;transition:transform .22s ease}
+html nav.main a:hover::after,html nav.main a.on::after{transform:scaleX(1)}
+html nav.main a:hover,html nav.main a.on{color:var(--ink,#2b2623)!important}
+html .iconbtn{width:48px!important;height:48px!important}
+html .iconbtn svg{width:25px!important;height:25px!important;stroke-width:2.2}
+html .hact{gap:4px!important}
+@media(max-width:699px){
+ html .hbar{height:68px!important;gap:12px!important}
+ html nav.main{gap:15px!important;margin-left:8px!important;font-size:14px!important;letter-spacing:.06em!important}
+}
+@media(max-width:380px){html nav.main{gap:10px!important;font-size:12.5px!important;letter-spacing:.04em!important}}
+/* heavier headings and body */
+html h1,html h2,html h3{font-weight:900!important;letter-spacing:-.015em}
+html h2{font-size:clamp(32px,7.4vw,48px)!important;line-height:1.08!important}
+html .eyebrow{font-weight:900!important;letter-spacing:.18em!important}
+html body{font-weight:600}
+html .card .nm a{font-weight:900!important}
+html .shead{margin-bottom:30px!important}
+html section{padding-block:max(52px,5vw)}
+/* nothing touches the screen edges */
+html main,html section,html footer .wrap,html .shead,html #grid,html .grid{box-sizing:border-box}
+html #grid,html .grid{padding-inline:2px}
