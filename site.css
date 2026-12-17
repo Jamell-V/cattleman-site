@@ -1235,3 +1235,25 @@ html body .tile{align-self:start!important;display:block!important;vertical-alig
 html body .tile .im{width:100%!important;aspect-ratio:4/5!important;margin:0!important}
 /* space between the reviews band and the WhatsApp panel */
 html body .rvsl{margin-bottom:32px!important}
+/* ===== one look everywhere: serif headings, condensed labels/prices/buttons, heavier body (same as the home page) ===== */
+html body :where(.sheet,#co,.acc,#info,#reviews,.rel,.legal) :is(h1,h2,h3,h4){font-family:var(--ts)!important;font-weight:400!important;letter-spacing:0!important;line-height:1.1;color:#141414}
+html body .dh h3,html body .acc h3{font-size:clamp(28px,7.5vw,36px)!important}
+html body .co-card h3{font-size:clamp(24px,6.5vw,30px)!important;font-weight:400!important}
+html body :where(.sheet,#co,.acc,#info) :is(p,li,span,small,label,div):not(.btn):not(.price):not(.tot){font-weight:600}
+html body :where(.sheet,#co,.acc,#info) :is(p,li){color:#4a423c}
+html body :where(.sheet,#co,.acc,#info) :is(.price,.tot,.tot.big,.cs-p,.cs-r,.cs-r.big,.cp,.free,.co-eta){font-family:var(--tc)!important;font-weight:600!important;letter-spacing:.01em}
+html body :where(.sheet,#co) .price,html body :where(.sheet,#co) .cs-p{font-size:24px!important}
+html body :where(.sheet,#co) .tot.big,html body :where(.sheet,#co) .cs-r.big{font-size:30px!important}
+html body :where(.sheet,#co) :is(.cs-n,.lbl,.pm-t){font-family:var(--tc)!important;font-weight:600!important;font-size:21px!important;letter-spacing:.02em;color:#141414}
+html body :where(.sheet,#co,.acc) .lbl,html body :where(#co,.acc) .fld>span,html body :where(#co,.acc) label{font-family:var(--tc)!important;font-size:18px;font-weight:600!important;letter-spacing:.05em;text-transform:uppercase;color:#141414}
+html body :where(.sheet,#co,.acc,#info) .btn,html body .acc .abtn,html body .acc .atabs button{font-family:var(--tc)!important;font-size:23px!important;font-weight:700!important;letter-spacing:.04em;text-transform:uppercase}
+html body :where(.sheet,#co) .btn-dark,html body .acc .abtn{background:var(--rust)!important;color:#fff!important}
+html body :where(#co,.acc) input,html body :where(#co,.acc) textarea,html body :where(#co,.acc) select{font-family:var(--f)!important;font-weight:700!important;font-size:17px;border:1.5px solid #b9b2a7!important;color:#141414}
+html body .co-card{border:1.5px solid #cfc8bd!important;box-shadow:none!important}
+html body .co-card h3{border-bottom:0}
+html body .sheet,html body #co .co-wrap{background:#fafafa}
+/* product page: same body weight and condensed option labels */
+html body.pp :is(p,li,.pdesc,.desc,summary+div){font-weight:600;color:#4a423c}
+html body.pp :is(.sz button,.opt button,.opt .chip,.qty b,details summary){font-family:var(--tc)!important;font-size:21px!important;font-weight:600!important;letter-spacing:.02em}
+html body.pp :where(.rel,#reviews,.pp-sec) :is(h2,h3){font-family:var(--ts)!important;font-weight:400!important;letter-spacing:0!important}
+html body.pp #reviews .rvt b,html body.pp .rvi b{font-family:var(--tc)!important;font-size:21px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
