@@ -1,3 +1,4 @@
+(function(){try{if(!document.querySelector('link[href*="Barlow"]')){var k=document.createElement("link");k.rel="stylesheet";k.href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=DM+Serif+Display&display=swap";document.head.appendChild(k)}}catch(e){}})();
 /* Desktop drop-down menus under Men and Women (hover, focus or tap). Phones keep the simple links. */
 (function(){try{
  var hd=document.querySelector("header.site");if(!hd||!window.CATS)return;

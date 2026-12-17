@@ -980,3 +980,62 @@ body.lock{overflow:hidden}
 .acc .alink{display:block;margin:16px auto 0;border:0;background:none;font-weight:900;font-size:16px;color:#6e635a;text-decoration:underline;cursor:pointer;font-family:inherit}
 .acc .anote{margin:16px 0 0;text-align:center;color:#7a6e63;font-weight:700;font-size:14px}
 .acc .aav{width:64px;height:64px;border-radius:50%;background:#2b2623;color:#f1dfbf;display:grid;place-items:center;font-size:28px;font-weight:900;margin-bottom:14px}
+
+/* ===== Tecovas-inspired premium look (below the menu) ===== */
+:root{--tc:'Barlow Condensed','Arial Narrow',sans-serif;--ts:'DM Serif Display',Georgia,'Times New Roman',serif;--rust:#7a2218}
+html{overflow-x:clip}
+/* full-width banner */
+html body .hero{border-radius:0!important;overflow:hidden;position:relative;width:calc(100vw/.9)!important;margin-left:50%!important;transform:translateX(-50%)!important;margin-top:0!important}
+@media(min-width:701px){html body .hero{width:100vw!important}}
+html body .hero::after{content:"";position:absolute;inset:auto 0 0 0;height:55%;background:linear-gradient(to top,rgba(20,12,8,.72),rgba(20,12,8,0));z-index:1;pointer-events:none}
+html body .hero-in{position:absolute!important;left:0;right:0;bottom:0;top:auto!important;z-index:2;display:flex;flex-direction:column;align-items:center;text-align:center;padding:0 18px 28px!important;justify-content:flex-end}
+html body .hero-in h1{font-family:var(--ts)!important;font-weight:400!important;text-transform:capitalize!important;font-size:clamp(46px,12.5vw,84px)!important;line-height:1.02!important;letter-spacing:-.01em!important;color:#fff;margin:0 0 12px}
+html body .hero-in .lead{font-size:clamp(19px,5vw,24px)!important;font-weight:600!important;color:#fff!important;margin:0 0 20px!important}
+html body .hero-in .acts{width:100%;max-width:640px}
+html body .hero-in .btn-ghost{display:flex!important;justify-content:center;align-items:center;width:100%;height:64px;padding:0 20px;background:var(--rust)!important;color:#fff!important;border:0!important;border-radius:14px!important;font-family:var(--tc);font-weight:700!important;font-size:25px!important;letter-spacing:.03em;text-transform:uppercase;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html body .hero-in .btn-ghost svg{display:none}
+html body .hero-card{display:none!important}
+/* section headings */
+html body:not(.pp) h2{font-family:var(--ts)!important;font-weight:400!important;font-size:clamp(38px,9.5vw,62px)!important;line-height:1.04!important;letter-spacing:-.01em!important}
+html body .eyebrow{font-family:var(--tc)!important;font-size:20px!important;font-weight:700!important;letter-spacing:.14em!important;color:var(--rust)!important}
+/* tabs */
+html body #cats{display:flex;flex-wrap:wrap;gap:0 4px;border-bottom:1px solid #b9b2a7;padding:0!important;margin-top:18px}
+html body #cats .cat{background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;height:auto!important;min-width:0;padding:12px 12px 10px!important;font-family:var(--tc)!important;font-size:22px!important;font-weight:600!important;text-transform:uppercase;letter-spacing:.01em;color:#6c7a85!important;position:relative;flex:0 0 auto}
+html body #cats .cat .c{display:none!important}
+html body #cats .cat[aria-pressed=true]{color:#111!important}
+html body #cats .cat[aria-pressed=true]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;background:#111}
+/* cards */
+html body .card .ph{border-radius:8px!important;background:#efede9!important}
+html body #shop .card .meta,html body .card .meta{align-items:flex-start!important;text-align:left!important;padding:14px 2px 0!important}
+html body #shop .card .nm,html body .card .nm{width:100%;text-align:left}
+html body #shop .card .nm a,html body .card .nm a{display:block!important;height:auto!important;line-height:1.08!important;border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;font-family:var(--tc)!important;font-size:28px!important;font-weight:600!important;color:#111!important;text-align:left!important;white-space:normal!important;overflow:visible!important;text-overflow:clip!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html body .card .meta .ct{font-family:var(--tc)!important;text-transform:uppercase;font-size:17px!important;font-weight:600!important;color:#5f6b73!important;text-align:left!important;margin:8px 0 0!important;white-space:normal!important;opacity:1!important}
+html body .card .meta .price{font-family:var(--tc)!important;font-size:25px!important;font-weight:600!important;text-align:left!important;margin-top:6px!important}
+html body .card .meta .rate{justify-content:flex-start!important}
+/* categories + story */
+html body .tile .im{border-radius:8px!important}
+html body .tile .lab b{font-family:var(--tc);font-size:24px;font-weight:600;text-transform:uppercase;text-decoration:underline;text-underline-offset:4px}
+html body .story .quote{border:0!important;text-align:center;font-family:var(--ts)!important;font-weight:400!important;font-size:clamp(32px,8.5vw,52px)!important;line-height:1.1!important;padding:36px 0!important;margin:26px 0}
+html body .story .quote::before,html body .story .quote::after{content:"";display:block;height:8px;width:324px;max-width:100%;margin:0 auto 30px;background:radial-gradient(circle,#111 3px,transparent 3.6px) 0 0/36px 8px repeat-x}
+html body .story .quote::after{margin:30px auto 0}
+html body #about .btn-dark{background:var(--rust)!important;border-radius:14px!important;font-family:var(--tc);font-size:24px;font-weight:700;text-transform:uppercase;letter-spacing:.03em;height:60px}
+html body .story-art,html body .gal-i,html body .gal>*{border-radius:8px!important}
+/* footer */
+html body footer#contact{background:#a85a44!important;color:#fff!important;border-radius:0!important}
+html body footer#contact *{color:#fff!important}
+html body footer#contact h4{font-family:var(--tc)!important;font-size:25px!important;font-weight:600!important;text-transform:uppercase;letter-spacing:.03em}
+html body footer#contact a,html body footer#contact .l,html body footer#contact li{font-family:var(--tc)!important;font-size:21px!important;font-weight:500!important;text-transform:uppercase;letter-spacing:.02em}
+html body footer#contact p{font-weight:600}
+html body footer#contact .legal{font-family:var(--tc);text-transform:uppercase;font-size:17px;letter-spacing:.04em;border-top:1px solid rgba(255,255,255,.35)}
+html body footer#contact .soc a{background:#fff!important;border-radius:50%}
+html body footer#contact .soc a *,html body footer#contact .soc svg{color:#a85a44!important;stroke:#a85a44!important}
+html body .tile .lab{justify-content:flex-start!important;text-align:left!important;padding:12px 2px 0!important}
+html body .tile .lab>span:first-child{text-align:left!important;width:100%}
+html body .tile .lab b{display:block!important;width:auto!important;height:auto!important;border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;line-height:1.1!important;text-align:left!important;font-size:26px!important}
+html body .tile .lab small{font-family:var(--tc)!important;font-size:17px!important;text-transform:uppercase;text-align:left!important;color:#5f6b73!important;margin-top:4px}
+html body .tile .lab b{white-space:normal!important;max-width:100%;font-size:23px!important;overflow:visible!important;text-overflow:clip!important;text-align:left!important;margin:0!important}
+html body .tile .lab{overflow:visible!important}
+@media(max-width:899px){html body footer#contact .fgrid{display:grid!important;grid-template-columns:1fr 1fr!important;gap:28px 18px!important}
+ html body footer#contact .fgrid>*{min-width:0}
+ html body footer#contact .fb{grid-column:1/-1}
+ html body footer#contact a,html body footer#contact .l,html body footer#contact li{font-size:19px!important;overflow-wrap:anywhere;text-align:left}}
