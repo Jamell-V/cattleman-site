@@ -1207,3 +1207,24 @@ html body .cat-page #cats .cat,html body #shop:has(.shead h1) #cats .cat{font-si
 /* photos: whole photo, edge to edge, no bars */
 html body #grid{align-items:start!important}
 html body .card .ph img{object-fit:contain!important}
+/* product page: a little smaller; no photo arrows */
+html body.pp .pinfo h1{font-size:clamp(32px,8.2vw,46px)!important}
+html body.pp .pinfo .price{font-size:28px!important}
+html body.pp .eyebrow{font-size:16px!important;letter-spacing:.12em!important}
+html body .gal-main .arrow,html body .gal-main .arrow.l,html body .gal-main .arrow.r{display:none!important}
+/* hero button: shorter, centred */
+html body .hero-in .btn-ghost{width:auto!important;min-width:0;padding:0 54px!important;height:58px!important;display:flex!important;margin-left:auto!important;margin-right:auto!important;font-size:23px!important}
+/* story: no quote with dots */
+html body .story .quote{display:none!important}
+html body .story{border-top:1px solid #b9b2a7;padding-top:30px;margin-top:30px}
+/* categories: jeans sits beside wallets, same card shape */
+html body .tile:last-child{grid-column:auto!important}
+html body .tile:last-child .im{aspect-ratio:4/5!important}
+/* cowboy-up block + promise cards: same fonts as the rest of the home page, heavier */
+html body .gt.cta h3{font-family:var(--ts)!important;font-weight:400!important;font-size:clamp(30px,8vw,40px)!important;line-height:1.1!important}
+html body .gt.cta .ctak{font-family:var(--tc)!important;font-size:20px!important;font-weight:700!important;letter-spacing:.14em!important}
+html body .gt.cta p{font-weight:600!important;color:#e8dccb!important;font-size:18px!important}
+html body .gt.cta .link{font-family:var(--tc)!important;font-size:22px!important;font-weight:600!important;letter-spacing:.05em;text-transform:uppercase}
+html body .wcard h3{font-family:var(--tc)!important;font-size:27px!important;font-weight:600!important;letter-spacing:.02em;text-transform:uppercase;line-height:1.1;color:#141414}
+html body .wcard p{font-weight:600!important;color:#4a423c!important;font-size:17px!important}
+html body .wcard{border:1.5px solid #cfc8bd!important}
