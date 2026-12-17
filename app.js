@@ -627,8 +627,13 @@ function paint(im,c){var f=im.closest(FR);if(f)f.style.backgroundColor=c}
 var XC={};function ext(im){var f=im.closest(".card .ph,.gal-main .slide");if(!f||im.dataset.ext||!im.naturalWidth)return;var fw=f.clientWidth,fh=f.clientHeight;if(!fw||!fh)return;var nw=im.naturalWidth,nh=im.naturalHeight,ir=nw/nh,fr=fw/fh;if(Math.abs(ir-fr)<.025){im.dataset.ext="1";return}
  var u=im.currentSrc||im.src,key=u+"|"+fr.toFixed(2);if(XC[key]){im.dataset.ext="1";im.src=XC[key];return}
  var x=new Image();x.crossOrigin="anonymous";x.onload=function(){try{var cw,ch,c=document.createElement("canvas"),g;if(ir>fr){cw=nw;ch=Math.round(nw/fr)}else{ch=nh;cw=Math.round(nh*fr)}var k=Math.min(1,1100/Math.max(cw,ch));c.width=Math.round(cw*k);c.height=Math.round(ch*k);g=c.getContext("2d");var dw=nw*k,dh=nh*k,dx=(c.width-dw)/2,dy=(c.height-dh)/2;
-  if(ir>fr){g.drawImage(x,0,0,nw,1,0,0,c.width,dy+1);g.drawImage(x,0,nh-1,nw,1,0,dy+dh-1,c.width,c.height-dy-dh+1)}else{g.drawImage(x,0,0,1,nh,0,0,dx+1,c.height);g.drawImage(x,nw-1,0,1,nh,dx+dw-1,0,c.width-dx-dw+1,c.height)}
-  g.drawImage(x,0,0,nw,nh,dx,dy,dw,dh);var d=c.toDataURL("image/jpeg",.92);XC[key]=d;im.dataset.ext="1";im.src=d}catch(e){}};x.src=u}
+  g.drawImage(x,0,0,nw,nh,dx,dy,dw,dh);
+  /* extend by mirroring the photo's own edge, so texture, light and colour continue exactly as in the original */
+  var i,o;if(ir>fr){for(i=1,o=dy;o>0;i++,o-=dh){g.save();g.translate(0,dy-(i-1)*dh*0);g.restore();g.save();if(i%2){g.translate(0,o);g.scale(1,-1)}else{g.translate(0,o-dh)}g.drawImage(x,0,0,nw,nh,dx,0,dw,dh);g.restore()}
+   for(i=1,o=dy+dh;o<c.height;i++,o+=dh){g.save();if(i%2){g.translate(0,o+dh);g.scale(1,-1)}else{g.translate(0,o)}g.drawImage(x,0,0,nw,nh,dx,0,dw,dh);g.restore()}}
+  else{for(i=1,o=dx;o>0;i++,o-=dw){g.save();if(i%2){g.translate(o,0);g.scale(-1,1)}else{g.translate(o-dw,0)}g.drawImage(x,0,0,nw,nh,0,dy,dw,dh);g.restore()}
+   for(i=1,o=dx+dw;o<c.width;i++,o+=dw){g.save();if(i%2){g.translate(o+dw,0);g.scale(-1,1)}else{g.translate(o,0)}g.drawImage(x,0,0,nw,nh,0,dy,dw,dh);g.restore()}}
+  var d=c.toDataURL("image/jpeg",.92);XC[key]=d;im.dataset.ext="1";im.src=d}catch(e){}};x.src=u}
 function tint(im){var u=im.currentSrc||im.src;if(!u||im.dataset.tint===u)return;im.dataset.tint=u;if(cache[u]){paint(im,cache[u]);return}
  var x=new Image();x.crossOrigin="anonymous";x.onload=function(){try{var w=48,h=Math.max(8,Math.round(48*x.naturalHeight/x.naturalWidth)),c=document.createElement("canvas");c.width=w;c.height=h;var g=c.getContext("2d",{willReadFrequently:true});g.drawImage(x,0,0,w,h);var r=0,gg=0,b=0,n=0;function add(px,py){var d=g.getImageData(px,py,1,1).data;r+=d[0];gg+=d[1];b+=d[2];n++}
   for(var i=0;i<w;i++){add(i,0);add(i,h-1)}for(var j=1;j<h-1;j++){add(0,j);add(w-1,j)}
