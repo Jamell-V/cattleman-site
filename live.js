@@ -311,7 +311,7 @@ Promise.all([get("products?select=*&active=eq.true&order=sort.asc"),get("setting
  function items(){var w=wish(),P=window.P||[];return w.map(function(id){return P.filter(function(p){return p.id===id})[0]}).filter(Boolean)}
  function badge(){var n=items().length,s=b.querySelector(".fbadge");s.textContent=n;s.dataset.n=n}
  function draw(){var l=items();ov.innerHTML='<div class="fvs"></div><section class="fvp" role="dialog" aria-label="Favourites"><div class="fvh"><h3>Favourites</h3><button class="fvx" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'+
-  (l.length?'<div class="fvl">'+l.map(function(p){var ci=0,k;for(k=0;k<(p.col||[]).length;k++)if(p.col[k].img&&p.col[k].img[0]){ci=k;break}
+  (l.length?'<div class="fvl">'+l.map(function(p){var ci=0,k,od=(window.cmColOrd&&p.col)?window.cmColOrd(p):[];for(var j=0;j<(od.length?od.length:(p.col||[]).length);j++){k=od.length?od[j]:j;if(p.col[k].img&&p.col[k].img[0]){ci=k;break}}
    var c=(p.col&&p.col[ci])||{},raw=c.img&&c.img[0]?c.img[0]:(typeof c.img==="string"?c.img:""),im=raw?(/^(https?:)?\/\//.test(raw)||raw.indexOf("data:")===0?raw:B+raw):"";
    var out=p.out||[],sz=(p.sz||[]).filter(function(s){return !c.sz||c.sz.indexOf(s)>-1}),many=sz.length>1,sel=SEL[p.id]||"";
    var chips=many?'<div class="fvsz">'+sz.map(function(s){var o=out.indexOf(s)>-1&&!p.preorder;return '<button type="button" class="fvs1" data-fsz="'+esc(p.id)+'" data-v="'+esc(s)+'" aria-pressed="'+(sel===s)+'"'+(o?' disabled':'')+'>'+esc(s)+'</button>'}).join("")+'</div>':'';
