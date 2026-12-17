@@ -287,7 +287,7 @@ Promise.all([get("products?select=*&active=eq.true&order=sort.asc"),get("setting
   all.sort(function(a,b){return new Date(b.r.at)-new Date(a.r.at)});
   var key=JSON.stringify(all.map(function(x){return x.r.id}));if(key===sig)return;sig=key;
   n=all.length;sec.hidden=!n;if(!n){clearInterval(tm);return}
-  trk.innerHTML=all.map(function(x){var r=x.r;return '<article class="rvc"><a class="rvbx rvlink" href="products/'+encodeURIComponent(x.pid)+'.html#rv-'+encodeURIComponent(r.id)+'" aria-label="Open this review on the product page">'+stars(r.rating)+(r.body?'<p>“'+esc(r.body)+'”</p>':'')+'<b>'+esc(r.name)+'</b>'+(x.p?'<small>on '+esc(x.p)+'</small>':'')+'<span class="rvgo">See it on the product page →</span></a></article>'}).join("");
+  trk.innerHTML=all.map(function(x){var r=x.r;return '<article class="rvc"><a class="rvbx rvlink" href="product.html?id='+encodeURIComponent(x.pid)+'#rv-'+encodeURIComponent(r.id)+'" aria-label="Open this review on the product page">'+stars(r.rating)+(r.body?'<p>“'+esc(r.body)+'”</p>':'')+'<b>'+esc(r.name)+'</b>'+(x.p?'<small>on '+esc(x.p)+'</small>':'')+'<span class="rvgo">See it on the product page →</span></a></article>'}).join("");
   dots.innerHTML=n>1?all.map(function(x,i){return '<button type="button" aria-label="Review '+(i+1)+'"></button>'}).join(""):"";
   cur=0;go(0)};
  dots.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;go([].indexOf.call(dots.children,b))});
