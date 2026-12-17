@@ -1126,3 +1126,14 @@ html .nmrow .heart,html .nmrow .heart:active,html .nmrow .heart:focus{background
 html body #shop .card .nm a:active,html body #shop .card .nm a:focus,html body .card .nm a:active,html body .card .nm a:focus{background:transparent!important;box-shadow:none!important;outline:none!important;color:inherit!important}
 html .tile:active .circ,html .tile:focus .circ{background:inherit}
 html body #shop .card .nm a.pp,html body .card .nm a.pp{background:transparent!important;color:inherit!important;border-color:transparent!important}
+/* bigger, more prominent header on phones */
+@media(max-width:899px){
+ html body .brand .mono img{height:27px!important;max-width:none!important;width:auto!important}
+ html body .hbar .iconbtn{width:54px!important;height:54px!important}
+ html body .hbar .iconbtn svg{width:32px!important;height:32px!important;stroke-width:2.6!important}
+ html body .hbar .hmenu svg{width:34px!important;height:34px!important;stroke-width:2.8!important}
+ html body .hbar .hmenu{margin-left:-10px!important}
+ html body .hbar .huser.in::after{right:11px;top:11px}
+}
+/* drawer links: same size, heavier */
+html body .drw .dnav a{font-weight:600!important;letter-spacing:.005em!important;-webkit-text-stroke:.3px currentColor}
