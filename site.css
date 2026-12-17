@@ -1308,3 +1308,9 @@ html body .card .dash i::after{content:"";position:absolute;left:0;right:0;top:-
 .splitn .pr,.stkn .pr{color:#7a2218;font-weight:900}
 .stkn{font-size:15px;font-weight:800;color:#3f7a52;margin:0 0 10px;line-height:1.4}.stkn:empty{display:none}
 .cs-n .splitn{font-size:13px}
+
+/* picture dashes: a separate row under the photo card, like the reference (square dashes, small gap below the photo) */
+html body .card .dash{display:flex!important;gap:4px!important;margin:6px 0 0!important;padding:0!important;height:5px;background:transparent!important;border:0!important;position:relative}
+html body .card .dash i{flex:1 1 0!important;height:5px!important;border-radius:0!important;background:#e1e2dd!important;box-shadow:none!important}
+html body .card .dash i.on{background:#adad93!important}
+html body .card .ph{margin-bottom:0}
