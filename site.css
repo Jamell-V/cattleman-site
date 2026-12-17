@@ -1271,3 +1271,17 @@ html body #co .cs-r.big{font-size:22px!important}
 html body #co .cs-n b,html body #co .cs-n,html body #co .pm-t{font-size:15.5px!important;font-weight:900!important;letter-spacing:normal!important;text-transform:none!important}
 html body #co .btn{font-size:18px!important;font-weight:900!important;letter-spacing:.02em!important;text-transform:uppercase}
 html body #co .co-card{border:0!important;box-shadow:0 18px 40px -26px rgba(31,27,24,.45)!important}
+
+/* ===== bag keeps its original Nunito look, heavier ===== */
+html body #cartSheet,html body #cartSheet *:not(svg):not(path){font-family:var(--f)!important;letter-spacing:normal}
+html body #cartSheet .dh h3{font-size:26px!important;font-weight:900!important;letter-spacing:-.01em!important;color:var(--ink)}
+html body #cartSheet :is(.cs-n,.lbl,.pm-t,b,.nm,.ttl,h4){font-size:16.5px!important;font-weight:900!important;text-transform:none!important}
+html body #cartSheet :is(p,li,span,small,div,a,label){font-weight:800;text-transform:none}
+html body #cartSheet .price,html body #cartSheet .tot big,html body #cartSheet .tot.big{font-size:19px!important;font-weight:900!important}
+html body #cartSheet .tot.big,html body #cartSheet .tot big{font-size:24px!important}
+html body #cartSheet .btn{font-size:18px!important;font-weight:900!important;letter-spacing:.02em!important;text-transform:uppercase}
+html body #cartSheet .xc{font-weight:900!important}
+/* category tiles: piece count centred under the name; story badge centred on the photo */
+html body .tile .lab,html body .tile .lab>span{display:flex!important;flex-direction:column;align-items:center!important;text-align:center!important;width:100%}
+html body .tile .lab b,html body .tile .lab small{text-align:center!important;margin-left:auto;margin-right:auto;display:block}
+html body .story .lab.glass{left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:max-content;max-width:calc(100% - 32px)}

@@ -636,7 +636,7 @@ var XC={};function ext(im){var f=im.closest(".card .ph,.gal-main .slide");if(!f|
    if(vert)q.drawImage(x,0,sp,nw,ts,0,0,24,1);else q.drawImage(x,sp,0,ts,nh,0,0,1,24);
    var d=q.getImageData(0,0,p.width,p.height).data;for(i=0;i<24;i++)for(j=0;j<3;j++)m[j]+=d[i*4+j]/24;for(i=0;i<24;i++)for(j=0;j<3;j++)v+=Math.abs(d[i*4+j]-m[j])/72;
    var o0=vert?(start?0:dy+dh):(start?0:dx+dw);
-   if(v<9){if(vert)g.drawImage(p,0,0,24,1,0,Math.floor(o0),c.width,Math.ceil(ext)+1);else g.drawImage(p,0,0,1,24,Math.floor(o0),0,Math.ceil(ext)+1,c.height);return}
+   if(v<2.5){if(vert)g.drawImage(p,0,0,24,1,0,Math.floor(o0),c.width,Math.ceil(ext)+1);else g.drawImage(p,0,0,1,24,Math.floor(o0),0,Math.ceil(ext)+1,c.height);return}
    var T=Math.max(6,Math.round(M*.07*(vert?dh/nh:dw/nw))),sl=Math.min(M,Math.round(T/(vert?dh/nh:dw/nw))),sp2=start?0:M-sl,t=document.createElement("canvas"),u;
    t.width=vert?Math.round(dw):2*T;t.height=vert?2*T:Math.round(dh);u=t.getContext("2d");u.imageSmoothingQuality="high";
    function put(off,flip){u.save();if(vert){if(flip){u.translate(0,off+T);u.scale(1,-1);u.drawImage(x,0,sp2,nw,sl,0,0,t.width,T)}else u.drawImage(x,0,sp2,nw,sl,0,off,t.width,T)}
