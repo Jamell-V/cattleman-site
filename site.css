@@ -1302,3 +1302,9 @@ html body .card .sold.pre,html body .card .meta .pre{display:none!important}
 html body .card .dash{display:flex;gap:3px}
 html body .card .dash i{position:relative;flex:1 1 0;min-width:2px;height:4px}
 html body .card .dash i::after{content:"";position:absolute;left:0;right:0;top:-12px;bottom:-12px}
+
+/* stock split: part available, part pre-order */
+.splitn{font-size:14px;font-weight:800;color:#3f7a52;margin:4px 0 2px;line-height:1.35}
+.splitn .pr,.stkn .pr{color:#7a2218;font-weight:900}
+.stkn{font-size:15px;font-weight:800;color:#3f7a52;margin:0 0 10px;line-height:1.4}.stkn:empty{display:none}
+.cs-n .splitn{font-size:13px}

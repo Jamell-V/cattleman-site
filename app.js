@@ -169,7 +169,7 @@ $("#tiles").innerHTML=CATS.map(function(c){var n=P.filter(function(p){return p.c
  return '<button class="tile" data-cat="'+c.id+'" style="--t:'+c.t+'" aria-label="Shop '+c.n+'"><span class="im"><span class="art'+(c.img?" photo":"")+'">'+(c.img?'<img src="'+(/^(https?:|data:)/.test(c.img)?c.img:BASE+c.img)+'" alt="" loading="lazy" decoding="async">':art(c.ty,c.c,c.a,c.o))+'</span></span><span class="lab"><span><b>'+c.n+'</b><small>'+n+' '+tx("tilePieces","pieces")+'</small></span><span class="circ">'+ic("arrow")+'</span></span></button>'}).join("");
 /* category chips */
 var HVIEW="all";
-function renderChips(){var all=(IS_CAT_PAGE||GEN)?CATS.slice().map(function(c){return {id:c.id,s:c.s||c.n}}):IS_HOME?[{id:"all",s:tx("featChip","Featured")},{id:"new",s:"New Arrivals"},{id:"best",s:"Best Sellers"}]:[{id:"all",s:"All"}].concat(CATS);
+function renderChips(){var all=(IS_CAT_PAGE||GEN)?CATS.slice().map(function(c){return {id:c.id,s:c.s||c.n}}):IS_HOME?[{id:"all",s:tx("featChip","Featured")},{id:"new",s:tx("tabNew","New Arrivals")},{id:"best",s:tx("tabBest","Best Sellers")}]:[{id:"all",s:"All"}].concat(CATS);
  var row=$("#cats"),at=row.scrollLeft;try{if(!row.firstChild){at=+sessionStorage.getItem("cm_row")||0;sessionStorage.removeItem("cm_row")}}catch(e){}row.innerHTML=all.map(function(c){return '<button class="cat" data-chip="'+c.id+'" aria-pressed="'+(IS_HOME?HVIEW===c.id:S.cat===c.id)+'">'+(IS_HOME?'':'<span class="c">'+ic(c.id==="fav"?"heart":"c_"+c.id)+'</span>')+c.s+'</button>'}).join("");row.scrollLeft=at;var on=row.querySelector('[aria-pressed="true"]');if(on){var a=on.getBoundingClientRect(),b=row.getBoundingClientRect();if(a.right>b.right+1)row.scrollLeft+=a.right-b.right+4;else if(a.left<b.left-1)row.scrollLeft-=b.left-a.left+4}}
 /* colour pills */
 (function(){var fam={};P.forEach(function(p){p.col.forEach(function(c){fam[c.f]=1})});
@@ -238,8 +238,9 @@ function buildFeat(){var live=P.filter(function(p){return !p.preorder&&inStock(p
  var keys=shuf(Object.keys(by));keys.forEach(function(k){by[k]=shuf(by[k])});
  var out=[],more=true;while(out.length<FEAT_N&&more){more=false;keys.forEach(function(k){if(out.length<FEAT_N&&by[k].length){out.push(by[k].shift());more=true}})}
  out=shuf(out);
- var tail=P.filter(function(p){return p.preorder&&!p.sold}).sort(function(a,b){return String(b.up||"").localeCompare(String(a.up||""))})
-  .concat(shuf(P.filter(function(p){return p.sold||(!p.preorder&&!inStock(p))})).slice(0,FEAT_TAIL));
+ var pre=shuf(P.filter(function(p){return p.preorder&&!p.sold}));
+ var tail=shuf(P.filter(function(p){return p.sold||(!p.preorder&&!inStock(p))})).slice(0,FEAT_TAIL);
+ out=shuf(out.concat(pre));
  FEAT=out.concat(tail)}
 function isDefault(){return CATEGORY!=="all"&&CATEGORY!=="best-sellers"&&!S.nw&&!BEST_ON&&S.cat==="all"&&!S.q.trim()&&!S.g&&!S.pre&&!S.color&&!S.stock&&S.max>=MAXP&&S.sort==="feat"}
 function cardImgs(p){var o=[];p.col.forEach(function(c){(c.img||[]).forEach(function(u){if(u&&o.indexOf(u)<0)o.push(u)})});return o}
@@ -320,7 +321,7 @@ function renderPDP(){if(RV.pid!==D.p.id){RV.pid=D.p.id;RV.ph={};RV.form=0;RV.sen
   '<div class="opt"><div class="row"><b>Colour</b><span id="cn">'+col.n+'</span></div><div class="sw">'+p.col.map(function(c,i){return '<button data-ci="'+i+'" aria-pressed="'+(i===D.ci)+'" aria-label="'+c.n+'"><i style="background:'+c.c+'"></i></button>'}).join("")+'</div></div>'+
   '<div class="opt"><div class="row"><b>'+(p.cat==="boots"?"Size (EU)":p.cat==="hats"?"Hat size":p.cat==="belts"||p.cat==="jeans"?"Waist (in)":"Size")+'</b>'+(p.sz.length>1?'<button data-info="sizes">Size guide</button>':'')+'</div><div class="sz" id="szs">'+
    szHTML(p,col)+'</div><div class="errmsg" id="szerr">Please choose a size first.</div></div>'+
-  '<div class="buy"><div class="buyrow"><div class="qty"><button data-q="-1" aria-label="Decrease quantity">'+ic("minus")+'</button><output data-qv aria-live="polite">'+D.qty+'</output><button data-q="1" aria-label="Increase quantity">'+ic("plus")+'</button></div>'+
+  '<div class="buy"><div class="stkn" id="stkn"></div><div class="buyrow"><div class="qty"><button data-q="-1" aria-label="Decrease quantity">'+ic("minus")+'</button><output data-qv aria-live="polite">'+D.qty+'</output><button data-q="1" aria-label="Increase quantity">'+ic("plus")+'</button></div>'+
    '<button class="btn btn-dark" data-act="add">'+tx("addBag","Add to bag")+'<span class="hp"> · <span data-total>'+money(p.price)+'</span></span></button><button class="btn btn-line buynow" data-act="buy">'+(p.preorder?"Pre-order":"Buy now")+'</button></div>'+
    '<a class="btn btn-wa wide" data-wa target="_blank" rel="noopener">'+ic("wa")+' '+(p.preorder?"Pre-order on WhatsApp":"Order on WhatsApp")+'</a></div>'+
   '<div class="perks"><div>'+ic("truck")+'<span>'+(p.preorder?'Pre-order delivery in Lusaka: '+money(CONFIG.delivery[1].p):'Free Lusaka delivery over '+money(CONFIG.freeOver))+'</span></div><div>'+ic("chat")+'<span>Every order is confirmed with you on WhatsApp</span></div><div>'+ic("shield")+'<span>Size exchanges within 7 days</span></div></div>'+
@@ -328,7 +329,7 @@ function renderPDP(){if(RV.pid!==D.p.id){RV.pid=D.p.id;RV.ph={};RV.form=0;RV.sen
  rvSection(p)+'<section class="rel"><h2>You may also like</h2><div class="relrow">'+rel.map(cardHTML).join("")+'</div></section>'+
  '';
  var th=$(".gal-thumbs"),tx0=th&&RV.shown===p.id?th.scrollLeft:0;$("#pdpPage").innerHTML=h;RV.shown=p.id;updPDP();th=$(".gal-thumbs");if(th)th.scrollLeft=tx0;window.scrollTo(0,y)}
-function updPDP(){var p=D.p,col=p.col[D.ci],tot=money(p.price*D.qty);
+function updPDP(){var p=D.p,col=p.col[D.ci],tot=money(p.price*D.qty);var sn=$("#stkn");if(sn){var sq=splitQ(p,D.ci,D.size,D.qty);sn.innerHTML=(!p.preorder&&sq.pre&&D.size)?(sq.av?'<b>'+sq.av+' available</b> now · the other <b class="pr">'+sq.pre+' will be pre-order</b>':'Out of stock in this size · <b class="pr">'+sq.pre+' pre-order</b>'):''}
  $$("[data-qv]").forEach(function(o){o.textContent=D.qty});$$("[data-total]").forEach(function(o){o.textContent=tot});
  var href="https://wa.me/"+CONFIG.wa+"?text="+encodeURIComponent("Hello CATTLEMAN™! I'd like to "+(p.preorder?"pre-order (estimated delivery "+etaDates()+"):":"order:")+"\n"+p.n+" — "+col.n+(D.size?", "+D.size:"")+" × "+D.qty+" — "+tot+"\n\nPlease confirm availability and delivery.");
  $$("[data-wa]").forEach(function(a){a.href=href})}
@@ -343,7 +344,7 @@ $("#pdpPage").addEventListener("click",function(e){var t=e.target,b;if(!D)return
  if(b=t.closest("[data-gi]")){D.img=+b.dataset.gi;setImg();return}
  if(b=t.closest("[data-ci]")){setColour(+b.dataset.ci);var k=firstOf(views(D.p,D.ci),D.ci);if(k>-1)D.img=k;renderPDP();showThumb();return}
  if(b=t.closest("[data-sz]")){D.size=b.dataset.sz;$$("#szs button").forEach(function(x){x.setAttribute("aria-pressed",x===b)});$("#szs").classList.remove("err");$("#szerr").classList.remove("show");updPDP();return}
- if(b=t.closest("[data-q]")){D.qty=Math.max(1,Math.min(10,D.qty+ +b.dataset.q));updPDP();return}
+ if(b=t.closest("[data-q]")){D.qty=Math.max(1,Math.min(99,D.qty+ +b.dataset.q));updPDP();return}
  if(b=t.closest("[data-info]")){openInfo(b.dataset.info);return}
  if(b=t.closest("[data-act]")){if(needSize())return;
   if(b.dataset.act==="add")addToCart(D.p.id,D.ci,D.size,D.qty);
@@ -354,7 +355,7 @@ $("#pdpPage").addEventListener("click",function(e){var t=e.target,b;if(!D)return
 /* ---------- cart ---------- */
 var view="cart",delivery="lusaka",form={name:"",phone:"",addr:"",note:""};
 window.cmAddToCart=function(){return addToCart.apply(null,arguments)};
-function addToCart(id,ci,size,qty,quiet){var k=id+"|"+ci+"|"+size,l=cart.find(function(x){return x.k===k});if(l)l.qty=Math.min(10,l.qty+qty);else cart.push({k:k,id:id,ci:ci,size:size,qty:qty});save();upd();var b=byId[id];if(!quiet)toast(b.n+" added to your bag","View bag",function(){openCart()})}
+function addToCart(id,ci,size,qty,quiet){var k=id+"|"+ci+"|"+size,l=cart.find(function(x){return x.k===k});if(l)l.qty=Math.min(99,l.qty+qty);else cart.push({k:k,id:id,ci:ci,size:size,qty:qty});save();upd();var b=byId[id];if(!quiet)toast(b.n+" added to your bag","View bag",function(){openCart()})}
 function sub(){return cart.reduce(function(s,l){return s+byId[l.id].price*l.qty},0)}
 function count(){return cart.reduce(function(s,l){return s+l.qty},0)}
 /* pre-orders always pay the Lusaka fee; free delivery over the limit is for available items only */
@@ -365,8 +366,8 @@ function dNote(d){if(!hasPre())return d.note;var mix=allPre()?"":" (pre-order it
 function dfee(){var d=CONFIG.delivery.find(function(x){return x.id===delivery});return d?lfee(d):0}
 function upd(){var n=count();$$(".badge").forEach(function(b){var was=b.dataset.n;b.dataset.n=n;b.textContent=n;if(was!=String(n)){b.classList.remove("bump");void b.offsetWidth;b.classList.add("bump")}});if($("#cart").classList.contains("open"))renderCart()}
 function openCart(){view="cart";renderCart();openOv("#cart")}
-function lineHTML(l,i){var p=byId[l.id],c=p.col[l.ci];return '<div class="line"><div class="th" style="--t:'+p.tone+'">'+pArt(p,l.ci)+'</div><div><h4>'+p.n+'</h4><div class="v">'+c.n+(l.size&&l.size!=="One size"?" · "+l.size:"")+(p.preorder?" · Pre-order":"")+'</div><div class="bt"><div class="qty"><button data-lq="'+i+':-1" aria-label="Decrease quantity">'+ic("minus")+'</button><output>'+l.qty+'</output><button data-lq="'+i+':1" aria-label="Increase quantity">'+ic("plus")+'</button></div><span class="price">'+money(p.price*l.qty)+'</span></div><button class="rm" data-rm="'+i+'">Remove</button></div></div>'}
-function orderText(){var t="Hello CATTLEMAN™! I'd like to "+(cart.some(function(l){return byId[l.id].preorder})?"order (includes pre-order items):":"order:")+"\n\n"+cart.map(function(l,i){var p=byId[l.id],c=p.col[l.ci];return (i+1)+". "+(p.preorder?"[PRE-ORDER"+(p.eta?" · ready "+p.eta:"")+"] ":"")+p.n+" — "+c.n+(l.size&&l.size!=="One size"?", "+l.size:"")+" × "+l.qty+" — "+money(p.price*l.qty)}).join("\n");
+function lineHTML(l,i){var p=byId[l.id],c=p.col[l.ci];return '<div class="line"><div class="th" style="--t:'+p.tone+'">'+pArt(p,l.ci)+'</div><div><h4>'+p.n+'</h4><div class="v">'+c.n+(l.size&&l.size!=="One size"?" · "+l.size:"")+(p.preorder?" · Pre-order":"")+'</div>'+splitNote(l)+'<div class="bt"><div class="qty"><button data-lq="'+i+':-1" aria-label="Decrease quantity">'+ic("minus")+'</button><output>'+l.qty+'</output><button data-lq="'+i+':1" aria-label="Increase quantity">'+ic("plus")+'</button></div><span class="price">'+money(p.price*l.qty)+'</span></div><button class="rm" data-rm="'+i+'">Remove</button></div></div>'}
+function orderText(){var t="Hello CATTLEMAN™! I'd like to "+(hasPre()?"order (includes pre-order items):":"order:")+"\n\n"+cart.map(function(l,i){var p=byId[l.id],c=p.col[l.ci];var sq=splitQ(p,l.ci,l.size,l.qty);return (i+1)+". "+(p.preorder?"[PRE-ORDER"+(p.eta?" · ready "+p.eta:"")+"] ":"")+p.n+" — "+c.n+(l.size&&l.size!=="One size"?", "+l.size:"")+" × "+l.qty+(!p.preorder&&sq.pre?" ("+(sq.av?sq.av+" available, ":"")+sq.pre+" pre-order)":"")+" — "+money(p.price*l.qty)}).join("\n");
  var d=CONFIG.delivery.find(function(x){return x.id===delivery});
  t+="\n\nSubtotal: "+money(sub())+"\nDelivery: "+dName(d)+" — "+(dfee()?money(dfee()):"Free")+"\nTotal: "+money(sub()+dfee());
  t+="\n\nName: "+(form.name||"-")+"\nPhone: "+(form.phone||"-")+"\nAddress / town: "+(form.addr||"-")+(form.note?"\nNotes: "+form.note:"");return t}
@@ -396,7 +397,7 @@ $("#cartSheet").addEventListener("click",function(e){var t=e.target,b;
  if(t.closest("[data-x]")){closeAny("cart");return}
  if(t.closest("[data-back]")){view="cart";renderCart();return}
  if(t.closest("[data-checkout]")){view="checkout";renderCart();$("#cartSheet .dbody").scrollTop=0;return}
- if(b=t.closest("[data-lq]")){var a=b.dataset.lq.split(":"),l=cart[+a[0]];l.qty+= +a[1];if(l.qty<1)cart.splice(+a[0],1);if(l.qty>10)l.qty=10;save();upd();return}
+ if(b=t.closest("[data-lq]")){var a=b.dataset.lq.split(":"),l=cart[+a[0]];l.qty+= +a[1];if(l.qty<1)cart.splice(+a[0],1);if(l.qty>99)l.qty=99;save();upd();return}
  if(b=t.closest("[data-rm]")){cart.splice(+b.dataset.rm,1);save();upd();return}
  if(t.closest("#waAll")){if(!validate()){e.preventDefault();var f=$("#cartSheet .fld.bad input,#cartSheet .fld.bad textarea");f&&f.focus();toast("Please complete the highlighted fields")}else{if(window.saveOrder)window.saveOrder({name:form.name,phone:form.phone,address:form.addr,note:form.note,delivery:delivery,items:cart.map(function(l){return{id:l.id,ci:l.ci,size:l.size,qty:l.qty}})});toast("Opening WhatsApp. Send the message to place your order.")}return}
  if(t.closest("#copyO")){var txt=orderText();try{navigator.clipboard.writeText(txt).then(function(){toast("Order copied. Paste it into WhatsApp.")},function(){toast("Copy not available here. Use the WhatsApp button.")})}catch(err){toast("Copy not available here. Use the WhatsApp button.")}}});
@@ -460,12 +461,14 @@ function payCfg(){var p=((window.SITE_SETTINGS||{}).pay)||{};
 var PIC={momo:'<svg viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2.6"/><path d="M11 18h2"/></svg>',bank:'<svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg>',link:'<svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.6"/><path d="M3 10h18M7 15h4"/></svg>',cod:'<svg viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="19" height="11" rx="2.6"/><circle cx="12" cy="12" r="2.6"/></svg>'};
 /* pre-order estimated delivery: 10 to 14 days from the day of purchase */
 function etaDates(){var f=function(n){var d=new Date();d.setDate(d.getDate()+n);return d.getDate()+" "+["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][d.getMonth()]+" "+d.getFullYear()};return f(10)+" – "+f(14)}
-function hasPre(){return cart.some(function(l){return byId[l.id].preorder})}
-function allPre(){return cart.length>0&&cart.every(function(l){return byId[l.id].preorder})}
+function splitQ(p,ci,size,qty){if(p.preorder)return{av:0,pre:qty};var k=(ci||0)+"|"+(size||""),st=p.stock;if(st&&typeof st==="object"&&Object.keys(st).length&&(k in st)){var a=Math.max(0,Math.min(qty,Number(st[k])||0));return{av:a,pre:qty-a}}return{av:qty,pre:0}}
+function splitNote(l){var p=byId[l.id],s=splitQ(p,l.ci,l.size,l.qty);if(p.preorder||!s.pre)return"";return '<div class="splitn">'+(s.av?'<b>'+s.av+' available</b> · ':'')+'<b class="pr">'+s.pre+' pre-order</b></div>'}
+function hasPre(){return cart.some(function(l){return splitQ(byId[l.id],l.ci,l.size,l.qty).pre>0})}
+function allPre(){return cart.length>0&&cart.every(function(l){return splitQ(byId[l.id],l.ci,l.size,l.qty).av===0})}
 function etaHTML(){return hasPre()?'<div class="co-eta"><span>Estimated delivery'+(allPre()?'':' (pre-order items)')+'</span><b>'+etaDates()+'</b></div>':''}
 function coCode(){return "CM"+Date.now().toString(36).slice(-5).toUpperCase()}
 function coMethod(){var ms=payCfg();return ms.find(function(m){return m.id===PAY.method})||ms[0]}
-function coSummary(){return cart.map(function(l){var p=byId[l.id],c=p.col[l.ci];return '<div class="cs-i"><span class="cs-t" style="--t:'+p.tone+'">'+pArt(p,l.ci)+'<em>'+l.qty+'</em></span><span class="cs-n"><b>'+esc(p.n)+'</b><small>'+esc(c.n)+(l.size&&l.size!=="One size"?" · "+esc(l.size):"")+(p.preorder?" · Pre-order":"")+'</small></span><span class="cs-p">'+money(p.price*l.qty)+'</span></div>'}).join("")}
+function coSummary(){return cart.map(function(l){var p=byId[l.id],c=p.col[l.ci];return '<div class="cs-i"><span class="cs-t" style="--t:'+p.tone+'">'+pArt(p,l.ci)+'<em>'+l.qty+'</em></span><span class="cs-n"><b>'+esc(p.n)+'</b><small>'+esc(c.n)+(l.size&&l.size!=="One size"?" · "+esc(l.size):"")+(p.preorder?" · Pre-order":"")+'</small>'+splitNote(l)+'</span><span class="cs-p">'+money(p.price*l.qty)+'</span></div>'}).join("")}
 function coTotals(){var s=sub(),f=dfee();return '<div class="cs-r"><span>Subtotal</span><span>'+money(s)+'</span></div><div class="cs-r"><span>Delivery</span><span data-codel>'+(f?money(f):"Free")+'</span></div><div class="cs-r big"><span>Total</span><span data-cototal>'+money(s+f)+'</span></div>'+etaHTML()}
 function payBody(m){
  if(m.id==="momo"){var nets=m.nets;if(!nets.length)return '<p class="pm-t">After you place your order we send you our mobile money number on WhatsApp. Pay it, and we confirm right away.</p>';
@@ -501,9 +504,9 @@ function coPlace(){
  var mname=m.id==="momo"?((Q("#cmname")||{}).value||PAY.mname||"").replace(/·/g," ").trim():"";
  var payNote="Order "+code+" · Pay: "+m.t+(m.id==="momo"&&m.nets&&m.nets.length?" ("+(m.nets.find(function(n){return n[0]===PAY.net})||[0,""])[1]+")":"")+(ref?" · Ref "+ref:"")+(mname?" · MM name "+mname:"");
  if(m.id==="link"){var w=window.open(m.url.replace(/\{amount\}/g,total).replace(/\{order\}/g,code).replace(/\{name\}/g,encodeURIComponent(form.name)).replace(/\{phone\}/g,encodeURIComponent(form.phone)),"_blank","noopener")}
- if(window.saveOrder)window.saveOrder({name:form.name,phone:form.phone,address:form.addr,note:(payNote+cart.filter(function(l){return byId[l.id].preorder}).map(function(l){return " · PRE-ORDER: "+byId[l.id].n}).join("")+(hasPre()?" · ETA "+etaDates():"")+(form.note?" · "+form.note:"")).slice(0,400),delivery:delivery,items:items});
+ if(window.saveOrder)window.saveOrder({name:form.name,phone:form.phone,address:form.addr,note:(payNote+cart.filter(function(l){return splitQ(byId[l.id],l.ci,l.size,l.qty).pre>0}).map(function(l){var q=splitQ(byId[l.id],l.ci,l.size,l.qty);return " · PRE-ORDER: "+byId[l.id].n+" ×"+q.pre+(q.av?" (+"+q.av+" in stock)":"")}).join("")+(hasPre()?" · ETA "+etaDates():"")+(form.note?" · "+form.note:"")).slice(0,400),delivery:delivery,items:items});
  var snap={code:code,m:m,ref:ref,total:total,d:d,lines:cart.slice(),text:null,eta:etaHTML()};
- var t="Hello CATTLEMAN™! Order "+code+"\n\n"+cart.map(function(l,i){var p=byId[l.id],c=p.col[l.ci];return (i+1)+". "+(p.preorder?"[PRE-ORDER] ":"")+p.n+" — "+c.n+(l.size&&l.size!=="One size"?", "+l.size:"")+" × "+l.qty+" — "+money(p.price*l.qty)}).join("\n");
+ var t="Hello CATTLEMAN™! Order "+code+"\n\n"+cart.map(function(l,i){var p=byId[l.id],c=p.col[l.ci];var sq=splitQ(p,l.ci,l.size,l.qty);return (i+1)+". "+(p.preorder?"[PRE-ORDER] ":"")+p.n+" — "+c.n+(l.size&&l.size!=="One size"?", "+l.size:"")+" × "+l.qty+(!p.preorder&&sq.pre?" ("+(sq.av?sq.av+" available, ":"")+sq.pre+" pre-order)":"")+" — "+money(p.price*l.qty)}).join("\n");
  t+="\n\nSubtotal: "+money(sub())+"\nDelivery: "+dName(d)+" — "+(dfee()?money(dfee()):"Free")+"\nTotal: "+money(total)+(hasPre()?"\nEstimated delivery"+(allPre()?"":" (pre-order items)")+": "+etaDates():"")+"\nPayment: "+m.t+(ref?" (ref "+ref+")":"")+(mname?"\nMobile Money name: "+mname:"")+"\n\nName: "+form.name+"\nPhone: "+form.phone+"\nAddress: "+form.addr+(form.note?"\nNotes: "+form.note:"");
  snap.text=t;coDone(snap);cart=[];save();upd()}
 function coDone(o){var el=Q("#co"),m=o.m,pay="";

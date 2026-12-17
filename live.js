@@ -32,9 +32,9 @@
  var L=function(h,t,c){return '<a class="'+(c||"")+'" href="'+B+h+'">'+t+'</a>'};
  var d=document.createElement("div");d.className="drw";d.hidden=true;
  var AR='<svg class="darr" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg>';
- var LA=function(h,t,a){return '<a href="'+B+h+'">'+t+(a?AR:"")+'</a>'};
+ var LA=function(h,t,a,k){return '<a href="'+B+h+'"'+(k?' data-nav="'+k+'"':'')+'>'+t+(a?AR:"")+'</a>'};
  d.innerHTML='<div class="dscrim"></div><aside class="dpan" role="dialog" aria-label="Menu"><div class="dtop"><button class="dx" aria-label="Close menu"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'+
-  '<nav class="dnav">'+LA("","Home")+LA("collections/all.html","New Arrivals")+LA("collections/best-sellers.html","Best Sellers")+LA("collections/men.html","Men",1)+LA("collections/women.html","Women",1)+LA("collections/kids.html","Kids",1)+LA("collections/preorder.html","Pre-order")+'</nav>'+
+  '<nav class="dnav">'+LA("","Home",0,"home")+LA("collections/all.html","New Arrivals",0,"newArr")+LA("collections/best-sellers.html","Best Sellers",0,"best")+LA("collections/men.html","Men",1,"men")+LA("collections/women.html","Women",1,"women")+LA("collections/kids.html","Kids",1,"kids")+LA("collections/preorder.html","Pre-order",0,"pre")+'</nav>'+
   '<div class="dlog"><button type="button" class="dlb" id="dLogin">Log in</button><button type="button" class="dlc" id="dCreate">Create an account</button></div></aside>';
  document.body.appendChild(d);
  function op(){d.hidden=false;document.body.classList.add("lock");mb.setAttribute("aria-expanded","true");requestAnimationFrame(function(){d.classList.add("on")})}
@@ -153,7 +153,7 @@ function applyTexts(s){
  Object.keys(T).forEach(function(k){if(T[k]!=null&&T[k]!=="")m[k]=T[k]});
  [].forEach.call(document.querySelectorAll("[data-edit]"),function(e){var v=m[e.getAttribute("data-edit")];if(v==null||v==="")return;e.innerHTML=esc(v).replace(/\n/g,"<br>")});
  try{localStorage.setItem("cm_ht",JSON.stringify({heroChip:m.heroChip,heroTitle:m.heroTitle,heroLead:m.heroLead,heroBtn:m.heroBtn}))}catch(e){}
- var n=s.nav||{};[].forEach.call(document.querySelectorAll("[data-nav]"),function(a){var k=a.getAttribute("data-nav");if(n[k])a.textContent=n[k];if(n[k+"Hide"])a.style.display="none"});
+ var n=s.nav||{};[].forEach.call(document.querySelectorAll("[data-nav]"),function(a){var k=a.getAttribute("data-nav");if(n[k]){var sv=a.querySelector(".darr");a.textContent=n[k];if(sv)a.appendChild(sv)}if(n[k+"Hide"])a.style.display="none"});
  if(s.brand){[].forEach.call(document.querySelectorAll(".brand .word"),function(w){w.innerHTML=esc(s.brand)+"<sup>™</sup>"})}
  if(s.logo&&s.logoV===2){[].forEach.call(document.querySelectorAll(".brand .mono"),function(m){var f=!!m.closest("footer");if(f)return;m.innerHTML='<img src="'+esc(s.logo)+'" alt="CATTLEMAN">'})}
  var mail=document.getElementById("fmail");if(mail&&T.footMail)mail.href="mailto:"+T.footMail;
