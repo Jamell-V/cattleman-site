@@ -1159,3 +1159,14 @@ html body .rvsl h2{font-family:var(--ts)!important;font-weight:400!important;fon
 .rvdots{display:flex;justify-content:center;gap:8px;margin-top:18px;flex-wrap:wrap;padding:0 24px}
 .rvdots button{width:9px;height:9px;border-radius:50%;border:0;padding:0;background:#cfc8bf}
 .rvdots button.on{background:#141414;width:22px;border-radius:5px}
+/* listing page: smaller title and toolbar */
+html body #shop .shead h1{font-size:clamp(38px,10.5vw,58px)!important;margin:16px 0 0!important}
+html body #shop .shead:has(h1){padding-bottom:20px!important}
+html body #shop:has(.shead h1) #fbtn::after,html body .sortb{font-size:20px!important}
+html body #shop:has(.shead h1) #fbtn svg{width:22px;height:22px}
+html body #shop:has(.shead h1) .toolbar{gap:20px;padding:16px 0 12px}
+html body #shop:has(.shead h1) .toolbar .count{font-size:18px!important}
+/* home: the section name alone, a little bigger */
+html body .shead:has([data-edit=shopTitle]) h2,html body .shead:has([data-edit=catTitle]) h2,html body .shead:has([data-edit=shopTitle]) .lead{display:none!important}
+html body .shead:has([data-edit=shopTitle]) .eyebrow,html body .shead:has([data-edit=catTitle]) .eyebrow{font-size:34px!important;letter-spacing:.12em!important;line-height:1.1;display:block}
+html body .shead:has([data-edit=shopTitle]),html body .shead:has([data-edit=catTitle]){margin-bottom:14px!important}
