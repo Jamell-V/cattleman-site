@@ -69,6 +69,12 @@ const api = REMOTE ? (() => {
     async saveSettings(v) { await req("/rest/v1/settings", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, json: { key: "site", value: v, updated_at: new Date().toISOString() } }) },
     async orders() { return req("/rest/v1/orders?select=*&order=created_at.desc&limit=2000") },
     async reviews() { return req("/rest/v1/reviews?select=*&order=created_at.desc&limit=500") },
+    async subs() { return req("/rest/v1/cm_subscribers?select=id,email,created_at,unsubscribed_at&order=created_at.desc&limit=5000") },
+    async setSub(id, off) { await req("/rest/v1/cm_subscribers?id=eq." + id, { method: "PATCH", headers: { Prefer: "return=minimal" }, json: { unsubscribed_at: off ? new Date().toISOString() : null } }) },
+    async delSub(id) { await req("/rest/v1/cm_subscribers?id=eq." + id, { method: "DELETE", headers: { Prefer: "return=minimal" } }) },
+    async nlGet() { const r = await req("/rest/v1/settings?select=value&key=eq.newsletter"); return r[0]?.value || { auto: true } },
+    async nlSet(v) { await req("/rest/v1/settings", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, json: { key: "newsletter", value: v, updated_at: new Date().toISOString() } }) },
+    async nlInfo() { const c = await req("/rest/v1/cm_campaigns?select=id,items,created_at&order=created_at.desc&limit=5"); let q = []; try { q = await req("/rest/v1/cm_mail_queue?select=id,sent_at,error&limit=5000") } catch (e) { } let cfg = null; try { const r = await fetch(base + "/functions/v1/newsletter?status=1"); cfg = (await r.json()).configured } catch (e) { } return { campaigns: c, sent: q.filter(x => x.sent_at && !x.error).length, waiting: q.filter(x => !x.sent_at).length, configured: cfg } },
     async saveReview(r) { const { id, created_at, ...d } = r; if (id) await req("/rest/v1/reviews?id=eq." + id, { method: "PATCH", headers: { Prefer: "return=minimal" }, json: d }); else await req("/rest/v1/reviews", { method: "POST", headers: { Prefer: "return=minimal" }, json: { ...d, source: "owner" } }) },
     async deleteReview(id) { await req("/rest/v1/reviews?id=eq." + id, { method: "DELETE" }) },
     async webStats(from, to, tz) { return req("/rest/v1/rpc/web_stats", { method: "POST", json: { p_from: from, p_to: to, p_tz: tz } }) },
@@ -124,6 +130,12 @@ const api = REMOTE ? (() => {
     async addSale(o) { const r = { ...o, id: "m" + Date.now(), created_at: o.created_at || new Date().toISOString(), status: "pending", source: "manual", stock_applied: false }; db.orders.push(r); save(); await this.setStatus(r.id, "confirmed") },
     async webStats() { return { totals: { visitors: 0, visits: 0, pageviews: 0, clicks: 0, loves: 0, views: 0, bags: 0, orders: 0 }, days: [], pages: [], items: [], labels: [], demo: true } },
     async reviews() { return (window.__demoRev ||= []).slice() },
+    async subs() { return (window.__demoSub ||= [{ id: 1, email: "client@example.com", created_at: new Date().toISOString(), unsubscribed_at: null }]).slice() },
+    async setSub(id, off) { const x = (window.__demoSub || []).find(y => y.id === id); if (x) x.unsubscribed_at = off ? new Date().toISOString() : null },
+    async delSub(id) { window.__demoSub = (window.__demoSub || []).filter(y => y.id !== id) },
+    async nlGet() { return window.__demoNl || { auto: true } },
+    async nlSet(v) { window.__demoNl = v },
+    async nlInfo() { return { campaigns: [], sent: 0, waiting: 0, configured: null } },
     async saveReview(r) { const L = (window.__demoRev ||= []); if (r.id) { const i = L.findIndex(x => x.id === r.id); if (i > -1) L[i] = { ...L[i], ...r } } else L.unshift({ ...r, id: Date.now(), created_at: new Date().toISOString(), source: "owner" }) },
     async deleteReview(id) { window.__demoRev = (window.__demoRev || []).filter(x => x.id !== id) },
     async upload(blob) { return new Promise(res => { const f = new FileReader(); f.onload = () => res(f.result); f.readAsDataURL(blob) }) }
@@ -716,7 +728,7 @@ function moreTab() {
   <button class="smcard" data-act="page" data-v="smart"><span class="smic">${ic("spark")}</span><span class="m"><b>Smart Analysis</b><small>Add products by photo, log expenses, get long reports</small></span>${ic("chev")}</button>
   ${grp("Business", [["search", "Search", "Find products, customers, orders and pages", "page", "gsearch", "t-p"], ["report", "Currency & calculator", "Live rates to Kwacha, converter, calculators", "page", "fx", "t-g"]])}
   ${grp("Stock & Sales", [["sales", "Transactions", "Every sale and order", "gosales", "", "t-g"], ["truck", "Stock purchases", "Money spent on stock, goods on the way", "page", "buys", "t-v"], ["reorder", "Reorder suggestions", "Products running low", "gostock", "low", "t-r"], ["report", "Reports", "Profit, sales and payments", "page", "reports", "t-s"], ["dl", "Export Data", "Orders as a spreadsheet", "csv", "", "t-t"]])}
-  ${grp("Website", [["web", "Website Editor", "Banner, categories, words, colours, font, menu", "page", "webedit", "t-p"], ["report", "Website analytics", "Visitors, clicks and views", "page", "webstats", "t-g"], ["star", "Customer reviews", "Approve, edit and add reviews", "page", "reviews", "t-o"], ["sliders", "Store settings", "Delivery fees, WhatsApp, social links", "page", "settings", "t-o"], ["bell", "Notifications", notifCount() + " things need attention", "page", "notifs", "t-r"]])}
+  ${grp("Website", [["web", "Website Editor", "Banner, categories, words, colours, font, menu", "page", "webedit", "t-p"], ["report", "Website analytics", "Visitors, clicks and views", "page", "webstats", "t-g"], ["star", "Customer reviews", "Approve, edit and add reviews", "page", "reviews", "t-o"], ["bell", "Newsletter & subscribers", "Emails, automatic sending on/off", "page", "subs", "t-b"], ["sliders", "Store settings", "Delivery fees, WhatsApp, social links", "page", "settings", "t-o"], ["bell", "Notifications", notifCount() + " things need attention", "page", "notifs", "t-r"]])}
   ${grp("App", [["sliders", "Appearance", "Normal, frosted or glass look", "page", "look", "t-v"], ["dl", "Backup & restore", "Save all your settings to a file", "page", "backup", "t-s"], ["out", REMOTE ? "Log out" : "Reset demo data", REMOTE ? "Sign out of this device" : "Clear practice data", REMOTE ? "logout" : "resetdemo", "", "t-r"]])}${builtBy()}</main>`;
 }
 const TABS = { home: homeTab, orders: salesTab, products: stockTab, exp: expensesTab, more: moreTab };
@@ -1158,6 +1170,7 @@ const WTEXT = [
   ["Collections", [["catEyebrow", "Section name", "Collections"], ["catLink", "Link", "View everything"]]],
   ["The store", [["shopEyebrow", "Section name", "The store"], ["searchPh", "Search box words", "Search hats, boots, belts..."]]],
   ["Reviews band", [["rvSlideTitle", "Heading", "Reviews"]]],
+  ["Newsletter box (footer)", [["nlTitle", "Heading", "Join our newsletter"], ["nlText", "Words", "New arrivals, restocks and offers, straight to your inbox."]]],
   ["Order from home panel (WhatsApp)", [["rustTitle", "Heading", "Order from home, delivered to you"], ["rustText", "Sentence", "Chat with us on WhatsApp for sizes, colours and stock. We deliver across Zambia.", 1], ["rustBtn", "Button", "Chat on WhatsApp"]]],
   ["Our story", [["storyEyebrow", "Small label", "Our story"], ["storyTitle", "Heading", "Western heritage, made at home in Zambia."], ["story1", "First paragraph", "CATTLEMAN™ began with a simple idea: the confidence of cowboy culture belongs here too. We are a Zambian brand dedicated to Western wear, from the first felt hat to the last stitch on a leather belt.", 1], ["story2", "Second paragraph", "Every piece in the store is chosen for how it is made and how long it lasts. Real leather, honest fabrics and classic cuts that look better the more you wear them.", 1], ["storyBadge", "Badge on the story photo", "Proudly Zambian"], ["storyBtn", "Button", "Explore products"]]],
   ["Why us / Community", [["whyEyebrow", "Why: small label", "Why CATTLEMAN"], ["whyTitle", "Why: heading", "Built on four promises"], ["comEyebrow", "Community: small label", "Community"], ["comTitle", "Community: heading", "Worn by you"], ["comLead", "Community: sentence", "Real customers, real style. Tag us to be featured.", 1]]],
@@ -1342,6 +1355,20 @@ function reviewsPage() {
   <div class="rvbtns"><button class="btn sm ${r.approved ? "b-line" : ""}" data-act="revtog" data-id="${r.id}">${r.approved ? "Hide" : "Approve"}</button><button class="btn sm b-line" data-act="revedit" data-id="${r.id}">Edit</button><button class="btn sm bad" data-act="revdel" data-id="${r.id}">Delete</button></div></div>`).join("") : '<div class="card"><p style="color:var(--mute)">No reviews yet. When customers send reviews from product pages, they will appear here.</p></div>'}
   </main>`;
 }
+async function subLoad() { try { S.subErr = 0; const [l, n, i] = await Promise.all([api.subs(), api.nlGet(), api.nlInfo().catch(() => null)]); S.subs = l; S.nl = n || { auto: true }; S.nlInfo = i } catch (e) { S.subs = S.subs || []; S.subErr = (e && e.message) || "error" } render() }
+function subsPage() {
+  if (S.subErr) return pgHead("Newsletter", "") + `<main><div class="card"><b>Could not load</b><p style="color:var(--mute);margin-top:6px">${esc(S.subErr)}</p><button class="btn sm" style="margin-top:12px" data-act="subreload">Try again</button></div></main>`;
+  if (!S.subs) { if (!S.subLoading) { S.subLoading = 1; subLoad().finally(() => S.subLoading = 0) } return pgHead("Newsletter", "Loading…") + "<main></main>" }
+  const L = S.subs, on = L.filter(x => !x.unsubscribed_at).length, q = (S.subq || "").toLowerCase().trim(), shown = q ? L.filter(x => x.email.toLowerCase().includes(q)) : L, auto = S.nl?.auto !== false, I = S.nlInfo;
+  const dt = d => new Date(d).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+  const st = I ? (I.configured === false ? `<p class="hint" style="margin:10px 0 0;color:#b3261e"><b>Email sending is not connected yet.</b> Subscribers are saved, but no email goes out until the sending account is added in Supabase (Edge Functions, Secrets).</p>` : I.configured ? `<p class="hint" style="margin:10px 0 0">Email sending is connected. Sent so far: <b>${I.sent}</b> · waiting: <b>${I.waiting}</b>.</p>` : "") : "";
+  return pgHead("Newsletter", on + " active · " + L.length + " total") + `<main>
+  <div class="card"><b>Automatic emails</b><p class="hint" style="margin:4px 0 12px">When you add new products, every active subscriber gets a nicely written email with the new pieces, prices and links. It goes out about 20 minutes after your last new product, so several products travel in one email.</p>
+  <button class="btn wide ${auto ? "" : "b-line"}" data-act="nlauto">${auto ? "Automatic sending is ON (tap to turn off)" : "Automatic sending is OFF (tap to turn on)"}</button>${st}
+  ${I && I.campaigns.length ? `<p class="hint" style="margin:12px 0 0">Last email: ${dt(I.campaigns[0].created_at)} · ${(I.campaigns[0].items || []).map(x => esc(x.name)).join(", ")}</p>` : ""}</div>
+  <div class="card" style="margin-top:12px"><b>Subscribers</b><label class="f" style="margin-top:10px"><span>Search</span><input id="subq_in" data-subq value="${esc(S.subq || "")}" placeholder="Find an email" autocomplete="off"></label>
+  ${shown.length ? shown.map(x => `<div class="subr" style="display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line,#e5e0d8)"><div style="flex:1;min-width:0"><b style="display:block;overflow:hidden;text-overflow:ellipsis;font-size:15px;${x.unsubscribed_at ? "opacity:.5;text-decoration:line-through" : ""}">${esc(x.email)}</b><small style="color:var(--mute)">${x.unsubscribed_at ? "Off since " + dt(x.unsubscribed_at) : "Joined " + dt(x.created_at)}</small></div><button class="btn sm ${x.unsubscribed_at ? "" : "b-line"}" data-act="subtog" data-id="${x.id}">${x.unsubscribed_at ? "Switch on" : "Switch off"}</button><button class="btn sm bad" data-act="subdel" data-id="${x.id}" aria-label="Delete">×</button></div>`).join("") : `<p style="color:var(--mute);margin-top:12px">${L.length ? "No match." : "No subscribers yet. When someone joins from the website footer, their email appears here."}</p>`}</div></main>`;
+}
 function revEditPage() {
   const r = S.rv; if (!r) return pageBar("Review") + "<main></main>";
   return pageBar(r.id ? "Edit review" : "Add review") + `<main class="in">
@@ -1354,7 +1381,7 @@ function revEditPage() {
   ${r.id ? `<button class="btn bad wide" style="margin-top:12px" data-act="revdel" data-id="${r.id}">Delete review</button>` : ""}
   </main><div class="foot"><div class="btns"><button class="b-main" data-act="revsave">Save review</button></div></div>`;
 }
-const SCREENS = { buys: buysPage, buy: buyPage, reviews: reviewsPage, revedit: revEditPage, webstats: webstatsPage, wsmet: wsMetPage, smhist: smHistPage, gsearch: gsPage, fx: fxPage, look: lookPage, smart: smartPage, profile: profilePage, pickq: pickqScreen, webedit: webeditPage, pos: posScreen, pay: payScreen, product: productScreen, preorder: preorderPage, customers: customersPage, suppliers: suppliersPage, bills: billsPage, quotes: quotesPage, close: closePage, reports: reportsPage, notifs: notifsPage, install: installPage, backup: backupPage, settings: settingsPage };
+const SCREENS = { buys: buysPage, buy: buyPage, reviews: reviewsPage, subs: subsPage, revedit: revEditPage, webstats: webstatsPage, wsmet: wsMetPage, smhist: smHistPage, gsearch: gsPage, fx: fxPage, look: lookPage, smart: smartPage, profile: profilePage, pickq: pickqScreen, webedit: webeditPage, pos: posScreen, pay: payScreen, product: productScreen, preorder: preorderPage, customers: customersPage, suppliers: suppliersPage, bills: billsPage, quotes: quotesPage, close: closePage, reports: reportsPage, notifs: notifsPage, install: installPage, backup: backupPage, settings: settingsPage };
 /* ---------------- events ---------------- */
 /* pages switch in one step: a see-through blend between two pages looked like a flash on the phone */
 const soft = fn => fn();
@@ -1393,10 +1420,14 @@ document.addEventListener("click", async e => {
       case "revstar": S.rv.rating = +v; render(); return;
       case "revapp": S.rv.approved = !S.rv.approved; render(); return;
       case "revph": S.rv.photos.splice(+v, 1); render(); return;
+      case "nlauto": { const nv = { ...(S.nl || {}), auto: !(S.nl?.auto !== false) }; try { await api.nlSet(nv); S.nl = nv; toast(nv.auto ? "Automatic emails ON" : "Automatic emails OFF") } catch (e) { toast("Could not save: " + e.message) } render(); return }
+      case "subtog": { const x = S.subs.find(y => String(y.id) === String(id)); try { await api.setSub(x.id, !x.unsubscribed_at); x.unsubscribed_at = x.unsubscribed_at ? null : new Date().toISOString(); toast(x.unsubscribed_at ? "Switched off" : "Switched on") } catch (e) { toast("Could not save: " + e.message) } render(); return }
+      case "subdel": { const x = S.subs.find(y => String(y.id) === String(id)); if (!x || !confirm("Delete " + x.email + " from the list?")) return; try { await api.delSub(x.id); S.subs = S.subs.filter(y => y !== x); toast("Deleted") } catch (e) { toast("Could not delete: " + e.message) } render(); return }
+      case "subreload": S.subs = null; S.subErr = 0; render(); return;
       case "revtog": { const r = S.revs.find(x => String(x.id) === String(id)); await api.saveReview({ id: r.id, approved: !r.approved }); r.approved = !r.approved; toast(r.approved ? "Now showing on the website" : "Hidden from the website"); render(); return }
       case "revsave": { const r = S.rv; if (!(r.name || "").trim()) return toast("Enter the reviewer's name"); if (!r.pid) return toast("Choose the product"); b.disabled = true; try { await api.saveReview({ id: r.id, pid: r.pid, name: r.name.trim(), rating: +r.rating || 5, body: r.body || "", photos: r.photos || [], approved: !!r.approved }); await revLoad(); S.stack.pop(); toast("Review saved"); render() } catch (e) { toast("Could not save: " + e.message); b.disabled = false } return }
       case "revdel": if (await askConfirm("Delete this review?")) { const rid = id || S.rv?.id; await api.deleteReview(rid); S.revs = S.revs.filter(x => String(x.id) !== String(rid)); if (S.stack.at(-1)?.id === "revedit") S.stack.pop(); toast("Deleted"); render() } return;
-      case "page": if (v === "webstats") S.wsper = "today"; push({ id: v }); if (v === "webstats") wsLoad(); if (v === "reviews") revLoad(); return;
+      case "page": if (v === "webstats") S.wsper = "today"; push({ id: v }); if (v === "webstats") wsLoad(); if (v === "reviews") revLoad(); if (v === "subs") { S.subs = null; S.subq = ""; S.subErr = 0 } return;
       case "wsper": S.wsper = v; wsLoad(); return;
       case "wsmet": push({ id: "wsmet", m: v }); return;
       case "wscopy": { try { await navigator.clipboard.writeText(WS_SQL); toast("SQL copied. Paste it in Supabase, SQL Editor, then Run.") } catch (e) { toast("Could not copy. Press and hold the box to copy.") } return }
@@ -1554,6 +1585,7 @@ document.addEventListener("input", e => {
     if (d.stcol !== undefined) { m.cols[d.stcol].c.n = t.value; return }
     if (d.stnew !== undefined) { m.add.n = t.value; const h = m.add.c || namedColour(t.value)?.[1], dot = $("#newdot"); if (dot) dot.style.setProperty("--c", h || "#e6e9f1"); return }
   }
+  if (d.subq !== undefined) { S.subq = t.value; render(); refocus("subq_in"); return }
   if (d.set) { setPath(S.settings, d.set, t.value); if (/^font\./.test(d.set) && t.tagName === "SELECT") rr(); return }
   if (d.xed !== undefined) { (S.xper ||= {})[d.xed] = t.value; return }
   if (d.galcap !== undefined) { const g = S.settings.gal = Array.isArray(S.settings.gal) && S.settings.gal.length ? S.settings.gal : galEff(); g[+d.galcap].cap = t.value; return }

@@ -329,3 +329,15 @@ Promise.all([get("products?select=*&active=eq.true&order=sort.asc"),get("setting
  document.addEventListener("click",function(e){if(e.target.closest("[data-heart]"))setTimeout(function(){badge();if(!ov.hidden)draw()},60)});
  badge();setTimeout(badge,1200);setTimeout(badge,3500);
 }catch(e){}})();
+
+/* Newsletter sign-up: saves the email for the manager app, which sends the new-arrival emails */
+(function(){try{var f=document.getElementById("nlForm");if(!f)return;var C=window.CATTLEMAN||{},msg=document.getElementById("nlMsg"),inp=document.getElementById("nlEmail"),btn=f.querySelector("button");
+ try{if(localStorage.getItem("cm_nl")){msg.textContent="You are on the list. Thank you!"}}catch(e){}
+ f.addEventListener("submit",function(e){e.preventDefault();var v=(inp.value||"").trim().toLowerCase();
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v)){msg.textContent="Please enter a valid email address.";inp.focus();return}
+  if(!C.supabaseUrl||!C.anonKey){msg.textContent="Sorry, sign-up is not available right now.";return}
+  btn.disabled=true;msg.textContent="Subscribing...";
+  var h={apikey:C.anonKey,"Content-Type":"application/json"};if(C.anonKey.indexOf("sb_")!==0)h.Authorization="Bearer "+C.anonKey;
+  fetch(C.supabaseUrl+"/rest/v1/rpc/subscribe",{method:"POST",headers:h,body:JSON.stringify({p_email:v})}).then(function(r){if(!r.ok)throw new Error("net");return r.json()}).then(function(r){btn.disabled=false;
+   if(r==="ok"){inp.value="";msg.textContent="Thank you! You are subscribed.";try{localStorage.setItem("cm_nl","1")}catch(e){}}else if(r==="busy")msg.textContent="Please try again in a little while.";else msg.textContent="Please enter a valid email address."})
+  .catch(function(){btn.disabled=false;msg.textContent="Something went wrong. Please try again."})})}catch(e){}})();
