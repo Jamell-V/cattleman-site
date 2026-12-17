@@ -1137,3 +1137,25 @@ html body #shop .card .nm a.pp,html body .card .nm a.pp{background:transparent!i
 }
 /* drawer links: same size, heavier */
 html body .drw .dnav a{font-weight:600!important;letter-spacing:.005em!important;-webkit-text-stroke:.3px currentColor}
+/* soft WhatsApp panel */
+html body .rustp{background:#efe7dc!important;color:#2b2623}
+html body .rustp h2{color:#2b2623!important}
+html body .rustp p{color:#4a423c!important}
+html body .rustp .rbtn{background:#5fbf80!important;border:0!important;color:#fff!important;box-shadow:0 2px 6px rgba(40,120,70,.22);gap:10px}
+html body .rustp .rbtn::before{content:"";width:26px;height:26px;flex:none;background:#fff;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.3c-.2.6-1.300 1.200-1.800 1.200-.5.1-1 .2-3.300-.7-2.800-1.100-4.600-4-4.700-4.200-.1-.2-1.100-1.500-1.100-2.800s.7-2 1-2.300c.2-.3.500-.3.700-.3h.5c.2 0 .4 0 .6.500.2.600.8 2 .8 2.100.1.100.1.300 0 .5-.1.200-.1.300-.3.500l-.4.500c-.1.100-.3.300-.1.600.2.300.8 1.300 1.700 2.100 1.100 1 2.100 1.300 2.400 1.400.3.200.5.100.7-.1l.9-1c.2-.3.4-.2.700-.1l2 .9c.3.200.5.200.5.400.1.100.1.700-.1 1.300z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.3c-.2.6-1.300 1.200-1.800 1.200-.5.1-1 .2-3.300-.7-2.800-1.100-4.600-4-4.700-4.200-.1-.2-1.100-1.500-1.100-2.800s.7-2 1-2.300c.2-.3.500-.3.700-.3h.5c.2 0 .4 0 .6.500.2.600.8 2 .8 2.100.1.100.1.300 0 .5-.1.200-.1.300-.3.500l-.4.500c-.1.100-.3.300-.1.600.2.300.8 1.300 1.700 2.100 1.100 1 2.100 1.300 2.400 1.400.3.200.5.100.7-.1l.9-1c.2-.3.400-.2.700-.1l2 .9c.3.200.5.200.5.400.1.100.1.700-.1 1.300z'/%3E%3C/svg%3E") center/contain no-repeat}
+/* home reviews slider */
+html body .rvsl{background:#f1eeea;width:calc(100vw/.9);margin:34px 0 0 50%;transform:translateX(-50%);padding:44px 0 34px;text-align:center;overflow:hidden}
+@media(min-width:701px){html body .rvsl{width:100vw}}
+html body .rvsl[hidden]{display:none}
+html body .rvsl h2{font-family:var(--ts)!important;font-weight:400!important;font-size:clamp(34px,8.5vw,52px)!important;margin:0 0 22px!important;color:#141414}
+.rvvp{overflow:hidden;max-width:720px;margin:0 auto}
+.rvtrk{display:flex;transition:transform .55s cubic-bezier(.4,0,.2,1);will-change:transform}
+.rvc{flex:0 0 100%;box-sizing:border-box;padding:0 28px}
+.rvbx{min-height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}
+.rvbx .stars{display:flex;gap:4px}.rvbx .stars i{width:22px;height:22px}
+.rvbx p{margin:0;font-size:clamp(19px,5vw,24px);font-weight:600;line-height:1.5;color:#2b2623}
+.rvbx b{font-family:var(--tc);font-size:22px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#141414}
+.rvbx small{font-size:15px;font-weight:600;color:#6d655d;margin-top:-8px}
+.rvdots{display:flex;justify-content:center;gap:8px;margin-top:18px;flex-wrap:wrap;padding:0 24px}
+.rvdots button{width:9px;height:9px;border-radius:50%;border:0;padding:0;background:#cfc8bf}
+.rvdots button.on{background:#141414;width:22px;border-radius:5px}
