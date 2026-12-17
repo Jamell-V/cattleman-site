@@ -251,7 +251,7 @@ function cardHTML(p){
  (p.preorder?'<span class="tag glass pre">'+tx("tagPre","Pre-order")+'</span>':(p.isNew?'<span class="tag glass">'+tx("tagNew","Available")+'</span>':''))+
  '</div><div class="dash" aria-hidden="true">'+dash+'</div>'+
  '<div class="meta"><div class="nmrow"><p class="nm"><a href="'+pageUrl(p.id)+'">'+p.n+'</a></p><button class="heart" data-heart="'+p.id+'" aria-pressed="'+liked+'" aria-label="Save '+p.n+'">'+ic("heart")+'</button></div><p class="ct">'+catById[p.cat].n+'</p>'+rvLine(p)+'<span class="price">'+money(p.price)+'</span>'+
- (p.preorder?'<span class="sold pre">'+(p.eta?'Ready '+p.eta:'Pre-order')+'</span>':(inStock(p)?'':'<span class="sold">'+tx("tagSold","Sold out")+'</span>'))+
+ (p.preorder?'':(inStock(p)?'':'<span class="sold">'+tx("tagSold","Sold out")+'</span>'))+
  '</div></article>'}
 var LIM=12,LIMSIG="";
 function render(){var def=isDefault(),r;if(def){if(!FEAT||!FEAT.length)buildFeat();r=FEAT.filter(function(p){return byId[p.id]});if(!r.length){FEAT=null;def=false;r=filtered()}}else r=filtered();
@@ -626,29 +626,29 @@ window.addEventListener("pageshow",clr);window.addEventListener("pagehide",clr);
 function paint(im,c){var f=im.closest(FR);if(f)f.style.backgroundColor=c}
 var XC={};function ext(im){var f=im.closest(".card .ph,.gal-main .slide");if(!f||im.dataset.ext||!im.naturalWidth)return;var fw=f.clientWidth,fh=f.clientHeight;if(!fw||!fh)return;var nw=im.naturalWidth,nh=im.naturalHeight,ir=nw/nh,fr=fw/fh;if(Math.abs(ir-fr)<.025){im.dataset.ext="1";return}
  var u=im.currentSrc||im.src,key=u+"|"+fr.toFixed(2);if(XC[key]){im.dataset.ext="1";im.src=XC[key];return}
- var x=new Image();x.crossOrigin="anonymous";x.onload=function(){try{var cw,ch,c=document.createElement("canvas"),g;if(ir>fr){cw=nw;ch=Math.round(nw/fr)}else{ch=nh;cw=Math.round(nh*fr)}var k=Math.min(1,1100/Math.max(cw,ch));c.width=Math.round(cw*k);c.height=Math.round(ch*k);g=c.getContext("2d");var dw=nw*k,dh=nh*k,dx=(c.width-dw)/2,dy=(c.height-dh)/2;
-  /* extend the background: a plain background continues as the same flat colour; a textured one (wood, cloth) continues by repeating only a thin strip of its own edge, never the product */
+ var x=new Image();x.crossOrigin="anonymous";x.onload=function(){try{var cw,ch,c=document.createElement("canvas"),g;if(ir>fr){cw=nw;ch=Math.round(nw/fr)}else{ch=nh;cw=Math.round(nh*fr)}var k=Math.min(1,1100/Math.max(cw,ch));c.width=Math.round(cw*k);c.height=Math.round(ch*k);g=c.getContext("2d");var dw=Math.round(nw*k),dh=Math.round(nh*k),dx=Math.floor((c.width-dw)/2),dy=Math.floor((c.height-dh)/2);
+  /* extend the background: the photo's own outermost pixels continue outward, so grain, gradient and colour carry on as in the original; busy edges (product touching the border) get a plain colour instead, never a copy of the product */
   g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
   function side(vert,start){
-   var ext=vert?(start?dy:c.height-(dy+dh)):(start?dx:c.width-(dx+dw));if(ext<=1)return;
-   var N=vert?nw:nh,M=vert?nh:nw,ts=Math.max(2,Math.round(M*.012)),sp=start?0:M-ts,i,j,m=[0,0,0],v=0,p=document.createElement("canvas"),q=p.getContext("2d",{willReadFrequently:true});
+   var ext=vert?(start?dy:c.height-(dy+dh)):(start?dx:c.width-(dx+dw));if(ext<=0)return;
+   var M=vert?nh:nw,sc=vert?dh/nh:dw/nw,ts=Math.max(2,Math.round(M*.012)),sp=start?0:M-ts,i,j,m=[0,0,0],v=0,p=document.createElement("canvas"),q=p.getContext("2d",{willReadFrequently:true});
    p.width=vert?24:1;p.height=vert?1:24;q.imageSmoothingQuality="high";
    if(vert)q.drawImage(x,0,sp,nw,ts,0,0,24,1);else q.drawImage(x,sp,0,ts,nh,0,0,1,24);
    var d=q.getImageData(0,0,p.width,p.height).data;for(i=0;i<24;i++)for(j=0;j<3;j++)m[j]+=d[i*4+j]/24;for(i=0;i<24;i++)for(j=0;j<3;j++)v+=Math.abs(d[i*4+j]-m[j])/72;
-   var o0=vert?(start?0:dy+dh):(start?0:dx+dw);
-   if(v<2.5){if(vert)g.drawImage(p,0,0,24,1,0,Math.floor(o0),c.width,Math.ceil(ext)+1);else g.drawImage(p,0,0,1,24,Math.floor(o0),0,Math.ceil(ext)+1,c.height);return}
-   var T=Math.max(6,Math.round(M*.07*(vert?dh/nh:dw/nw))),sl=Math.min(M,Math.round(T/(vert?dh/nh:dw/nw))),sp2=start?0:M-sl,t=document.createElement("canvas"),u;
-   t.width=vert?Math.round(dw):2*T;t.height=vert?2*T:Math.round(dh);u=t.getContext("2d");u.imageSmoothingQuality="high";
+   var o0=vert?(start?0:dy+dh-2):(start?0:dx+dw-2);
+   if(v>22){if(start)o0=0;if(vert)g.drawImage(p,0,0,24,1,0,o0,c.width,ext+2);else g.drawImage(p,0,0,1,24,o0,0,ext+2,c.height);return}
+   var T=Math.max(3,Math.round(M*.015*sc)),sl=Math.max(2,Math.round(T/sc)),sp2=start?0:M-sl,t=document.createElement("canvas"),u;
+   t.width=vert?dw:2*T;t.height=vert?2*T:dh;u=t.getContext("2d");u.imageSmoothingEnabled=false;
    function put(off,flip){u.save();if(vert){if(flip){u.translate(0,off+T);u.scale(1,-1);u.drawImage(x,0,sp2,nw,sl,0,0,t.width,T)}else u.drawImage(x,0,sp2,nw,sl,0,off,t.width,T)}
     else{if(flip){u.translate(off+T,0);u.scale(-1,1);u.drawImage(x,sp2,0,sl,nh,0,0,T,t.height)}else u.drawImage(x,sp2,0,sl,nh,off,0,T,t.height)}u.restore()}
    var fl=!start;put(0,fl);put(T,!fl);
-   g.save();g.beginPath();
-   if(vert){g.rect(0,start?0:dy+dh,c.width,ext+1);g.clip();if(start){g.translate(0,dy);g.scale(1,-1)}for(i=0;i<ext;i+=2*T)g.drawImage(t,dx,(start?0:dy+dh)+(start?0:0)+i)}
-   else{g.rect(start?0:dx+dw,0,ext+1,c.height);g.clip();if(start){g.translate(dx,0);g.scale(-1,1)}for(i=0;i<ext;i+=2*T)g.drawImage(t,(start?0:dx+dw)+i,dy)}
+   g.save();g.beginPath();g.imageSmoothingEnabled=false;
+   if(vert){g.rect(0,start?0:dy+dh-2,c.width,ext+2);g.clip();if(start){g.translate(0,dy+2);g.scale(1,-1)}for(i=0;i<ext+4;i+=2*T)g.drawImage(t,dx,(start?0:dy+dh-2)+i)}
+   else{g.rect(start?0:dx+dw-2,0,ext+2,c.height);g.clip();if(start){g.translate(dx+2,0);g.scale(-1,1)}for(i=0;i<ext+4;i+=2*T)g.drawImage(t,(start?0:dx+dw-2)+i,dy)}
    g.restore()}
   if(ir>fr){side(true,true);side(true,false)}else{side(false,true);side(false,false)}
   g.drawImage(x,0,0,nw,nh,dx,dy,dw,dh);
-  var d=c.toDataURL("image/jpeg",.92);XC[key]=d;im.dataset.ext="1";im.src=d}catch(e){}};x.src=u}
+  var d=c.toDataURL("image/jpeg",.95);XC[key]=d;im.dataset.ext="1";im.src=d}catch(e){}};x.src=u}
 function tint(im){var u=im.currentSrc||im.src;if(!u||im.dataset.tint===u)return;im.dataset.tint=u;if(cache[u]){paint(im,cache[u]);return}
  var x=new Image();x.crossOrigin="anonymous";x.onload=function(){try{var w=48,h=Math.max(8,Math.round(48*x.naturalHeight/x.naturalWidth)),c=document.createElement("canvas");c.width=w;c.height=h;var g=c.getContext("2d",{willReadFrequently:true});g.drawImage(x,0,0,w,h);var r=0,gg=0,b=0,n=0;function add(px,py){var d=g.getImageData(px,py,1,1).data;r+=d[0];gg+=d[1];b+=d[2];n++}
   for(var i=0;i<w;i++){add(i,0);add(i,h-1)}for(var j=1;j<h-1;j++){add(0,j);add(w-1,j)}

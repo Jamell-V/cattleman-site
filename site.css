@@ -1285,3 +1285,6 @@ html body #cartSheet .xc{font-weight:900!important}
 html body .tile .lab,html body .tile .lab>span{display:flex!important;flex-direction:column;align-items:center!important;text-align:center!important;width:100%}
 html body .tile .lab b,html body .tile .lab small{text-align:center!important;margin-left:auto;margin-right:auto;display:block}
 html body .story .lab.glass{left:50%!important;right:auto!important;transform:translateX(-50%)!important;width:max-content;max-width:calc(100% - 32px)}
+
+/* never show a Pre-order line under the price on cards (the photo badge stays) */
+html body .card .sold.pre,html body .card .meta .pre{display:none!important}
