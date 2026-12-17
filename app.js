@@ -417,7 +417,7 @@ INFO.terms=["Terms of sale",'<h4>Prices</h4><p>All prices are in Zambian Kwacha 
 function storeInfo(){var g=function(k,d){var e=document.querySelector('[data-edit="'+k+'"]');return e&&e.textContent.trim()||d};return["Store & opening hours",'<h4>Find us</h4><p>'+esc(g("footLoc","Lusaka, Zambia"))+'</p><h4>Opening hours</h4><p>'+esc(g("footHours","Mon–Sat · 09:00–18:00"))+'</p><p><a class="btn btn-dark wide" href="https://www.google.com/maps/search/?api=1&query=PHI+Lusaka+Zambia" target="_blank" rel="noopener">Get directions</a></p><p><a class="btn btn-wa wide" href="https://wa.me/'+(CONFIG.wa||"260766127803")+'" target="_blank" rel="noopener">Message us on WhatsApp</a></p>']}
 function openInfo(k){if(k==="store")INFO.store=storeInfo();var i=INFO[k];if(!i)return;$("#infoSheet").innerHTML='<div class="dh"><h3>'+i[0]+'</h3><button class="xc" data-x aria-label="Close">'+ic("close")+'</button></div><div class="dbody">'+i[1]+'</div>';openOv("#info")}
 $("#infoSheet").addEventListener("click",function(e){if(e.target.closest("[data-x]"))closeAny("info")});
-document.addEventListener("click",function(e){var b=e.target.closest("footer [data-info]");if(b)openInfo(b.dataset.info)});
+document.addEventListener("click",function(e){var b=e.target.closest("footer [data-info],.nlband [data-info]");if(b)openInfo(b.dataset.info)});
 
 /* ---------- global delegation ---------- */
 function toggleHeart(b){var id=b.dataset.heart,i=wish.indexOf(id);if(i>-1)wish.splice(i,1);else wish.push(id);save();$$('[data-heart="'+id+'"]').forEach(function(x){x.setAttribute("aria-pressed",wish.indexOf(id)>-1)});if(S.cat==="fav"&&i>-1)render();if(i<0)toast("Saved to favourites")}

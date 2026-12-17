@@ -1320,17 +1320,17 @@ html body .card .dash{gap:3px!important;margin:5px 0 0!important;height:3px}
 html body .card .dash i{height:3px!important;border-radius:3px!important}
 
 /* ===== footer: newsletter, accordions, one-row contact ===== */
-html body footer#contact .nl{max-width:1240px;margin:0 auto 34px}
-html body footer#contact .nl h3{font-family:var(--ts)!important;font-weight:400;font-size:clamp(30px,8vw,40px);line-height:1.1;margin:0}
-html body footer#contact .nl>p:not(.nlm):not(.nlt){font-size:17px;max-width:30em;margin:10px 0 18px}
-html body footer#contact #nlForm{display:grid;gap:12px;max-width:560px}
-html body footer#contact #nlEmail{width:100%;box-sizing:border-box;height:56px;border:1.5px solid rgba(255,255,255,.7);background:#fff;border-radius:6px;padding:0 16px;font:700 17px var(--f);color:#141414!important;outline:0}
-html body footer#contact #nlEmail::placeholder{color:#6b625a;text-transform:uppercase;font-family:var(--tc);font-size:20px;font-weight:500;letter-spacing:.03em}
-html body footer#contact .nlb{height:56px;border:1.5px solid rgba(255,255,255,.85);background:transparent;border-radius:6px;font-family:var(--tc)!important;font-size:22px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:#fff!important;cursor:pointer}
-html body footer#contact .nlb:disabled{opacity:.6}
-html body footer#contact .nlm{margin:12px 0 0;min-height:1.2em;font-size:16px;font-weight:800;max-width:none}
-html body footer#contact .nlt{font-family:var(--tc);text-transform:uppercase;font-size:17px;letter-spacing:.02em;margin:14px 0 0;max-width:30em;line-height:1.35}
-html body footer#contact .nlt .l{text-decoration:underline;font-size:17px!important;background:none;border:0;padding:0;cursor:pointer}
+html body .nlband{background:#fff;padding:34px 16px}html body .nlband .nl{max-width:1240px;margin:0 auto;background:#2a1a14;color:#fff;border-radius:10px;padding:30px 22px 28px;box-sizing:border-box}html body footer#contact{margin-top:0}
+html body .nlband .nl h3{font-family:var(--ts)!important;font-weight:400;font-size:clamp(30px,8vw,40px);line-height:1.1;margin:0}
+html body .nlband .nl>p:not(.nlm):not(.nlt){font-size:17px;max-width:30em;margin:10px 0 18px}
+html body .nlband #nlForm{display:grid;gap:12px;max-width:560px}
+html body .nlband #nlEmail{width:100%;box-sizing:border-box;height:56px;border:1.5px solid rgba(255,255,255,.7);background:#fff;border-radius:6px;padding:0 16px;font:700 17px var(--f);color:#141414!important;outline:0}
+html body .nlband #nlEmail::placeholder{color:#6b625a;text-transform:uppercase;font-family:var(--tc);font-size:20px;font-weight:500;letter-spacing:.03em}
+html body .nlband .nlb{height:56px;border:1.5px solid rgba(255,255,255,.85);background:transparent;border-radius:6px;font-family:var(--tc)!important;font-size:22px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:#fff!important;cursor:pointer}
+html body .nlband .nlb:disabled{opacity:.6}
+html body .nlband .nlm{margin:12px 0 0;min-height:1.2em;font-size:16px;font-weight:800;max-width:none}
+html body .nlband .nlt{font-family:var(--tc);text-transform:uppercase;font-size:17px;letter-spacing:.02em;margin:14px 0 0;max-width:30em;line-height:1.35}
+html body .nlband .nlt .l{text-decoration:underline;font-size:17px!important;background:none;border:0;padding:0;cursor:pointer}
 html body footer#contact .facc{grid-column:1/-1;border-top:1px solid rgba(255,255,255,.35)}
 html body footer#contact .facc details{border-bottom:1px solid rgba(255,255,255,.35)}
 html body footer#contact .facc summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:20px 2px;font-family:var(--tc)!important;font-size:25px;font-weight:600;text-transform:uppercase;letter-spacing:.03em}
@@ -1342,3 +1342,8 @@ html body footer#contact .facc li button.l{background:none;border:0;padding:0;cu
 html body footer#contact .fcon{grid-column:1/-1;padding-top:10px}
 html body footer#contact .fcon li,html body footer#contact .fcon a{white-space:nowrap;overflow-wrap:normal!important;font-size:clamp(15px,4.7vw,22px)!important}
 @media(min-width:900px){html body footer#contact .facc{grid-column:span 2}html body footer#contact .fcon{grid-column:span 1}}
+
+html body .nlband .nl p{color:#f1e6d6}html body .nlband .nl .l{color:#fff}
+html body .nlband .nl h3{color:#fff!important}
+html body .nlband{margin:60px calc(-1*max(16px,env(safe-area-inset-left,0px))) 0;padding-block:34px!important;padding-inline:max(16px,env(safe-area-inset-left,0px))!important}
+html body footer#contact{margin-top:0!important}
