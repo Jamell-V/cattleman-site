@@ -7,7 +7,7 @@
   var cats=CATS.filter(function(c){return c.id!=="kids"});
   var col1='<div class="mc"><h4>Shop '+label+'</h4>'+L("collections/"+g+".html","Shop all "+label)+L("collections/best-sellers.html","Best sellers")+L("collections/preorder.html","Pre-order")+'</div>';
   var col2='<div class="mc"><h4>Categories</h4>'+cats.map(function(c){return L("collections/"+c.id+".html",c.n)}).join("")+'</div>';
-  var feat=cats.filter(function(c){return c.img&&!/^\s*$/.test(c.img)&&c.id!=="shirts"}).slice(0,3).map(function(c){return '<a class="mf" href="'+B+'collections/'+c.id+'.html"><span style="background-image:url(\''+B+c.img+'\')"></span><b>'+c.s+'</b></a>'}).join("");
+  var feat=cats.map(function(c){return '<a class="mf" href="'+B+'collections/'+c.id+'.html"><span'+(c.img?' style="background-image:url(\''+B+c.img+'\')"':"")+'></span><b>'+c.s+'</b></a>'}).join("");
   return '<div class="mi">'+col1+col2+'<div class="mc mfs"><h4>Featured</h4><div class="mfr">'+feat+'</div></div></div>'}
  var cur=null,t;
  function open(a){clearTimeout(t);var g=a.getAttribute("data-nav");if(g!=="men"&&g!=="women")return close();
@@ -19,6 +19,27 @@
  hd.addEventListener("mouseleave",close);pn.addEventListener("mouseenter",function(){clearTimeout(t)});
  document.addEventListener("keydown",function(e){if(e.key==="Escape"){pn.hidden=true;cur=null}});
  addEventListener("resize",function(){if(innerWidth<900){pn.hidden=true;cur=null}});
+}catch(e){}})();
+
+/* Phone header: menu button + drawer, user icon, no extra icons */
+(function(){try{
+ var hd=document.querySelector("header.site"),bar=hd&&hd.querySelector(".hbar");if(!bar||!window.CATS)return;var B=window.BASE||"";
+ var ic=function(d){return '<svg class="ico" viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>'};
+ var mb=document.createElement("button");mb.className="iconbtn hmenu";mb.setAttribute("aria-label","Open menu");mb.setAttribute("aria-expanded","false");mb.innerHTML=ic('<path d="M4 7h16M4 12h16M4 17h16"/>');bar.insertBefore(mb,bar.firstChild);
+ var ha=bar.querySelector(".hact"),u=document.createElement("a");u.className="iconbtn huser";u.href="https://wa.me/260766127803";u.target="_blank";u.rel="noopener";u.setAttribute("aria-label","Chat with us");u.innerHTML=ic('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.400 3.600-7 8-7s8 2.600 8 7"/>');
+ var cart=ha&&ha.querySelector("#hCart");if(ha)ha.insertBefore(u,cart||null);
+ var L=function(h,t,c){return '<a class="'+(c||"")+'" href="'+B+h+'">'+t+'</a>'};
+ var d=document.createElement("div");d.className="drw";d.hidden=true;
+ d.innerHTML='<div class="dscrim"></div><aside class="dpan" role="dialog" aria-label="Menu"><div class="dtop"><span class="dlogo">CATTLEMAN<sup>™</sup></span><button class="iconbtn dx" aria-label="Close menu">'+ic('<path d="M6 6l12 12M18 6L6 18"/>')+'</button></div>'+
+  '<nav class="dnav">'+L("","Home","big")+L("collections/men.html","Men","big")+L("collections/women.html","Women","big")+L("collections/kids.html","Kids","big")+'</nav>'+
+  '<h4>Shop by category</h4><nav class="dcat">'+CATS.filter(function(c){return c.id!=="kids"}).map(function(c){return L("collections/"+c.id+".html",c.n)}).join("")+L("collections/best-sellers.html","Best sellers")+L("collections/preorder.html","Pre-order")+'</nav>'+
+  '<a class="dwa" href="https://wa.me/260766127803" target="_blank" rel="noopener">Order on WhatsApp</a></aside>';
+ document.body.appendChild(d);
+ function op(){d.hidden=false;document.body.classList.add("lock");mb.setAttribute("aria-expanded","true");requestAnimationFrame(function(){d.classList.add("on")})}
+ function cl(){d.classList.remove("on");mb.setAttribute("aria-expanded","false");document.body.classList.remove("lock");setTimeout(function(){d.hidden=true},260)}
+ mb.addEventListener("click",op);d.querySelector(".dscrim").addEventListener("click",cl);d.querySelector(".dx").addEventListener("click",cl);
+ d.addEventListener("click",function(e){var a=e.target.closest("a");if(a&&a.getAttribute("href").charAt(0)!=="#")setTimeout(cl,50)});
+ document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!d.hidden)cl()});
 }catch(e){}})();
 /* On phones, hand WhatsApp and social links straight to their apps. Opening them in a new tab flashes a small box. */
 document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[target="_blank"]');

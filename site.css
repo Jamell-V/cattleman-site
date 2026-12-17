@@ -927,3 +927,32 @@ html header.site{position:sticky}
 .mm .mf b{font-size:16px;font-weight:900}
 nav.main a.mo::after{transform:scaleX(1)!important}
 @media(max-width:899px){.mm{display:none!important}}
+/* phone header + drawer */
+.hmenu,.drw{display:none}
+@media(max-width:899px){
+ html nav.main{display:none!important}
+ html .hmenu{display:grid!important;margin-left:-8px}
+ html .hbar{gap:6px!important}
+ html .brand{margin-right:auto!important}
+ html .brand .mono img{height:28px!important;width:auto!important}
+ html .hact{margin-left:auto}
+ html .drw:not([hidden]){display:block}
+}
+.drw{position:fixed;inset:0;z-index:300}
+.drw .dscrim{position:absolute;inset:0;background:rgba(20,16,14,.5);opacity:0;transition:opacity .25s}
+.drw.on .dscrim{opacity:1}
+.drw .dpan{position:absolute;left:0;top:0;bottom:0;width:min(88vw,380px);background:#fbf8f3;transform:translateX(-102%);transition:transform .26s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;padding:12px 22px 28px;overflow-y:auto;box-sizing:border-box;border-radius:0 28px 28px 0}
+.drw.on .dpan{transform:none}
+.drw .dtop{display:flex;align-items:center;justify-content:space-between;min-height:60px}
+.drw .dlogo{font-weight:900;font-size:24px;letter-spacing:.14em;color:#2b2623}
+.drw .dlogo sup{font-size:.45em;letter-spacing:0}
+.drw .dnav{display:grid;margin-top:10px;border-top:1px solid #e4dccd}
+.drw .dnav a.big{padding:17px 0;border-bottom:1px solid #e4dccd;font-size:26px;font-weight:900;letter-spacing:.03em;text-transform:uppercase;color:#2b2623;text-decoration:none}
+.drw h4{margin:26px 0 8px;font-size:13px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:#8a5a36}
+.drw .dcat{display:grid}
+.drw .dcat a{padding:11px 0;font-size:19px;font-weight:800;color:#2b2623;text-decoration:none}
+.drw .dwa{margin-top:26px;text-align:center;background:#2b2623;color:#fff;border-radius:999px;padding:16px;font-weight:900;font-size:17px;text-decoration:none}
+.huser{color:var(--ink,#2b2623);text-decoration:none}
+.mm .mfr{grid-template-columns:repeat(3,1fr)!important}
+.mm .mf span{aspect-ratio:5/3!important}
+body.lock{overflow:hidden}
