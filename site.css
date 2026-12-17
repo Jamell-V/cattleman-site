@@ -1372,3 +1372,8 @@ html body .story>div:not(.story-art) p{font-weight:600!important;color:#4a3d34!i
 .acc .aphl{display:grid;gap:6px;justify-items:start}
 .acc .aphl .alink{margin:0;padding:0;font-size:15px;cursor:pointer;background:none;border:0;text-decoration:underline;font-weight:800;color:#2b2623}
 html body .drw .dnav a{font-weight:800!important;-webkit-text-stroke:.5px currentColor!important}
+
+/* smooth, clean page opening: no footer or newsletter before the page is ready, soft cross-fade between pages */
+html:not(.ready) .nlband,html:not(.ready) footer{display:none!important}
+@view-transition{navigation:auto}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.16s;animation-timing-function:ease-out}
