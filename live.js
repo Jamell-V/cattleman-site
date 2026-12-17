@@ -303,16 +303,24 @@ Promise.all([get("products?select=*&active=eq.true&order=sort.asc"),get("setting
  function wish(){try{return JSON.parse(localStorage.getItem("cm_wish")||"[]")||[]}catch(e){return[]}}
  function esc(x){return String(x==null?"":x).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
  function money(n){return "ZMW "+Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,",")}
+ var SEL={};
  function items(){var w=wish(),P=window.P||[];return w.map(function(id){return P.filter(function(p){return p.id===id})[0]}).filter(Boolean)}
  function badge(){var n=items().length,s=b.querySelector(".fbadge");s.textContent=n;s.dataset.n=n}
  function draw(){var l=items();ov.innerHTML='<div class="fvs"></div><section class="fvp" role="dialog" aria-label="Favourites"><div class="fvh"><h3>Favourites</h3><button class="fvx" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'+
-  (l.length?'<div class="fvl">'+l.map(function(p){var c=(p.col&&p.col[0])||{},im=c.img?(/^(https?:|data:)/.test(c.img)?c.img:B+c.img):"";
-   return '<div class="fvi"><a class="fvim" href="'+B+'products/'+p.id+'.html">'+(im?'<img src="'+esc(im)+'" alt="" loading="lazy">':'')+'</a><div class="fvt"><a href="'+B+'products/'+p.id+'.html"><b>'+esc(p.n)+'</b></a><span>'+money(p.price)+'</span></div><button class="fvr" data-rm="'+esc(p.id)+'" aria-label="Remove from favourites"><svg viewBox="0 0 24 24" width="26" height="26" fill="#c0392b" stroke="#c0392b" stroke-width="1.6" stroke-linejoin="round"><path d="M12 20.500s-7.500-4.600-9.200-9.300C1.700 8 3.400 4.800 6.700 4.800c2 0 3.600 1.100 5.300 3 1.700-1.900 3.300-3 5.300-3 3.300 0 5 3.200 3.900 6.400-1.700 4.700-9.200 9.300-9.200 9.300z"/></svg></button></div>'}).join("")+'</div>':
+  (l.length?'<div class="fvl">'+l.map(function(p){var ci=0,k;for(k=0;k<(p.col||[]).length;k++)if(p.col[k].img&&p.col[k].img[0]){ci=k;break}
+   var c=(p.col&&p.col[ci])||{},raw=c.img&&c.img[0]?c.img[0]:(typeof c.img==="string"?c.img:""),im=raw?(/^(https?:)?\/\//.test(raw)||raw.indexOf("data:")===0?raw:B+raw):"";
+   var out=p.out||[],sz=(p.sz||[]).filter(function(s){return !c.sz||c.sz.indexOf(s)>-1}),many=sz.length>1,sel=SEL[p.id]||"";
+   var chips=many?'<div class="fvsz">'+sz.map(function(s){var o=out.indexOf(s)>-1&&!p.preorder;return '<button type="button" class="fvs1" data-fsz="'+esc(p.id)+'" data-v="'+esc(s)+'" aria-pressed="'+(sel===s)+'"'+(o?' disabled':'')+'>'+esc(s)+'</button>'}).join("")+'</div>':'';
+   return '<div class="fvi"><a class="fvim" href="'+B+'products/'+p.id+'.html">'+(im?'<img src="'+esc(im)+'" alt="" loading="lazy">':'')+'</a><div class="fvt"><a href="'+B+'products/'+p.id+'.html"><b>'+esc(p.n)+'</b></a><span>'+money(p.price)+'</span>'+chips+'<button type="button" class="fvadd" data-fadd="'+esc(p.id)+'" data-ci="'+ci+'">Add to bag</button></div><button class="fvr" data-rm="'+esc(p.id)+'" aria-label="Remove from favourites"><svg viewBox="0 0 24 24" width="26" height="26" fill="#c0392b" stroke="#c0392b" stroke-width="1.6" stroke-linejoin="round"><path d="M12 20.500s-7.500-4.600-9.200-9.300C1.700 8 3.400 4.800 6.700 4.800c2 0 3.600 1.100 5.300 3 1.700-1.900 3.300-3 5.300-3 3.300 0 5 3.200 3.900 6.400-1.700 4.700-9.200 9.300-9.200 9.300z"/></svg></button></div>'}).join("")+'</div>':
    '<div class="fve"><b>No favourites yet</b>Tap the heart on any product and it will be saved here.</div>')+'</section>'}
  function open(){draw();ov.hidden=false;document.body.classList.add("lock");requestAnimationFrame(function(){ov.classList.add("on")})}
  function close(){ov.classList.remove("on");document.body.classList.remove("lock");setTimeout(function(){ov.hidden=true},240)}
  b.addEventListener("click",open);
  ov.addEventListener("click",function(e){var t=e.target;if(t.classList.contains("fvs")||t.closest(".fvx")){close();return}
+  var fz=t.closest("[data-fsz]");if(fz){SEL[fz.dataset.fsz]=fz.dataset.v;draw();return}
+  var fa=t.closest("[data-fadd]");if(fa){var pid=fa.dataset.fadd,pp=items().filter(function(x){return x.id===pid})[0];if(!pp)return;var szs=(pp.sz||[]),size=szs.length===1?szs[0]:(SEL[pid]||"");
+   if(szs.length>1&&!size){fa.textContent="Choose a size first";fa.classList.add("need");setTimeout(function(){fa.textContent="Add to bag";fa.classList.remove("need")},1600);return}
+   if(window.cmAddToCart){window.cmAddToCart(pid,+fa.dataset.ci||0,size,1,true);fa.textContent="Added to bag \u2713";fa.classList.add("done");setTimeout(function(){fa.textContent="Add to bag";fa.classList.remove("done")},1600)}return}
   var r=t.closest("[data-rm]");if(r){var id=r.dataset.rm,w=wish(),i=w.indexOf(id);if(i>-1){w.splice(i,1);try{localStorage.setItem("cm_wish",JSON.stringify(w))}catch(x){}}
    [].forEach.call(document.querySelectorAll('[data-heart="'+id+'"]'),function(h){h.setAttribute("aria-pressed","false")});badge();draw();return}
   if(t.closest("a"))setTimeout(close,50)});

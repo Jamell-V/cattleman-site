@@ -351,6 +351,7 @@ $("#pdpPage").addEventListener("click",function(e){var t=e.target,b;if(!D)return
 
 /* ---------- cart ---------- */
 var view="cart",delivery="lusaka",form={name:"",phone:"",addr:"",note:""};
+window.cmAddToCart=function(){return addToCart.apply(null,arguments)};
 function addToCart(id,ci,size,qty,quiet){var k=id+"|"+ci+"|"+size,l=cart.find(function(x){return x.k===k});if(l)l.qty=Math.min(10,l.qty+qty);else cart.push({k:k,id:id,ci:ci,size:size,qty:qty});save();upd();var b=byId[id];if(!quiet)toast(b.n+" added to your bag","View bag",function(){openCart()})}
 function sub(){return cart.reduce(function(s,l){return s+byId[l.id].price*l.qty},0)}
 function count(){return cart.reduce(function(s,l){return s+l.qty},0)}
