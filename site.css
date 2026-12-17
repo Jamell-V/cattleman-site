@@ -1356,3 +1356,10 @@ html body #info .lead{font-family:var(--ts)!important;font-weight:400;font-size:
 html body #info summary{font-weight:800;font-size:18px;color:#1a120d}
 html body .nlband{margin-top:0!important}
 html body .nlband .nl{background:#6a4a3b!important}
+
+/* story text: centred */
+html body .story>div:not(.story-art){text-align:center}
+html body .story>div:not(.story-art) .eyebrow{display:block;text-align:center}
+html body .story>div:not(.story-art) h2,html body .story>div:not(.story-art) p{margin-left:auto;margin-right:auto;text-align:center}
+html body .story>div:not(.story-art) .quote{margin-left:auto;margin-right:auto;text-align:center;border-left:0;padding-left:0}
+html body .story>div:not(.story-art) .btn{display:inline-flex;margin-left:auto;margin-right:auto}
