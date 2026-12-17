@@ -630,7 +630,10 @@ window.addEventListener("pageshow",clr);window.addEventListener("pagehide",clr);
 function paint(im,c){var f=im.closest(FR);if(f)f.style.backgroundColor=c}
 var XC={};function ext(im){var f=im.closest(".card .ph,.gal-main .slide");if(!f||im.dataset.ext||!im.naturalWidth)return;var fw=f.clientWidth,fh=f.clientHeight;if(!fw||!fh)return;var nw=im.naturalWidth,nh=im.naturalHeight,ir=nw/nh,fr=fw/fh;if(Math.abs(ir-fr)<.025){im.dataset.ext="1";return}
  var u=im.currentSrc||im.src,key=u+"|"+fr.toFixed(2);if(XC[key]){im.dataset.ext="1";im.src=XC[key];return}
- var x=new Image();x.crossOrigin="anonymous";x.onload=function(){try{var cw,ch,c=document.createElement("canvas"),g;if(ir>fr){cw=nw;ch=Math.round(nw/fr)}else{ch=nh;cw=Math.round(nh*fr)}var k=Math.min(1,1100/Math.max(cw,ch));c.width=Math.round(cw*k);c.height=Math.round(ch*k);g=c.getContext("2d");var dw=Math.round(nw*k),dh=Math.round(nh*k),dx=Math.floor((c.width-dw)/2),dy=Math.floor((c.height-dh)/2);
+ var x=new Image();x.crossOrigin="anonymous";x.onload=function(){try{var cw,ch,c=document.createElement("canvas"),g;
+  /* almost the right shape already: trim a sliver of plain edge instead of inventing background, so the picture stays 100% original */
+  var cf=ir>fr?1-fr/ir:1-ir/fr;if(cf<=.15){var sw,sh,sx,sy,kk;if(ir>fr){sh=nh;sw=Math.round(nh*fr);sx=Math.round((nw-sw)/2);sy=0}else{sw=nw;sh=Math.round(nw/fr);sx=0;sy=Math.round((nh-sh)/2)}kk=Math.min(1,1100/Math.max(sw,sh));c.width=Math.round(sw*kk);c.height=Math.round(sh*kk);c.getContext("2d").drawImage(x,sx,sy,sw,sh,0,0,c.width,c.height);var dd=c.toDataURL("image/jpeg",.95);XC[key]=dd;im.dataset.ext="1";im.src=dd;return}
+  if(ir>fr){cw=nw;ch=Math.round(nw/fr)}else{ch=nh;cw=Math.round(nh*fr)}var k=Math.min(1,1100/Math.max(cw,ch));c.width=Math.round(cw*k);c.height=Math.round(ch*k);g=c.getContext("2d");var dw=Math.round(nw*k),dh=Math.round(nh*k),dx=Math.floor((c.width-dw)/2),dy=Math.floor((c.height-dh)/2);
   /* extend the background: the photo's own outermost pixels continue outward, so grain, gradient and colour carry on as in the original; busy edges (product touching the border) get a plain colour instead, never a copy of the product */
   g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
   function side(vert,start){
