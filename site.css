@@ -1170,3 +1170,33 @@ html body #shop:has(.shead h1) .toolbar .count{font-size:18px!important}
 html body .shead:has([data-edit=shopTitle]) h2,html body .shead:has([data-edit=catTitle]) h2,html body .shead:has([data-edit=shopTitle]) .lead{display:none!important}
 html body .shead:has([data-edit=shopTitle]) .eyebrow,html body .shead:has([data-edit=catTitle]) .eyebrow{font-size:34px!important;letter-spacing:.12em!important;line-height:1.1;display:block}
 html body .shead:has([data-edit=shopTitle]),html body .shead:has([data-edit=catTitle]){margin-bottom:14px!important}
+/* favourites heart + sheet */
+.hfav{position:relative}
+.fbadge{position:absolute;top:4px;right:2px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#c0392b;color:#fff;font-size:11px;font-weight:800;display:grid;place-items:center;line-height:1}
+.fbadge[data-n="0"]{display:none}
+.fvw{position:fixed;inset:0;z-index:330}
+.fvw[hidden]{display:none}
+.fvs{position:absolute;inset:0;background:rgba(20,16,14,.5);opacity:0;transition:opacity .25s}
+.fvw.on .fvs{opacity:1}
+.fvp{position:absolute;left:0;right:0;bottom:0;max-height:86vh;background:#fafafa;border-radius:20px 20px 0 0;padding:18px 20px 28px;box-sizing:border-box;overflow-y:auto;transform:translateY(102%);transition:transform .28s cubic-bezier(.2,.8,.2,1);max-width:560px;margin:0 auto}
+.fvw.on .fvp{transform:none}
+.fvh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.fvh h3{margin:0;font-family:var(--tc);font-size:30px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:#141414}
+.fvx{width:40px;height:40px;border-radius:50%;background:#e9e8e6;color:#555;border:0;display:grid;place-items:center;padding:0}
+.fvi{display:flex;align-items:center;gap:14px;padding:14px 0;border-bottom:1px solid #ececea}
+.fvim{flex:none;width:84px;height:84px;border-radius:8px;background:#efede9;overflow:hidden;display:block}
+.fvim img{width:100%;height:100%;object-fit:contain;display:block}
+.fvt{flex:1;min-width:0;display:grid;gap:4px}
+.fvt a{color:#141414;text-decoration:none}.fvt b{font-size:17px;font-weight:700;line-height:1.25}
+.fvt span{font-family:var(--tc);font-size:20px;font-weight:600;color:#141414}
+.fvr{flex:none;width:44px;height:44px;border:0;background:none;display:grid;place-items:center;padding:0}
+.fve{padding:40px 8px;text-align:center;color:#6d655d;font-weight:600;line-height:1.5}.fve b{display:block;font-size:20px;color:#141414;margin-bottom:6px}
+/* header a little smaller */
+@media(max-width:899px){
+ html body .brand .mono img{height:24px!important}
+ html body .hbar .iconbtn{width:48px!important;height:48px!important}
+ html body .hbar .iconbtn svg{width:28px!important;height:28px!important}
+ html body .hbar .hmenu svg{width:30px!important;height:30px!important}
+ html body .hbar .hmenu{margin-left:-8px!important}
+ html body .hbar{gap:2px!important}
+}

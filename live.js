@@ -292,3 +292,32 @@ Promise.all([get("products?select=*&active=eq.true&order=sort.asc"),get("setting
  vp.addEventListener("touchend",function(e){if(x0==null)return;var dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>40)go(cur+(dx<0?1:-1))});
  window.renderRvSlider();setTimeout(window.renderRvSlider,1500);
 }catch(e){}})();
+
+/* Favourites: heart in the header opens everything the customer has loved (kept apart from the bag) */
+(function(){try{
+ var ha=document.querySelector("header.site .hact");if(!ha)return;var B=window.BASE||"";
+ var b=document.createElement("button");b.className="iconbtn hfav";b.id="hFav";b.setAttribute("aria-label","Favourites");
+ b.innerHTML='<svg class="ico" viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.500-4.600-9.200-9.300C1.700 8 3.400 4.800 6.700 4.800c2 0 3.600 1.100 5.300 3 1.700-1.900 3.300-3 5.300-3 3.300 0 5 3.200 3.900 6.400-1.700 4.700-9.200 9.300-9.200 9.300z"/></svg><span class="fbadge" data-n="0">0</span>';
+ var u=document.getElementById("hUser");ha.insertBefore(b,u||document.getElementById("hCart")||null);
+ var ov=document.createElement("div");ov.className="fvw";ov.hidden=true;document.body.appendChild(ov);
+ function wish(){try{return JSON.parse(localStorage.getItem("cm_wish")||"[]")||[]}catch(e){return[]}}
+ function esc(x){return String(x==null?"":x).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+ function money(n){return "ZMW "+Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,",")}
+ function items(){var w=wish(),P=window.P||[];return w.map(function(id){return P.filter(function(p){return p.id===id})[0]}).filter(Boolean)}
+ function badge(){var n=items().length,s=b.querySelector(".fbadge");s.textContent=n;s.dataset.n=n}
+ function draw(){var l=items();ov.innerHTML='<div class="fvs"></div><section class="fvp" role="dialog" aria-label="Favourites"><div class="fvh"><h3>Favourites</h3><button class="fvx" aria-label="Close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'+
+  (l.length?'<div class="fvl">'+l.map(function(p){var c=(p.col&&p.col[0])||{},im=c.img?(/^(https?:|data:)/.test(c.img)?c.img:B+c.img):"";
+   return '<div class="fvi"><a class="fvim" href="'+B+'products/'+p.id+'.html">'+(im?'<img src="'+esc(im)+'" alt="" loading="lazy">':'')+'</a><div class="fvt"><a href="'+B+'products/'+p.id+'.html"><b>'+esc(p.n)+'</b></a><span>'+money(p.price)+'</span></div><button class="fvr" data-rm="'+esc(p.id)+'" aria-label="Remove from favourites"><svg viewBox="0 0 24 24" width="26" height="26" fill="#c0392b" stroke="#c0392b" stroke-width="1.6" stroke-linejoin="round"><path d="M12 20.500s-7.500-4.600-9.200-9.300C1.700 8 3.400 4.800 6.700 4.800c2 0 3.600 1.100 5.300 3 1.700-1.900 3.300-3 5.300-3 3.300 0 5 3.200 3.900 6.400-1.700 4.700-9.200 9.300-9.200 9.300z"/></svg></button></div>'}).join("")+'</div>':
+   '<div class="fve"><b>No favourites yet</b>Tap the heart on any product and it will be saved here.</div>')+'</section>'}
+ function open(){draw();ov.hidden=false;document.body.classList.add("lock");requestAnimationFrame(function(){ov.classList.add("on")})}
+ function close(){ov.classList.remove("on");document.body.classList.remove("lock");setTimeout(function(){ov.hidden=true},240)}
+ b.addEventListener("click",open);
+ ov.addEventListener("click",function(e){var t=e.target;if(t.classList.contains("fvs")||t.closest(".fvx")){close();return}
+  var r=t.closest("[data-rm]");if(r){var id=r.dataset.rm,w=wish(),i=w.indexOf(id);if(i>-1){w.splice(i,1);try{localStorage.setItem("cm_wish",JSON.stringify(w))}catch(x){}}
+   [].forEach.call(document.querySelectorAll('[data-heart="'+id+'"]'),function(h){h.setAttribute("aria-pressed","false")});badge();draw();return}
+  if(t.closest("a"))setTimeout(close,50)});
+ document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!ov.hidden)close()});
+ /* update count after any heart tap on the page */
+ document.addEventListener("click",function(e){if(e.target.closest("[data-heart]"))setTimeout(function(){badge();if(!ov.hidden)draw()},60)});
+ badge();setTimeout(badge,1200);setTimeout(badge,3500);
+}catch(e){}})();
