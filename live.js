@@ -344,3 +344,9 @@ Promise.all([get("products?select=*&active=eq.true&order=sort.asc"),get("setting
   fetch(C.supabaseUrl+"/rest/v1/rpc/subscribe",{method:"POST",headers:h,body:JSON.stringify({p_email:v})}).then(function(r){if(!r.ok)throw new Error("net");return r.json()}).then(function(r){btn.disabled=false;
    if(r==="ok"){inp.value="";msg.textContent="Thank you! You are subscribed.";try{localStorage.setItem("cm_nl","1")}catch(e){}}else if(r==="busy")msg.textContent="Please try again in a little while.";else msg.textContent="Please enter a valid email address."})
   .catch(function(){btn.disabled=false;msg.textContent="Something went wrong. Please try again."})})}catch(e){}})();
+/* Back to top: a round arrow appears at the bottom centre only when the visitor reaches the very bottom of the page */
+(function(){try{var b=document.createElement("button");b.type="button";b.id="toTop";b.setAttribute("aria-label","Back to top");b.innerHTML='<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>';document.body.appendChild(b);
+var on=false,tk=false;function chk(){tk=false;var d=document.documentElement,atEnd=(window.innerHeight+window.scrollY)>=d.scrollHeight-120&&d.scrollHeight>window.innerHeight*1.5;if(atEnd!==on){on=atEnd;b.classList.toggle("on",on)}}
+function q(){if(!tk){tk=true;requestAnimationFrame(chk)}}
+addEventListener("scroll",q,{passive:true});addEventListener("resize",q);setTimeout(chk,800);
+b.addEventListener("click",function(){var r=matchMedia("(prefers-reduced-motion:reduce)").matches;window.scrollTo({top:0,behavior:r?"auto":"smooth"})})}catch(e){}})();

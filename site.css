@@ -1377,3 +1377,7 @@ html body .drw .dnav a{font-weight:800!important;-webkit-text-stroke:.5px curren
 html:not(.ready) .nlband,html:not(.ready) footer{display:none!important}
 @view-transition{navigation:auto}
 ::view-transition-old(root),::view-transition-new(root){animation-duration:.16s;animation-timing-function:ease-out}
+
+/* back to top arrow */
+#toTop{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom,0px));transform:translate(-50%,16px);width:54px;height:54px;border-radius:50%;border:0;background:#fff;color:#7a2218;display:grid;place-items:center;box-shadow:0 8px 22px rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .22s ease,transform .22s ease;z-index:60;cursor:pointer;padding:0}
+#toTop.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
