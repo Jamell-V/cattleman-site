@@ -1297,3 +1297,8 @@ html body .card .sold.pre,html body .card .meta .pre{display:none!important}
 .fvt .fvadd{margin-top:8px;height:46px;width:100%;border:0;border-radius:999px;background:var(--rust);color:#fff;font-family:var(--tc);font-size:20px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;box-shadow:0 10px 22px -14px rgba(122,34,24,.7)}
 .fvt .fvadd.done{background:#3f7a52}.fvt .fvadd.need{background:#141414}
 .fvr{align-self:flex-start}
+
+/* picture dashes: one per product picture, easy to tap, always fit in one row */
+html body .card .dash{display:flex;gap:3px}
+html body .card .dash i{position:relative;flex:1 1 0;min-width:2px;height:4px}
+html body .card .dash i::after{content:"";position:absolute;left:0;right:0;top:-12px;bottom:-12px}

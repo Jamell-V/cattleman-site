@@ -242,10 +242,12 @@ function buildFeat(){var live=P.filter(function(p){return !p.preorder&&inStock(p
   .concat(shuf(P.filter(function(p){return p.sold||(!p.preorder&&!inStock(p))})).slice(0,FEAT_TAIL));
  FEAT=out.concat(tail)}
 function isDefault(){return CATEGORY!=="all"&&CATEGORY!=="best-sellers"&&!S.nw&&!BEST_ON&&S.cat==="all"&&!S.q.trim()&&!S.g&&!S.pre&&!S.color&&!S.stock&&S.max>=MAXP&&S.sort==="feat"}
+function cardImgs(p){var o=[];p.col.forEach(function(c){(c.img||[]).forEach(function(u){if(u&&o.indexOf(u)<0)o.push(u)})});return o}
+function cardShow(cd,k){var p=byId[cd.dataset.id],l=cardImgs(p);if(!l.length)return;k=(k+l.length)%l.length;cd.dataset.k=k;cd.querySelector(".art").innerHTML='<img src="'+IMG(l[k])+'" alt="'+p.n+'" decoding="async">';cd.querySelector(".ph").classList.add("photo");[].forEach.call(cd.querySelectorAll(".dash i"),function(x,j){x.classList.toggle("on",j===k)})}
 function cardHTML(p){
  var ci=coverCi(p);if(S.color)p.col.some(function(c,i){if(c.f===S.color&&c.img&&c.img[0]){ci=i;return true}return false});
  var liked=wish.indexOf(p.id)>-1;
- var dash='';p.col.forEach(function(c,i){dash+='<i class="'+(i===ci?"on":"")+'"></i>'});
+ var dash='',il=cardImgs(p),i0=Math.max(0,il.indexOf((p.col[ci].img||[])[0]));(il.length?il:[0]).forEach(function(u,i){dash+='<i data-k="'+i+'" class="'+(i===i0?"on":"")+'"></i>'});
  var sw='';if(p.col.length>1||p.col[0].img)p.col.forEach(function(c,i){var im=c.img&&c.img[0];sw+='<button type="button" class="sw1" data-sw="'+i+'" aria-pressed="'+(i===ci)+'" aria-label="'+c.n+'" title="'+c.n+'" style="background:'+(im?'url(\''+IMG(c.img[0])+'\') center/cover, ':'')+(c.c||'#ddd')+'"></button>'});
  return '<article class="card" data-id="'+p.id+'" tabindex="0" role="link" aria-label="'+p.n+', '+money(p.price)+'"><div class="ph'+(p.col[ci].img?" photo":"")+'" style="--t:'+p.tone+'"><span class="art">'+pArt(p,ci)+'</span>'+
  (p.preorder?'<span class="tag glass pre">'+tx("tagPre","Pre-order")+'</span>':(p.isNew?'<span class="tag glass">'+tx("tagNew","Available")+'</span>':''))+
@@ -415,6 +417,7 @@ function toggleHeart(b){var id=b.dataset.heart,i=wish.indexOf(id);if(i>-1)wish.s
 document.addEventListener("click",function(e){var t=e.target,b;
  if(t.closest("#cart")||t.closest("#info"))return;
  if(b=t.closest("#moreBtn")){LIM+=12;var sy=scrollY;render();scrollTo(0,sy);return}
+ if(b=t.closest(".dash i")){e.stopPropagation();e.preventDefault();cardShow(b.closest(".card"),+b.dataset.k);return}
  if(b=t.closest("[data-sw]")){e.stopPropagation();e.preventDefault();var cd=b.closest(".card"),pp=byId[cd.dataset.id],cj=+b.dataset.sw;cd.querySelector(".art").innerHTML=pArt(pp,cj);cd.querySelector(".ph").classList.toggle("photo",!!pp.col[cj].img);[].forEach.call(cd.querySelectorAll("[data-sw]"),function(x){x.setAttribute("aria-pressed",x===b)});[].forEach.call(cd.querySelectorAll(".dash i"),function(x,k){x.classList.toggle("on",k===cj)});return}
  if(b=t.closest("[data-heart]")){e.stopPropagation();e.preventDefault();toggleHeart(b);return}
  if(b=t.closest(".card")){if(t.closest("a"))return;location.href=pageUrl(b.dataset.id);return}
@@ -657,6 +660,10 @@ function tint(im){var u=im.currentSrc||im.src;if(!u||im.dataset.tint===u)return;
 function scan(){[].forEach.call(document.querySelectorAll(SEL),function(im){if(im.complete&&im.naturalWidth){ext(im);tint(im)}else im.addEventListener("load",function(){ext(im);tint(im)},{once:true})})}
 var t;new MutationObserver(function(){clearTimeout(t);t=setTimeout(scan,120)}).observe(document.documentElement,{childList:true,subtree:true});
 document.addEventListener("load",function(e){if(e.target&&e.target.matches&&e.target.matches(SEL)){ext(e.target);tint(e.target)}},true);scan()})();
+
+/* swipe a card photo sideways to see the product's other pictures */
+(function(){var sx,sy,cd=null;document.addEventListener("touchstart",function(e){cd=e.target.closest&&e.target.closest(".card .ph");if(cd&&e.touches.length===1){sx=e.touches[0].clientX;sy=e.touches[0].clientY}else cd=null},{passive:true});
+document.addEventListener("touchend",function(e){if(!cd)return;var t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy,c=cd.closest(".card");cd=null;if(Math.abs(dx)>40&&Math.abs(dy)<35&&c&&c.querySelectorAll(".dash i").length>1){e.preventDefault();cardShow(c,(+c.dataset.k||0)+(dx<0?1:-1))}},{passive:false})})();
 
 /* Featured pieces: the name pill turns black only when the pill itself is touched, never when the photo is */
 (function(){var t;function on(e){var a=e.target&&e.target.closest&&e.target.closest("#shop .card .nm a,.tile .lab b");if(a){clearTimeout(t);a.classList.add("pp")}}
