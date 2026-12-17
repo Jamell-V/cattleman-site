@@ -624,14 +624,18 @@ window.addEventListener("pageshow",clr);window.addEventListener("pagehide",clr);
 /* frame colour = the photo's own edge colour, so whole photos sit in their frame with no visible borders */
 (function(){var SEL=".card .ph img,.gal-main img,.gal-thumbs img,.th img,.t img,.slide img,.relrow img",cache={},FR=".ph,.gal-main,.th,.t,.slide,button,a";
 function paint(im,c){var f=im.closest(FR);if(f)f.style.backgroundColor=c}
-function fit(im){var f=im.closest(".card .ph");if(!f||!im.naturalWidth)return;var r=im.naturalWidth/im.naturalHeight;r=Math.max(.72,Math.min(1.3,r));f.style.setProperty("aspect-ratio",r.toFixed(4),"important")}
+var XC={};function ext(im){var f=im.closest(".card .ph,.gal-main .slide");if(!f||im.dataset.ext||!im.naturalWidth)return;var fw=f.clientWidth,fh=f.clientHeight;if(!fw||!fh)return;var nw=im.naturalWidth,nh=im.naturalHeight,ir=nw/nh,fr=fw/fh;if(Math.abs(ir-fr)<.025){im.dataset.ext="1";return}
+ var u=im.currentSrc||im.src,key=u+"|"+fr.toFixed(2);if(XC[key]){im.dataset.ext="1";im.src=XC[key];return}
+ var x=new Image();x.crossOrigin="anonymous";x.onload=function(){try{var cw,ch,c=document.createElement("canvas"),g;if(ir>fr){cw=nw;ch=Math.round(nw/fr)}else{ch=nh;cw=Math.round(nh*fr)}var k=Math.min(1,1100/Math.max(cw,ch));c.width=Math.round(cw*k);c.height=Math.round(ch*k);g=c.getContext("2d");var dw=nw*k,dh=nh*k,dx=(c.width-dw)/2,dy=(c.height-dh)/2;
+  if(ir>fr){g.drawImage(x,0,0,nw,1,0,0,c.width,dy+1);g.drawImage(x,0,nh-1,nw,1,0,dy+dh-1,c.width,c.height-dy-dh+1)}else{g.drawImage(x,0,0,1,nh,0,0,dx+1,c.height);g.drawImage(x,nw-1,0,1,nh,dx+dw-1,0,c.width-dx-dw+1,c.height)}
+  g.drawImage(x,0,0,nw,nh,dx,dy,dw,dh);var d=c.toDataURL("image/jpeg",.92);XC[key]=d;im.dataset.ext="1";im.src=d}catch(e){}};x.src=u}
 function tint(im){var u=im.currentSrc||im.src;if(!u||im.dataset.tint===u)return;im.dataset.tint=u;if(cache[u]){paint(im,cache[u]);return}
  var x=new Image();x.crossOrigin="anonymous";x.onload=function(){try{var w=48,h=Math.max(8,Math.round(48*x.naturalHeight/x.naturalWidth)),c=document.createElement("canvas");c.width=w;c.height=h;var g=c.getContext("2d",{willReadFrequently:true});g.drawImage(x,0,0,w,h);var r=0,gg=0,b=0,n=0;function add(px,py){var d=g.getImageData(px,py,1,1).data;r+=d[0];gg+=d[1];b+=d[2];n++}
   for(var i=0;i<w;i++){add(i,0);add(i,h-1)}for(var j=1;j<h-1;j++){add(0,j);add(w-1,j)}
   var col="rgb("+Math.round(r/n)+","+Math.round(gg/n)+","+Math.round(b/n)+")";cache[u]=col;paint(im,col)}catch(e){}};x.src=u}
-function scan(){[].forEach.call(document.querySelectorAll(SEL),function(im){if(im.complete&&im.naturalWidth){fit(im);tint(im)}else im.addEventListener("load",function(){fit(im);tint(im)},{once:true})})}
+function scan(){[].forEach.call(document.querySelectorAll(SEL),function(im){if(im.complete&&im.naturalWidth){ext(im);tint(im)}else im.addEventListener("load",function(){ext(im);tint(im)},{once:true})})}
 var t;new MutationObserver(function(){clearTimeout(t);t=setTimeout(scan,120)}).observe(document.documentElement,{childList:true,subtree:true});
-document.addEventListener("load",function(e){if(e.target&&e.target.matches&&e.target.matches(SEL)){fit(e.target);tint(e.target)}},true);scan()})();
+document.addEventListener("load",function(e){if(e.target&&e.target.matches&&e.target.matches(SEL)){ext(e.target);tint(e.target)}},true);scan()})();
 
 /* Featured pieces: the name pill turns black only when the pill itself is touched, never when the photo is */
 (function(){var t;function on(e){var a=e.target&&e.target.closest&&e.target.closest("#shop .card .nm a,.tile .lab b");if(a){clearTimeout(t);a.classList.add("pp")}}
