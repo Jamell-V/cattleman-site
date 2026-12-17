@@ -1233,3 +1233,5 @@ html body #categories{border-top:1px solid #b9b2a7;padding-top:30px;margin-top:3
 html body .tiles{align-items:start!important}
 html body .tile{align-self:start!important;display:block!important;vertical-align:top}
 html body .tile .im{width:100%!important;aspect-ratio:4/5!important;margin:0!important}
+/* space between the reviews band and the WhatsApp panel */
+html body .rvsl{margin-bottom:32px!important}
