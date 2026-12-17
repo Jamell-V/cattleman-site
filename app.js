@@ -242,14 +242,22 @@ function buildFeat(){var live=P.filter(function(p){return !p.preorder&&inStock(p
 function isDefault(){return CATEGORY!=="all"&&CATEGORY!=="best-sellers"&&S.cat==="all"&&!S.q.trim()&&!S.g&&!S.pre&&!S.color&&!S.stock&&S.max>=MAXP&&S.sort==="feat"}
 function cardHTML(p){
  var ci=coverCi(p);if(S.color)p.col.some(function(c,i){if(c.f===S.color&&c.img&&c.img[0]){ci=i;return true}return false});
+ var liked=wish.indexOf(p.id)>-1;
+ var dash='';p.col.forEach(function(c,i){dash+='<i class="'+(i===ci?"on":"")+'"></i>'});
+ var sw='';if(p.col.length>1||p.col[0].img)p.col.forEach(function(c,i){var im=c.img&&c.img[0];sw+='<button type="button" class="sw1" data-sw="'+i+'" aria-pressed="'+(i===ci)+'" aria-label="'+c.n+'" title="'+c.n+'" style="background:'+(im?'url(\''+IMG(c.img[0])+'\') center/cover, ':'')+(c.c||'#ddd')+'"></button>'});
  return '<article class="card" data-id="'+p.id+'" tabindex="0" role="link" aria-label="'+p.n+', '+money(p.price)+'"><div class="ph'+(p.col[ci].img?" photo":"")+'" style="--t:'+p.tone+'"><span class="art">'+pArt(p,ci)+'</span>'+
  (p.preorder?'<span class="tag glass pre">'+tx("tagPre","Pre-order")+'</span>':(p.isNew?'<span class="tag glass">'+tx("tagNew","Available")+'</span>':''))+
- 
- '</div>'+
- '<div class="meta"><p class="nm"><a href="'+pageUrl(p.id)+'">'+p.n+'</a></p><p class="ct">'+catById[p.cat].n+' · '+p.col.length+' colour'+(p.col.length>1?'s':'')+'</p>'+rvLine(p)+'<span class="price">'+money(p.price)+'</span>'+'</div></article>'}
+ '</div><div class="dash" aria-hidden="true">'+dash+'</div>'+
+ '<div class="meta"><div class="nmrow"><p class="nm"><a href="'+pageUrl(p.id)+'">'+p.n+'</a></p><button class="heart" data-heart="'+p.id+'" aria-pressed="'+liked+'" aria-label="Save '+p.n+'">'+ic("heart")+'</button></div><p class="ct">'+catById[p.cat].n+'</p>'+rvLine(p)+'<span class="price">'+money(p.price)+'</span>'+
+ (p.preorder?'<span class="sold pre">'+(p.eta?'Ready '+p.eta:'Pre-order')+'</span>':(inStock(p)?'':'<span class="sold">'+tx("tagSold","Sold out")+'</span>'))+
+ (sw?'<div class="sws">'+sw+'</div>':'')+'<a class="qa" href="'+pageUrl(p.id)+'">'+ic("bag")+'<span>Add to bag</span></a></div></article>'}
+var LIM=12,LIMSIG="";
 function render(){var def=isDefault(),r;if(def){if(!FEAT||!FEAT.length)buildFeat();r=FEAT.filter(function(p){return byId[p.id]});if(!r.length){FEAT=null;def=false;r=filtered()}}else r=filtered();
- $("#grid").innerHTML=r.length?r.map(cardHTML).join(""):(S.g==="kids"?'<div class="empty"><b>Kids range coming soon</b>We are adding Western wear for little cowboys and cowgirls. Ask us on WhatsApp for what is available.<br><br><a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/'+CONFIG.wa+'?text='+encodeURIComponent("Hello CATTLEMAN™! Do you have anything for kids?")+'">Ask on WhatsApp</a></div>':'<div class="empty"><b>No pieces match</b>Try a different search or clear the filters.<br><br><button class="btn btn-line" id="clr">Clear filters</button></div>');
+ var sig=JSON.stringify([S.cat,S.q,S.g,S.sort,S.max,S.color,S.stock,S.pre]);if(sig!==LIMSIG){LIMSIG=sig;LIM=12}var paged=!!document.querySelector("#shop .shead h1")&&r.length>LIM,rr=paged?r.slice(0,LIM):r;
+ $("#grid").innerHTML=r.length?rr.map(cardHTML).join(""):(S.g==="kids"?'<div class="empty"><b>Kids range coming soon</b>We are adding Western wear for little cowboys and cowgirls. Ask us on WhatsApp for what is available.<br><br><a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/'+CONFIG.wa+'?text='+encodeURIComponent("Hello CATTLEMAN™! Do you have anything for kids?")+'">Ask on WhatsApp</a></div>':'<div class="empty"><b>No pieces match</b>Try a different search or clear the filters.<br><br><button class="btn btn-line" id="clr">Clear filters</button></div>');
  $("#count").textContent=def?tx("freshLine","A fresh mix for you · pick a category to see everything"):r.length+" piece"+(r.length===1?"":"s")+(S.cat!=="all"?" in "+(S.cat==="fav"?{n:"favourites"}:catById[S.cat]).n:"");
+ var mb=$("#moreBtn");if(mb)mb.remove();if(paged){var left=r.length-LIM;$("#grid").insertAdjacentHTML("afterend",'<button type="button" class="more" id="moreBtn">Show '+Math.min(left,12)+' more item'+(Math.min(left,12)===1?"":"s")+'</button>')}
+ if(document.querySelector("#shop .shead h1"))$("#count").textContent=r.length+" result"+(r.length===1?"":"s");
  renderChips()}
 setInterval(function(){if(!document.hidden&&isDefault()){FEAT=null;var g=$("#grid");g.style.transition="opacity .35s";g.style.opacity=0;setTimeout(function(){render();g.style.opacity=1},360)}},300000);
 function setCat(id,scroll){S.cat=id;render();if(scroll)$("#shop").scrollIntoView({behavior:"smooth"})}
@@ -403,6 +411,8 @@ document.addEventListener("click",function(e){var b=e.target.closest("footer [da
 function toggleHeart(b){var id=b.dataset.heart,i=wish.indexOf(id);if(i>-1)wish.splice(i,1);else wish.push(id);save();$$('[data-heart="'+id+'"]').forEach(function(x){x.setAttribute("aria-pressed",wish.indexOf(id)>-1)});if(S.cat==="fav"&&i>-1)render();if(i<0)toast("Saved to favourites")}
 document.addEventListener("click",function(e){var t=e.target,b;
  if(t.closest("#cart")||t.closest("#info"))return;
+ if(b=t.closest("#moreBtn")){LIM+=12;var sy=scrollY;render();scrollTo(0,sy);return}
+ if(b=t.closest("[data-sw]")){e.stopPropagation();e.preventDefault();var cd=b.closest(".card"),pp=byId[cd.dataset.id],cj=+b.dataset.sw;cd.querySelector(".art").innerHTML=pArt(pp,cj);cd.querySelector(".ph").classList.toggle("photo",!!pp.col[cj].img);[].forEach.call(cd.querySelectorAll("[data-sw]"),function(x){x.setAttribute("aria-pressed",x===b)});[].forEach.call(cd.querySelectorAll(".dash i"),function(x,k){x.classList.toggle("on",k===cj)});return}
  if(b=t.closest("[data-heart]")){e.stopPropagation();e.preventDefault();toggleHeart(b);return}
  if(b=t.closest(".card")){if(t.closest("a"))return;location.href=pageUrl(b.dataset.id);return}
  if(b=t.closest("[data-chip]")){if(IS_CAT_PAGE){try{sessionStorage.setItem("cm_row",$("#cats").scrollLeft)}catch(e){}location.href=catUrl(b.dataset.chip)}else setCat(b.dataset.chip);return}

@@ -260,3 +260,7 @@ Promise.all([get("products?select=*&active=eq.true&order=sort.asc"),get("setting
  use(rows);
 }).catch(function(){}).then(function(){clearTimeout(timer);go()});
 })();
+
+/* Collection pages: Tecovas-style Filter / Sort / results bar */
+(function(){try{var h=document.querySelector("#shop .shead h1"),tb=document.querySelector("#shop .toolbar"),fb=document.getElementById("fbtn"),ct=document.querySelector("#shop .count");if(!h||!tb||!fb)return;
+ var sb=document.createElement("button");sb.type="button";sb.className="sortb";sb.textContent="Sort";sb.addEventListener("click",function(){fb.click()});tb.appendChild(sb);if(ct)tb.appendChild(ct)}catch(e){}})();
