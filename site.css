@@ -1257,3 +1257,17 @@ html body.pp :is(p,li,.pdesc,.desc,summary+div){font-weight:600;color:#4a423c}
 html body.pp :is(.sz button,.opt button,.opt .chip,.qty b,details summary){font-family:var(--tc)!important;font-size:21px!important;font-weight:600!important;letter-spacing:.02em}
 html body.pp :where(.rel,#reviews,.pp-sec) :is(h2,h3){font-family:var(--ts)!important;font-weight:400!important;letter-spacing:0!important}
 html body.pp #reviews .rvt b,html body.pp .rvi b{font-family:var(--tc)!important;font-size:21px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+
+/* ===== checkout page keeps its original Nunito look, just heavier ===== */
+html body #co,html body #co *:not(svg):not(path){font-family:var(--f)!important;letter-spacing:normal}
+html body #co .co-card h3{font-size:21px!important;font-weight:900!important;letter-spacing:-.01em!important;line-height:1.2;color:var(--ink)}
+html body #co .co-card h3 i{font-family:var(--f)!important;font-weight:900!important}
+html body #co .fld label{font-size:13.5px!important;font-weight:900!important;letter-spacing:.05em!important;text-transform:uppercase;color:#6b625a!important}
+html body #co input,html body #co textarea{font-size:16.5px!important;font-weight:800!important;border:2px solid #d9cfc0!important}
+html body #co .dopt b{font-size:16.5px!important;font-weight:900!important;text-transform:none!important}
+html body #co .dopt small,html body #co small,html body #co p,html body #co em{font-weight:800!important;text-transform:none!important;letter-spacing:normal!important}
+html body #co .price,html body #co .cs-p,html body #co .cs-r,html body #co .cs-r.big,html body #co .free,html body #co .co-eta{font-size:16px!important;font-weight:900!important;letter-spacing:normal!important}
+html body #co .cs-r.big{font-size:22px!important}
+html body #co .cs-n b,html body #co .cs-n,html body #co .pm-t{font-size:15.5px!important;font-weight:900!important;letter-spacing:normal!important;text-transform:none!important}
+html body #co .btn{font-size:18px!important;font-weight:900!important;letter-spacing:.02em!important;text-transform:uppercase}
+html body #co .co-card{border:0!important;box-shadow:0 18px 40px -26px rgba(31,27,24,.45)!important}

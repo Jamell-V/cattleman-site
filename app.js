@@ -627,12 +627,26 @@ function paint(im,c){var f=im.closest(FR);if(f)f.style.backgroundColor=c}
 var XC={};function ext(im){var f=im.closest(".card .ph,.gal-main .slide");if(!f||im.dataset.ext||!im.naturalWidth)return;var fw=f.clientWidth,fh=f.clientHeight;if(!fw||!fh)return;var nw=im.naturalWidth,nh=im.naturalHeight,ir=nw/nh,fr=fw/fh;if(Math.abs(ir-fr)<.025){im.dataset.ext="1";return}
  var u=im.currentSrc||im.src,key=u+"|"+fr.toFixed(2);if(XC[key]){im.dataset.ext="1";im.src=XC[key];return}
  var x=new Image();x.crossOrigin="anonymous";x.onload=function(){try{var cw,ch,c=document.createElement("canvas"),g;if(ir>fr){cw=nw;ch=Math.round(nw/fr)}else{ch=nh;cw=Math.round(nh*fr)}var k=Math.min(1,1100/Math.max(cw,ch));c.width=Math.round(cw*k);c.height=Math.round(ch*k);g=c.getContext("2d");var dw=nw*k,dh=nh*k,dx=(c.width-dw)/2,dy=(c.height-dh)/2;
-  /* extend with the photo's own edge colour, spread smoothly: no mirrored or repeated product, no blur of the product */
+  /* extend the background: a plain background continues as the same flat colour; a textured one (wood, cloth) continues by repeating only a thin strip of its own edge, never the product */
   g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
-  function band(sx,sy,sw,sh,tx,ty,tw,th,vert){var s=document.createElement("canvas"),q=s.getContext("2d");s.width=vert?24:1;s.height=vert?1:24;q.imageSmoothingQuality="high";q.drawImage(x,sx,sy,sw,sh,0,0,s.width,s.height);g.drawImage(s,0,0,s.width,s.height,tx,ty,tw,th)}
-  var sl=Math.max(2,Math.round(Math.min(nw,nh)*.012));
-  if(ir>fr){if(dy>0){band(0,0,nw,sl,0,0,c.width,Math.ceil(dy)+1,true);band(0,nh-sl,nw,sl,0,Math.floor(dy+dh),c.width,c.height-Math.floor(dy+dh),true)}}
-  else{if(dx>0){band(0,0,sl,nh,0,0,Math.ceil(dx)+1,c.height,false);band(nw-sl,0,sl,nh,Math.floor(dx+dw),0,c.width-Math.floor(dx+dw),c.height,false)}}
+  function side(vert,start){
+   var ext=vert?(start?dy:c.height-(dy+dh)):(start?dx:c.width-(dx+dw));if(ext<=1)return;
+   var N=vert?nw:nh,M=vert?nh:nw,ts=Math.max(2,Math.round(M*.012)),sp=start?0:M-ts,i,j,m=[0,0,0],v=0,p=document.createElement("canvas"),q=p.getContext("2d",{willReadFrequently:true});
+   p.width=vert?24:1;p.height=vert?1:24;q.imageSmoothingQuality="high";
+   if(vert)q.drawImage(x,0,sp,nw,ts,0,0,24,1);else q.drawImage(x,sp,0,ts,nh,0,0,1,24);
+   var d=q.getImageData(0,0,p.width,p.height).data;for(i=0;i<24;i++)for(j=0;j<3;j++)m[j]+=d[i*4+j]/24;for(i=0;i<24;i++)for(j=0;j<3;j++)v+=Math.abs(d[i*4+j]-m[j])/72;
+   var o0=vert?(start?0:dy+dh):(start?0:dx+dw);
+   if(v<9){if(vert)g.drawImage(p,0,0,24,1,0,Math.floor(o0),c.width,Math.ceil(ext)+1);else g.drawImage(p,0,0,1,24,Math.floor(o0),0,Math.ceil(ext)+1,c.height);return}
+   var T=Math.max(6,Math.round(M*.07*(vert?dh/nh:dw/nw))),sl=Math.min(M,Math.round(T/(vert?dh/nh:dw/nw))),sp2=start?0:M-sl,t=document.createElement("canvas"),u;
+   t.width=vert?Math.round(dw):2*T;t.height=vert?2*T:Math.round(dh);u=t.getContext("2d");u.imageSmoothingQuality="high";
+   function put(off,flip){u.save();if(vert){if(flip){u.translate(0,off+T);u.scale(1,-1);u.drawImage(x,0,sp2,nw,sl,0,0,t.width,T)}else u.drawImage(x,0,sp2,nw,sl,0,off,t.width,T)}
+    else{if(flip){u.translate(off+T,0);u.scale(-1,1);u.drawImage(x,sp2,0,sl,nh,0,0,T,t.height)}else u.drawImage(x,sp2,0,sl,nh,off,0,T,t.height)}u.restore()}
+   var fl=!start;put(0,fl);put(T,!fl);
+   g.save();g.beginPath();
+   if(vert){g.rect(0,start?0:dy+dh,c.width,ext+1);g.clip();if(start){g.translate(0,dy);g.scale(1,-1)}for(i=0;i<ext;i+=2*T)g.drawImage(t,dx,(start?0:dy+dh)+(start?0:0)+i)}
+   else{g.rect(start?0:dx+dw,0,ext+1,c.height);g.clip();if(start){g.translate(dx,0);g.scale(-1,1)}for(i=0;i<ext;i+=2*T)g.drawImage(t,(start?0:dx+dw)+i,dy)}
+   g.restore()}
+  if(ir>fr){side(true,true);side(true,false)}else{side(false,true);side(false,false)}
   g.drawImage(x,0,0,nw,nh,dx,dy,dw,dh);
   var d=c.toDataURL("image/jpeg",.92);XC[key]=d;im.dataset.ext="1";im.src=d}catch(e){}};x.src=u}
 function tint(im){var u=im.currentSrc||im.src;if(!u||im.dataset.tint===u)return;im.dataset.tint=u;if(cache[u]){paint(im,cache[u]);return}
