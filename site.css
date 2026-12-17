@@ -1228,3 +1228,8 @@ html body .gt.cta .link{font-family:var(--tc)!important;font-size:22px!important
 html body .wcard h3{font-family:var(--tc)!important;font-size:27px!important;font-weight:600!important;letter-spacing:.02em;text-transform:uppercase;line-height:1.1;color:#141414}
 html body .wcard p{font-weight:600!important;color:#4a423c!important;font-size:17px!important}
 html body .wcard{border:1.5px solid #cfc8bd!important}
+/* line above Collections; category cards aligned at the same top and size */
+html body #categories{border-top:1px solid #b9b2a7;padding-top:30px;margin-top:34px}
+html body .tiles{align-items:start!important}
+html body .tile{align-self:start!important;display:block!important;vertical-align:top}
+html body .tile .im{width:100%!important;aspect-ratio:4/5!important;margin:0!important}
