@@ -89,7 +89,8 @@ const api = REMOTE ? (() => {
     },
     async upload(blob) {
       const vid = (blob.type || "").startsWith("video/"), png = blob.type === "image/png", ext = vid ? (/webm/.test(blob.type) ? ".webm" : ".mp4") : (png ? ".png" : ".jpg"), path = "p/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + ext;
-      await req("/storage/v1/object/product-photos/" + path, { method: "POST", headers: { "Content-Type": vid ? (/webm/.test(blob.type) ? "video/webm" : "video/mp4") : (png ? "image/png" : "image/jpeg") }, body: blob });
+      const go = () => req("/storage/v1/object/product-photos/" + path, { method: "POST", headers: { "Content-Type": vid ? (/webm/.test(blob.type) ? "video/webm" : "video/mp4") : (png ? "image/png" : "image/jpeg"), "x-upsert": "true" }, body: blob });
+      try { await go() } catch (e) { if (/duplicate|exists/i.test(e.message)) { } else { await new Promise(r => setTimeout(r, 900)); await go() } }
       return base + "/storage/v1/object/public/product-photos/" + path;
     }
   };
@@ -344,11 +345,20 @@ function logoPng(file, big) {
   });
 }
 function resize(file, big) {
-  return new Promise((res, rej) => {
-    const img = new Image(), u = URL.createObjectURL(file);
-    img.onload = () => { const m = big && REMOTE ? big : REMOTE ? 1200 : 700, k = Math.min(1, m / Math.max(img.width, img.height)), c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(u); c.toBlob(b => b ? res(b) : rej(new Error("photo")), "image/jpeg", .84) };
-    img.onerror = () => rej(new Error("That file is not a photo")); img.src = u;
+  const m = big && REMOTE ? big : REMOTE ? 1200 : 700;
+  const draw = (src, w, h) => new Promise((res, rej) => {
+    const k = Math.min(1, m / Math.max(w, h)), c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
+    const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = "high"; x.drawImage(src, 0, 0, c.width, c.height);
+    c.toBlob(b => b ? res(b) : rej(new Error("photo")), "image/jpeg", .86)
   });
+  const viaImg = () => new Promise((res, rej) => {
+    const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = () => { URL.revokeObjectURL(u); draw(img, img.naturalWidth || img.width, img.naturalHeight || img.height).then(res, rej) };
+    img.onerror = () => { URL.revokeObjectURL(u); rej(new Error("That photo type is not supported here. Save it as a JPG or PNG (or take a screenshot of it) and try again.")) };
+    img.src = u;
+  });
+  if (window.createImageBitmap) return createImageBitmap(file, { imageOrientation: "from-image" }).then(bm => draw(bm, bm.width, bm.height).finally(() => bm.close && bm.close())).catch(() => viaImg());
+  return viaImg();
 }
 
 
