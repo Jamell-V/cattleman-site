@@ -26,7 +26,7 @@
  var hd=document.querySelector("header.site"),bar=hd&&hd.querySelector(".hbar");if(!bar||!window.CATS)return;var B=window.BASE||"";
  var ic=function(d){return '<svg class="ico" viewBox="0 0 24 24" width="25" height="25" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+d+'</svg>'};
  var mb=document.createElement("button");mb.className="iconbtn hmenu";mb.setAttribute("aria-label","Open menu");mb.setAttribute("aria-expanded","false");mb.innerHTML=ic('<path d="M4 7h16M4 12h16M4 17h16"/>');bar.insertBefore(mb,bar.firstChild);
- var ha=bar.querySelector(".hact"),u=document.createElement("a");u.className="iconbtn huser";u.href="https://wa.me/260766127803";u.target="_blank";u.rel="noopener";u.setAttribute("aria-label","Chat with us");u.innerHTML=ic('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.400 3.600-7 8-7s8 2.600 8 7"/>');
+ var ha=bar.querySelector(".hact"),u=document.createElement("button");u.className="iconbtn huser";u.id="hUser";u.setAttribute("aria-label","Account");u.innerHTML=ic('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.400 3.600-7 8-7s8 2.600 8 7"/>');
  var cart=ha&&ha.querySelector("#hCart");if(ha)ha.insertBefore(u,cart||null);
  var L=function(h,t,c){return '<a class="'+(c||"")+'" href="'+B+h+'">'+t+'</a>'};
  var d=document.createElement("div");d.className="drw";d.hidden=true;
@@ -40,6 +40,49 @@
  mb.addEventListener("click",op);d.querySelector(".dscrim").addEventListener("click",cl);d.querySelector(".dx").addEventListener("click",cl);
  d.addEventListener("click",function(e){var a=e.target.closest("a");if(a&&a.getAttribute("href").charAt(0)!=="#")setTimeout(cl,50)});
  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!d.hidden)cl()});
+}catch(e){}})();
+
+/* Customer accounts: create account / log in (stored in Supabase through safe functions, passwords are hashed) */
+(function(){try{
+ var C=window.CATTLEMAN||{},btn=document.getElementById("hUser");if(!btn)return;
+ var ls={g:function(k){try{return localStorage.getItem(k)}catch(e){return null}},s:function(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+ var tok=ls.g("cm_ct"),usr=null;try{usr=JSON.parse(ls.g("cm_cu")||"null")}catch(e){}
+ function rpc(fn,body){if(!C.supabaseUrl||!C.anonKey)return Promise.reject(new Error("off"));var h={apikey:C.anonKey,"Content-Type":"application/json"};if(C.anonKey.indexOf("sb_")!==0)h.Authorization="Bearer "+C.anonKey;
+  return fetch(C.supabaseUrl+"/rest/v1/rpc/"+fn,{method:"POST",headers:h,body:JSON.stringify(body)}).then(function(r){if(!r.ok)throw new Error("net");return r.json()})}
+ function esc(x){return String(x==null?"":x).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+ function mark(){btn.classList.toggle("in",!!usr);btn.setAttribute("aria-label",usr?"Account: "+usr.name:"Log in or create account");window.CM_USER=usr}
+ mark();
+ if(tok)rpc("cust_me",{t:tok}).then(function(r){if(r&&r.error){tok=null;usr=null;ls.s("cm_ct",null);ls.s("cm_cu",null)}else if(r&&r.email){usr=r;ls.s("cm_cu",JSON.stringify(r))}mark()}).catch(function(){});
+ var ov=document.createElement("div");ov.className="acc";ov.hidden=true;document.body.appendChild(ov);var mode="login";
+ function close(){ov.classList.remove("on");document.body.classList.remove("lock");setTimeout(function(){ov.hidden=true},220)}
+ function open(){draw();ov.hidden=false;document.body.classList.add("lock");requestAnimationFrame(function(){ov.classList.add("on")})}
+ function draw(msg){
+  var h='<div class="ascrim" data-x></div><div class="apan" role="dialog" aria-label="Account"><button class="ax" data-x aria-label="Close">×</button>';
+  if(usr){h+='<div class="aav">'+esc((usr.name||"?").charAt(0).toUpperCase())+'</div><h3>Hi, '+esc((usr.name||"").split(" ")[0])+'</h3><p class="asub">'+esc(usr.email)+'</p>'+
+   '<form id="aProf" novalidate><label>Your name<input id="aN" value="'+esc(usr.name)+'" maxlength="60" autocomplete="name"></label><label>Phone number<input id="aP" value="'+esc(usr.phone||"")+'" maxlength="30" inputmode="tel" autocomplete="tel" placeholder="e.g. 0977 000000"></label><p class="aer" id="aE">'+(msg||"")+'</p><button class="abtn" type="submit">Save details</button></form><button class="alink" id="aOut">Log out</button>'}
+  else{h+='<h3>'+(mode==="login"?"Welcome back":"Create your account")+'</h3><p class="asub">'+(mode==="login"?"Log in to your CATTLEMAN account.":"Save your details for faster ordering.")+'</p>'+
+   '<div class="atabs"><button type="button" data-m="login" class="'+(mode==="login"?"on":"")+'">Log in</button><button type="button" data-m="signup" class="'+(mode==="signup"?"on":"")+'">Create account</button></div>'+
+   '<form id="aForm" novalidate>'+(mode==="signup"?'<label>Full name<input id="aN" maxlength="60" autocomplete="name"></label><label>Phone number<input id="aP" maxlength="30" inputmode="tel" autocomplete="tel" placeholder="e.g. 0977 000000"></label>':'')+
+   '<label>Email<input id="aM" type="email" maxlength="120" autocomplete="email" inputmode="email"></label><label>Password<input id="aW" type="password" maxlength="72" autocomplete="'+(mode==="login"?"current-password":"new-password")+'" placeholder="'+(mode==="signup"?"At least 6 characters":"")+'"></label>'+
+   '<p class="aer" id="aE">'+(msg||"")+'</p><button class="abtn" type="submit">'+(mode==="login"?"Log in":"Create account")+'</button></form>'+(mode==="login"?'<p class="anote">Forgot your password? Message us on WhatsApp and we will help you.</p>':'')}
+  ov.innerHTML=h+'</div>'}
+ function err(m){var e=document.getElementById("aE");if(e)e.textContent=m}
+ function session(r){tok=r.token;usr={name:r.name,email:r.email,phone:r.phone||""};ls.s("cm_ct",tok);ls.s("cm_cu",JSON.stringify(usr));mark();draw()}
+ ov.addEventListener("click",function(e){var t=e.target;if(t.hasAttribute("data-x")){close();return}
+  if(t.dataset&&t.dataset.m){mode=t.dataset.m;draw();return}
+  if(t.id==="aOut"){rpc("cust_logout",{t:tok}).catch(function(){});tok=null;usr=null;ls.s("cm_ct",null);ls.s("cm_cu",null);mark();mode="login";draw()}});
+ ov.addEventListener("submit",function(e){e.preventDefault();var f=e.target,b=f.querySelector(".abtn");
+  if(f.id==="aProf"){b.disabled=true;rpc("cust_update",{r:{t:tok,name:document.getElementById("aN").value.trim(),phone:document.getElementById("aP").value.trim()}}).then(function(r){b.disabled=false;if(r&&r.error){err("Please log in again.");return}usr=r;ls.s("cm_cu",JSON.stringify(r));mark();draw("Saved.")}).catch(function(){b.disabled=false;err("Could not save. Check your connection.")});return}
+  var m=(document.getElementById("aM").value||"").trim(),w=document.getElementById("aW").value||"",nm=mode==="signup"?document.getElementById("aN").value.trim():"",ph=mode==="signup"?document.getElementById("aP").value.trim():"";
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(m))return err("Enter a valid email address.");
+  if(mode==="signup"&&nm.length<2)return err("Enter your name.");
+  if(w.length<6)return err(mode==="signup"?"Password must be at least 6 characters.":"Enter your password.");
+  b.disabled=true;b.textContent="Please wait...";
+  rpc(mode==="login"?"cust_login":"cust_signup",{r:{email:m,password:w,name:nm,phone:ph}}).then(function(r){
+   if(r&&r.token){session(r);return}b.disabled=false;b.textContent=mode==="login"?"Log in":"Create account";
+   err(r&&r.error==="exists"?"That email already has an account. Try logging in.":r&&r.error==="bad"?"Wrong email or password.":"Something went wrong. Try again.")}).catch(function(e){b.disabled=false;b.textContent=mode==="login"?"Log in":"Create account";err(e&&e.message==="off"?"Accounts are not available yet.":"Accounts are not set up yet. Please try again later.")})});
+ document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!ov.hidden)close()});
+ btn.addEventListener("click",function(){open()});
 }catch(e){}})();
 /* On phones, hand WhatsApp and social links straight to their apps. Opening them in a new tab flashes a small box. */
 document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[target="_blank"]');
