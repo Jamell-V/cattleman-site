@@ -283,16 +283,17 @@ Promise.all([get("products?select=*&active=eq.true&order=sort.asc"),get("setting
  function start(){clearInterval(tm);if(n>1)tm=setInterval(function(){if(!document.hidden)go(cur+1,1)},8000)}
  window.renderRvSlider=function(){
   var R=window.REVIEWS||{},P=window.P||[],nm={};P.forEach(function(p){nm[p.id]=p.n});
-  var all=[];Object.keys(R).forEach(function(pid){(R[pid]||[]).forEach(function(r){if(r&&r.rating)all.push({r:r,p:nm[pid]||""})})});
+  var all=[];Object.keys(R).forEach(function(pid){(R[pid]||[]).forEach(function(r){if(r&&r.rating)all.push({r:r,p:nm[pid]||"",pid:pid})})});
   all.sort(function(a,b){return new Date(b.r.at)-new Date(a.r.at)});
   var key=JSON.stringify(all.map(function(x){return x.r.id}));if(key===sig)return;sig=key;
   n=all.length;sec.hidden=!n;if(!n){clearInterval(tm);return}
-  trk.innerHTML=all.map(function(x){var r=x.r;return '<article class="rvc"><div class="rvbx">'+stars(r.rating)+(r.body?'<p>“'+esc(r.body)+'”</p>':'')+'<b>'+esc(r.name)+'</b>'+(x.p?'<small>on '+esc(x.p)+'</small>':'')+'</div></article>'}).join("");
+  trk.innerHTML=all.map(function(x){var r=x.r;return '<article class="rvc"><a class="rvbx rvlink" href="products/'+encodeURIComponent(x.pid)+'.html#rv-'+encodeURIComponent(r.id)+'" aria-label="Open this review on the product page">'+stars(r.rating)+(r.body?'<p>“'+esc(r.body)+'”</p>':'')+'<b>'+esc(r.name)+'</b>'+(x.p?'<small>on '+esc(x.p)+'</small>':'')+'<span class="rvgo">See it on the product page →</span></a></article>'}).join("");
   dots.innerHTML=n>1?all.map(function(x,i){return '<button type="button" aria-label="Review '+(i+1)+'"></button>'}).join(""):"";
   cur=0;go(0)};
  dots.addEventListener("click",function(e){var b=e.target.closest("button");if(!b)return;go([].indexOf.call(dots.children,b))});
  var x0=null;vp.addEventListener("touchstart",function(e){x0=e.touches[0].clientX},{passive:true});
- vp.addEventListener("touchend",function(e){if(x0==null)return;var dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>40)go(cur+(dx<0?1:-1))});
+ vp.addEventListener("touchend",function(e){if(x0==null)return;var dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>40){sw=Date.now();go(cur+(dx<0?1:-1))}});
+ var sw=0;trk.addEventListener("click",function(e){if(Date.now()-sw<400)e.preventDefault()},true);
  window.renderRvSlider();setTimeout(window.renderRvSlider,1500);
 }catch(e){}})();
 

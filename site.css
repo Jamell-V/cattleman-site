@@ -1383,3 +1383,8 @@ html:not(.ready) .nlband,html:not(.ready) footer{display:none!important}
 #toTop.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
 html body .drw .dnav a{font-family:var(--tc)!important;font-weight:600!important;font-size:32px!important;letter-spacing:.03em!important;text-transform:uppercase!important;-webkit-text-stroke:0!important;padding:18px 2px!important}
 html body footer#contact .facc summary.faqs{text-transform:none}
+
+/* review links */
+html body .rvbx.rvlink{text-decoration:none;color:inherit;cursor:pointer}
+html body .rvgo{font-family:var(--tc);text-transform:uppercase;letter-spacing:.05em;font-size:17px;font-weight:600;color:#7a2218;border-bottom:2px solid #7a2218;padding-bottom:1px;margin-top:4px}
+html body .rvi.rvhi{outline:3px solid #7a2218;outline-offset:6px;border-radius:6px;transition:outline-color .4s}

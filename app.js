@@ -557,7 +557,7 @@ function rvStat(pid){var l=rvList(pid),n=l.length;if(!n)return null;var s=0;l.fo
 function starsHTML(avg){var f=Math.round(avg*2)/2,h="";for(var i=1;i<=5;i++)h+='<i class="'+(f>=i?"f":f>=i-.5?"h":"e")+'"></i>';return '<span class="stars" aria-hidden="true">'+h+'</span>'}
 function rvLine(p,link){var s=rvStat(p.id);if(!s)return "";var t='<span class="rate">'+starsHTML(s.avg)+'<small>'+s.avg.toFixed(1)+' ('+s.n+')</small></span>';return link?'<a class="rate lnk" href="#reviews" data-rvgo aria-label="'+s.avg.toFixed(1)+' out of 5 stars, '+s.n+' reviews">'+starsHTML(s.avg)+'<small>'+s.avg.toFixed(1)+' · '+s.n+' review'+(s.n>1?'s':'')+'</small></a>':t}
 function rvDate(a){try{return new Date(a).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})}catch(e){return ""}}
-function rvItem(r){var ph=(RV.ph[r.id]||[]);return '<article class="rvi"><div class="rvt"><span class="av">'+esc((r.name||"?").trim().charAt(0).toUpperCase())+'</span><div><b>'+esc(r.name)+'</b><small>'+rvDate(r.at)+'</small></div>'+starsHTML(r.rating)+'</div>'+(r.body?'<p>'+esc(r.body)+'</p>':'')+
+function rvItem(r){var ph=(RV.ph[r.id]||[]);return '<article class="rvi" id="rv-'+esc(r.id)+'"><div class="rvt"><span class="av">'+esc((r.name||"?").trim().charAt(0).toUpperCase())+'</span><div><b>'+esc(r.name)+'</b><small>'+rvDate(r.at)+'</small></div>'+starsHTML(r.rating)+'</div>'+(r.body?'<p>'+esc(r.body)+'</p>':'')+
  (ph.length?'<div class="rvp">'+ph.map(function(u){return '<button type="button" data-rvimg="'+esc(u)+'" aria-label="View photo"><img src="'+esc(u)+'" alt="Customer photo" loading="lazy"></button>'}).join("")+'</div>':(r.np?'<div class="rvp"><span class="rvl">'+r.np+' photo'+(r.np>1?'s':'')+'…</span></div>':''))+'</article>'}
 function rvSection(p){var l=rvList(p.id),s=rvStat(p.id),mx=window.RVMAX==null||isNaN(window.RVMAX)?3:window.RVMAX,show=(RV.all||mx<1)?l:l.slice(0,mx);
  var sum=s?'<div class="rvsum"><b>'+s.avg.toFixed(1)+'</b>'+starsHTML(s.avg)+'<small>'+s.n+' review'+(s.n>1?'s':'')+'</small></div>':'<p class="rvno">No reviews yet. Be the first to share how it fits and feels.</p>';
@@ -729,3 +729,8 @@ window.addEventListener("pageshow",clr);window.addEventListener("pagehide",clr)}
  document.addEventListener("visibilitychange",function(){if(document.hidden)off()});
  addEventListener("scroll",function(){if(s>1&&gm){var r=gm.getBoundingClientRect();if(r.bottom<60||r.top>innerHeight-60)off()}},{passive:true});
 })();
+
+/* Opened from a home-page review: show that exact review on the product page */
+(function(){var m=/^#rv-(.+)$/.exec(location.hash);if(!m)return;var id=decodeURIComponent(m[1]),t=0,iv=setInterval(function(){t++;var el=document.getElementById("rv-"+id);
+ if(!el){var more=document.querySelector("[data-rvall]");if(more)more.click();if(t>50)clearInterval(iv);return}
+ clearInterval(iv);var go=function(){var y=el.getBoundingClientRect().top+window.scrollY-110;window.scrollTo({top:Math.max(0,y),behavior:"auto"});el.classList.add("rvhi");setTimeout(function(){el.classList.remove("rvhi")},3500)};go();setTimeout(function(){var e2=document.getElementById("rv-"+id);if(e2){el=e2;go()}},700)},200)})();
