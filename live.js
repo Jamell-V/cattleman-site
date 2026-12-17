@@ -1,3 +1,25 @@
+/* Desktop drop-down menus under Men and Women (hover, focus or tap). Phones keep the simple links. */
+(function(){try{
+ var hd=document.querySelector("header.site");if(!hd||!window.CATS)return;
+ var B=window.BASE||"",pn=document.createElement("div");pn.className="mm";pn.setAttribute("role","region");pn.hidden=true;hd.appendChild(pn);
+ function L(h,t){return '<a href="'+B+h+'">'+t+'</a>'}
+ function build(g,label){
+  var cats=CATS.filter(function(c){return c.id!=="kids"});
+  var col1='<div class="mc"><h4>Shop '+label+'</h4>'+L("collections/"+g+".html","Shop all "+label)+L("collections/best-sellers.html","Best sellers")+L("collections/preorder.html","Pre-order")+'</div>';
+  var col2='<div class="mc"><h4>Categories</h4>'+cats.map(function(c){return L("collections/"+c.id+".html",c.n)}).join("")+'</div>';
+  var feat=cats.filter(function(c){return c.img&&!/^\s*$/.test(c.img)&&c.id!=="shirts"}).slice(0,3).map(function(c){return '<a class="mf" href="'+B+'collections/'+c.id+'.html"><span style="background-image:url(\''+B+c.img+'\')"></span><b>'+c.s+'</b></a>'}).join("");
+  return '<div class="mi">'+col1+col2+'<div class="mc mfs"><h4>Featured</h4><div class="mfr">'+feat+'</div></div></div>'}
+ var cur=null,t;
+ function open(a){clearTimeout(t);var g=a.getAttribute("data-nav");if(g!=="men"&&g!=="women")return close();
+  if(cur!==g){pn.innerHTML=build(g,a.textContent.trim());cur=g}pn.hidden=false;[].forEach.call(hd.querySelectorAll("nav.main a"),function(x){x.classList.toggle("mo",x===a)})}
+ function close(){clearTimeout(t);t=setTimeout(function(){pn.hidden=true;cur=null;[].forEach.call(hd.querySelectorAll("nav.main a.mo"),function(x){x.classList.remove("mo")})},120)}
+ [].forEach.call(hd.querySelectorAll("nav.main a"),function(a){
+  a.addEventListener("mouseenter",function(){if(innerWidth>=900)open(a)});
+  a.addEventListener("focus",function(){if(innerWidth>=900)open(a)})});
+ hd.addEventListener("mouseleave",close);pn.addEventListener("mouseenter",function(){clearTimeout(t)});
+ document.addEventListener("keydown",function(e){if(e.key==="Escape"){pn.hidden=true;cur=null}});
+ addEventListener("resize",function(){if(innerWidth<900){pn.hidden=true;cur=null}});
+}catch(e){}})();
 /* On phones, hand WhatsApp and social links straight to their apps. Opening them in a new tab flashes a small box. */
 document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest('a[target="_blank"]');
  if(a&&window.matchMedia&&matchMedia("(pointer:coarse)").matches&&/^https:\/\/(www\.)?(wa\.me|api\.whatsapp\.com|instagram\.com|facebook\.com|tiktok\.com)\//i.test(a.href))a.removeAttribute("target")},true);

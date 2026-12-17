@@ -910,3 +910,20 @@ html section{padding-block:max(52px,5vw)}
 /* nothing touches the screen edges */
 html main,html section,html footer .wrap,html .shead,html #grid,html .grid{box-sizing:border-box}
 html #grid,html .grid{padding-inline:2px}
+/* drop-down menus */
+html header.site{position:sticky}
+.mm{position:absolute;left:0;right:0;top:100%;background:#fbf8f3;border-bottom:1px solid #e4dccd;box-shadow:0 22px 40px -18px rgba(43,38,35,.28);z-index:60;animation:mmIn .18s ease both}
+.mm[hidden]{display:none}
+@keyframes mmIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.mm .mi{max-width:1240px;margin:auto;padding:30px 0 36px;display:grid;grid-template-columns:1fr 1fr 2.2fr;gap:48px;box-sizing:border-box}
+.mm h4{font-size:13px;font-weight:900;letter-spacing:.16em;text-transform:uppercase;color:#8a5a36;margin:0 0 14px}
+.mm .mc a{display:block;padding:7px 0;font-size:18px;font-weight:800;color:#2b2623;text-decoration:none;width:max-content;max-width:100%;position:relative}
+.mm .mc a::after{content:"";position:absolute;left:0;bottom:3px;height:2px;width:100%;background:currentColor;transform:scaleX(0);transform-origin:left;transition:transform .2s}
+.mm .mc a:hover::after{transform:scaleX(1)}
+.mm .mfr{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.mm .mc a.mf{padding:0;width:auto;display:block}
+.mm .mf::after{display:none}
+.mm .mf span{display:block;aspect-ratio:4/5;border-radius:20px;background:#f1f1f0 center/contain no-repeat;margin-bottom:10px}
+.mm .mf b{font-size:16px;font-weight:900}
+nav.main a.mo::after{transform:scaleX(1)!important}
+@media(max-width:899px){.mm{display:none!important}}
