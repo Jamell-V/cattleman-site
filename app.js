@@ -228,7 +228,7 @@ function filtered(){var q=S.q.trim().toLowerCase(),bs=BEST_ON?bestSet():null;
  if(S.sort==="hi")r.sort(function(a,b){return b.price-a.price});
  if(S.sort==="az")r.sort(function(a,b){return a.n.localeCompare(b.n)});
  if(BEST_ON&&S.sort==="feat")r.sort(function(a,b){return a.mix-b.mix});
- if(S.sort==="feat"){var ok=r.filter(function(p){return !p.preorder&&inStock(p)}),rest=r.filter(function(p){return p.preorder||!inStock(p)});r=ok.concat(rest)}
+ if(S.sort==="feat"){var mx=function(a,b){return (a.mix||0)-(b.mix||0)},ok=r.filter(function(p){return !p.preorder&&inStock(p)}).sort(mx),pre=r.filter(function(p){return p.preorder&&!p.sold}).sort(mx),sold=r.filter(function(p){return p.sold||(!p.preorder&&!inStock(p))}).sort(mx);r=ok.concat(pre,sold)}
  return r}
 /* featured mix: 14 in-stock pieces from different categories, reshuffled on every load and every 5 minutes; up to 2 sold-out / pre-order at the bottom */
 var FEAT_N=(function(){var n=+((window.SITE_SETTINGS||{}).layout||{}).featN;return n>0?n:14})(),FEAT_TAIL=2,FEAT=null;/* sold-out pieces shown at the bottom; every real pre-order item is shown */
@@ -240,7 +240,7 @@ function buildFeat(){var live=P.filter(function(p){return !p.preorder&&inStock(p
  out=shuf(out);
  var pre=shuf(P.filter(function(p){return p.preorder&&!p.sold}));
  var tail=shuf(P.filter(function(p){return p.sold||(!p.preorder&&!inStock(p))})).slice(0,FEAT_TAIL);
- out=shuf(out.concat(pre));
+ out=shuf(out).concat(pre);
  FEAT=out.concat(tail)}
 function isDefault(){return CATEGORY!=="all"&&CATEGORY!=="best-sellers"&&!S.nw&&!BEST_ON&&S.cat==="all"&&!S.q.trim()&&!S.g&&!S.pre&&!S.color&&!S.stock&&S.max>=MAXP&&S.sort==="feat"}
 function cardImgs(p){var o=[];p.col.forEach(function(c){(c.img||[]).forEach(function(u){if(u&&o.indexOf(u)<0)o.push(u)})});return o}
