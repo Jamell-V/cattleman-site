@@ -1107,3 +1107,13 @@ html body .nmrow .heart svg{width:24px;height:24px;stroke-width:1.5}
 html body #grid{row-gap:34px!important;column-gap:16px!important}
 html body .card .rate{margin-top:6px!important}
 html body .sws,html body .qa{display:none!important}
+/* drawer: exact Tecovas-style mobile menu */
+html .drw .dpan{background:#fafafa!important;border-radius:0!important;padding:14px 22px 28px!important;width:min(92vw,420px)!important}
+html .drw .dtop{min-height:52px!important;justify-content:flex-start!important}
+html .drw .dx{width:40px;height:40px;border-radius:50%;background:#e9e8e6;color:#555;border:0;display:grid;place-items:center;padding:0;cursor:pointer}
+html .drw .dnav{margin-top:6px!important;border-top:0!important}
+html .drw .dnav a{display:flex;align-items:center;justify-content:space-between;padding:20px 2px!important;border-bottom:1px solid #ececea;font-family:'Nunito','Nunito Sans','Helvetica Neue',Arial,sans-serif;font-size:27px!important;font-weight:400!important;letter-spacing:0!important;text-transform:none!important;color:#141414!important;text-decoration:none;line-height:1.15}
+html .drw .dnav a .darr{flex:none;margin-right:8px}
+html .drw .dlog{margin-top:44px}
+html .drw .dlb{display:block;width:100%;background:#ffa08c;color:#141414;border:0;border-radius:4px;padding:20px 12px;font-family:var(--tc);font-size:22px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;box-shadow:0 1px 3px rgba(0,0,0,.18);cursor:pointer}
+html .drw .dlc{display:block;margin:20px auto 0;background:none;border:0;padding:0 0 2px;border-bottom:2px solid #6b6b6b;font-family:var(--tc);font-size:20px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:#555;cursor:pointer}

@@ -31,15 +31,20 @@
  var cart=ha&&ha.querySelector("#hCart");if(ha)ha.insertBefore(u,cart||null);
  var L=function(h,t,c){return '<a class="'+(c||"")+'" href="'+B+h+'">'+t+'</a>'};
  var d=document.createElement("div");d.className="drw";d.hidden=true;
- d.innerHTML='<div class="dscrim"></div><aside class="dpan" role="dialog" aria-label="Menu"><div class="dtop"><span class="dlogo">CATTLEMAN<sup>™</sup></span><button class="iconbtn dx" aria-label="Close menu">'+ic('<path d="M6 6l12 12M18 6L6 18"/>')+'</button></div>'+
-  '<nav class="dnav">'+L("","Home","big")+L("collections/men.html","Men","big")+L("collections/women.html","Women","big")+L("collections/kids.html","Kids","big")+'</nav>'+
-  '<h4>Shop by category</h4><nav class="dcat">'+CATS.filter(function(c){return c.id!=="kids"}).map(function(c){return L("collections/"+c.id+".html",c.n)}).join("")+L("collections/best-sellers.html","Best sellers")+L("collections/preorder.html","Pre-order")+'</nav>'+
-  '<a class="dwa" href="https://wa.me/260766127803" target="_blank" rel="noopener">Order on WhatsApp</a></aside>';
+ var AR='<svg class="darr" viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg>';
+ var LA=function(h,t,a){return '<a href="'+B+h+'">'+t+(a?AR:"")+'</a>'};
+ d.innerHTML='<div class="dscrim"></div><aside class="dpan" role="dialog" aria-label="Menu"><div class="dtop"><button class="dx" aria-label="Close menu"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>'+
+  '<nav class="dnav">'+LA("","Home")+LA("collections/all.html","New Arrivals")+LA("collections/best-sellers.html","Best Sellers")+LA("collections/men.html","Men",1)+LA("collections/women.html","Women",1)+LA("collections/kids.html","Kids",1)+LA("collections/preorder.html","Pre-order")+'</nav>'+
+  '<div class="dlog"><button type="button" class="dlb" id="dLogin">Log in</button><button type="button" class="dlc" id="dCreate">Create an account</button></div></aside>';
  document.body.appendChild(d);
  function op(){d.hidden=false;document.body.classList.add("lock");mb.setAttribute("aria-expanded","true");requestAnimationFrame(function(){d.classList.add("on")})}
  function cl(){d.classList.remove("on");mb.setAttribute("aria-expanded","false");document.body.classList.remove("lock");setTimeout(function(){d.hidden=true},260)}
  mb.addEventListener("click",op);d.querySelector(".dscrim").addEventListener("click",cl);d.querySelector(".dx").addEventListener("click",cl);
  d.addEventListener("click",function(e){var a=e.target.closest("a");if(a&&a.getAttribute("href").charAt(0)!=="#")setTimeout(cl,50)});
+ function acct(m){cl();setTimeout(function(){var b=document.getElementById("hUser");if(!b)return;b.click();if(m==="signup"&&!window.CM_USER)setTimeout(function(){var t=document.querySelector('.acc [data-m="signup"]');if(t)t.click()},60)},280)}
+ d.querySelector("#dLogin").addEventListener("click",function(){acct("login")});d.querySelector("#dCreate").addEventListener("click",function(){acct("signup")});
+ var dl=d.querySelector(".dlog");function lab(){var u=window.CM_USER;d.querySelector("#dLogin").textContent=u?"My account":"Log in";d.querySelector("#dCreate").style.display=u?"none":""}
+ mb.addEventListener("click",lab);
  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!d.hidden)cl()});
 }catch(e){}})();
 
