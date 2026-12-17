@@ -1039,3 +1039,23 @@ html body .tile .lab{overflow:visible!important}
  html body footer#contact .fgrid>*{min-width:0}
  html body footer#contact .fb{grid-column:1/-1}
  html body footer#contact a,html body footer#contact .l,html body footer#contact li{font-size:19px!important;overflow-wrap:anywhere;text-align:left}}
+/* Men / Women tiles, rust panel */
+html body .duo2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:6px 0 0}
+html body .duo2 .dt{display:block;text-decoration:none;color:#111}
+html body .duo2 .dim{display:block;aspect-ratio:3/4;border-radius:8px;background:#ddd center/cover no-repeat;filter:grayscale(1) contrast(1.05)}
+html body .duo2 b{display:block;text-align:center;margin-top:14px;font-family:var(--tc);font-size:26px;font-weight:600;text-transform:uppercase;text-decoration:underline;text-underline-offset:5px;letter-spacing:.02em}
+html body #gender{padding-block:30px 10px}
+html body .rustp{background:var(--rust);color:#fff;text-align:center;padding:64px 22px 68px;width:calc(100vw/.9);margin-left:50%;transform:translateX(-50%)}
+@media(min-width:701px){html body .rustp{width:100vw}}
+html body .rustp .rin{max-width:640px;margin:auto}
+html body .rustp h2{font-family:var(--ts)!important;font-weight:400!important;font-size:clamp(38px,9.5vw,60px)!important;line-height:1.05!important;color:#fff!important;margin:0 0 16px}
+html body .rustp p{font-size:clamp(18px,4.6vw,22px);font-weight:600;line-height:1.45;margin:0 0 28px;color:#fff}
+html body .rustp .rbtn{display:flex;justify-content:center;align-items:center;height:64px;border:2px solid #fff;border-radius:14px;color:#fff;text-decoration:none;font-family:var(--tc);font-weight:700;font-size:25px;letter-spacing:.03em;text-transform:uppercase}
+/* product + collection pages: same typography */
+html body.pp .pinfo h1{font-family:var(--ts)!important;font-weight:400!important;font-size:clamp(40px,10vw,60px)!important;line-height:1.04!important}
+html body.pp .pinfo .price,html body.pp .opt .row b,html body.pp .eyebrow{font-family:var(--tc)!important}
+html body.pp .pinfo .price{font-size:34px!important;font-weight:600!important}
+html body.pp .opt .row b{font-size:24px!important;font-weight:600!important;text-transform:uppercase}
+html body.pp .btn{font-family:var(--tc)!important;font-size:24px!important;font-weight:700!important;text-transform:uppercase;letter-spacing:.03em}
+html body.pp .btn-dark{background:var(--rust)!important}
+html body footer#contact{margin-top:0!important}html body main{padding-bottom:0!important;margin-bottom:0!important}html body .rustp{margin-bottom:0!important}
