@@ -1117,3 +1117,12 @@ html .drw .dnav a .darr{flex:none;margin-right:8px}
 html .drw .dlog{margin-top:44px}
 html .drw .dlb{display:block;width:100%;background:#ffa08c;color:#141414;border:0;border-radius:4px;padding:20px 12px;font-family:var(--tc);font-size:22px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;box-shadow:0 1px 3px rgba(0,0,0,.18);cursor:pointer}
 html .drw .dlc{display:block;margin:20px auto 0;background:none;border:0;padding:0 0 2px;border-bottom:2px solid #6b6b6b;font-family:var(--tc);font-size:20px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:#555;cursor:pointer}
+/* no black flash / black round background on tap */
+html .heart:active,html .cat:active,html .cat[aria-pressed=false]:active,html .chip:active,html .pill:active,html #chips button:active{background:transparent!important;color:inherit!important;border-color:inherit!important;transform:none!important}
+html .heart:active{background:transparent!important}
+html .cat:active .c{color:inherit!important}
+html .cat[aria-pressed=true]:active{background:transparent!important;color:#141414!important}
+html .nmrow .heart,html .nmrow .heart:active,html .nmrow .heart:focus{background:transparent!important;box-shadow:none!important;outline:none!important}
+html body #shop .card .nm a:active,html body #shop .card .nm a:focus,html body .card .nm a:active,html body .card .nm a:focus{background:transparent!important;box-shadow:none!important;outline:none!important;color:inherit!important}
+html .tile:active .circ,html .tile:focus .circ{background:inherit}
+html body #shop .card .nm a.pp,html body .card .nm a.pp{background:transparent!important;color:inherit!important;border-color:transparent!important}

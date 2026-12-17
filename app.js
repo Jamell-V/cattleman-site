@@ -168,8 +168,9 @@ $("#storyArt").insertAdjacentHTML("afterbegin",'<div class="a1">'+art("hat","#bd
 $("#tiles").innerHTML=CATS.map(function(c){var n=P.filter(function(p){return p.cat===c.id}).length;
  return '<button class="tile" data-cat="'+c.id+'" style="--t:'+c.t+'" aria-label="Shop '+c.n+'"><span class="im"><span class="art'+(c.img?" photo":"")+'">'+(c.img?'<img src="'+(/^(https?:|data:)/.test(c.img)?c.img:BASE+c.img)+'" alt="" loading="lazy" decoding="async">':art(c.ty,c.c,c.a,c.o))+'</span></span><span class="lab"><span><b>'+c.n+'</b><small>'+n+' '+tx("tilePieces","pieces")+'</small></span><span class="circ">'+ic("arrow")+'</span></span></button>'}).join("");
 /* category chips */
-function renderChips(){var all=[{id:"all",s:(CATEGORY==="all"||CATEGORY==="best-sellers")?"All":tx("featChip","Featured")}].concat(CATS);
- var row=$("#cats"),at=row.scrollLeft;try{if(!row.firstChild){at=+sessionStorage.getItem("cm_row")||0;sessionStorage.removeItem("cm_row")}}catch(e){}row.innerHTML=all.map(function(c){return '<button class="cat" data-chip="'+c.id+'" aria-pressed="'+(S.cat===c.id)+'"><span class="c">'+ic(c.id==="fav"?"heart":"c_"+c.id)+'</span>'+c.s+'</button>'}).join("");row.scrollLeft=at;var on=row.querySelector('[aria-pressed="true"]');if(on){var a=on.getBoundingClientRect(),b=row.getBoundingClientRect();if(a.right>b.right+1)row.scrollLeft+=a.right-b.right+4;else if(a.left<b.left-1)row.scrollLeft-=b.left-a.left+4}}
+var HVIEW="all";
+function renderChips(){var all=IS_HOME?[{id:"all",s:tx("featChip","Featured")},{id:"new",s:"New Arrivals"},{id:"best",s:"Best Sellers"}]:[{id:"all",s:(CATEGORY==="all"||CATEGORY==="best-sellers")?"All":tx("featChip","Featured")}].concat(CATS);
+ var row=$("#cats"),at=row.scrollLeft;try{if(!row.firstChild){at=+sessionStorage.getItem("cm_row")||0;sessionStorage.removeItem("cm_row")}}catch(e){}row.innerHTML=all.map(function(c){return '<button class="cat" data-chip="'+c.id+'" aria-pressed="'+(IS_HOME?HVIEW===c.id:S.cat===c.id)+'">'+(IS_HOME?'':'<span class="c">'+ic(c.id==="fav"?"heart":"c_"+c.id)+'</span>')+c.s+'</button>'}).join("");row.scrollLeft=at;var on=row.querySelector('[aria-pressed="true"]');if(on){var a=on.getBoundingClientRect(),b=row.getBoundingClientRect();if(a.right>b.right+1)row.scrollLeft+=a.right-b.right+4;else if(a.left<b.left-1)row.scrollLeft-=b.left-a.left+4}}
 /* colour pills */
 (function(){var fam={};P.forEach(function(p){p.col.forEach(function(c){fam[c.f]=1})});
  $("#colors").innerHTML=Object.keys(fam).sort().map(function(f){return '<button class="pill" data-color="'+f+'" aria-pressed="false">'+f+'</button>'}).join("")})();
@@ -215,6 +216,7 @@ function filtered(){var q=S.q.trim().toLowerCase(),bs=BEST_ON?bestSet():null;
  var r=P.filter(function(p){
   if(bs&&bs.indexOf(p)<0)return false;
   if(S.pre&&!p.preorder)return false;
+  if(S.nw&&!p.isNew)return false;
   if(S.g&&(p.genders||[]).indexOf(S.g)<0)return false;
   if(S.cat==="fav"){if(wish.indexOf(p.id)<0)return false}else if(S.cat!=="all"&&p.cat!==S.cat)return false;
   if(p.price>S.max)return false;
@@ -239,7 +241,7 @@ function buildFeat(){var live=P.filter(function(p){return !p.preorder&&inStock(p
  var tail=P.filter(function(p){return p.preorder&&!p.sold}).sort(function(a,b){return String(b.up||"").localeCompare(String(a.up||""))})
   .concat(shuf(P.filter(function(p){return p.sold||(!p.preorder&&!inStock(p))})).slice(0,FEAT_TAIL));
  FEAT=out.concat(tail)}
-function isDefault(){return CATEGORY!=="all"&&CATEGORY!=="best-sellers"&&S.cat==="all"&&!S.q.trim()&&!S.g&&!S.pre&&!S.color&&!S.stock&&S.max>=MAXP&&S.sort==="feat"}
+function isDefault(){return CATEGORY!=="all"&&CATEGORY!=="best-sellers"&&!S.nw&&!BEST_ON&&S.cat==="all"&&!S.q.trim()&&!S.g&&!S.pre&&!S.color&&!S.stock&&S.max>=MAXP&&S.sort==="feat"}
 function cardHTML(p){
  var ci=coverCi(p);if(S.color)p.col.some(function(c,i){if(c.f===S.color&&c.img&&c.img[0]){ci=i;return true}return false});
  var liked=wish.indexOf(p.id)>-1;
@@ -253,14 +255,14 @@ function cardHTML(p){
  '</div></article>'}
 var LIM=12,LIMSIG="";
 function render(){var def=isDefault(),r;if(def){if(!FEAT||!FEAT.length)buildFeat();r=FEAT.filter(function(p){return byId[p.id]});if(!r.length){FEAT=null;def=false;r=filtered()}}else r=filtered();
- var sig=JSON.stringify([S.cat,S.q,S.g,S.sort,S.max,S.color,S.stock,S.pre]);if(sig!==LIMSIG){LIMSIG=sig;LIM=12}var paged=!!document.querySelector("#shop .shead h1")&&r.length>LIM,rr=paged?r.slice(0,LIM):r;
+ var sig=JSON.stringify([S.cat,S.nw,BEST_ON,S.q,S.g,S.sort,S.max,S.color,S.stock,S.pre]);if(sig!==LIMSIG){LIMSIG=sig;LIM=12}var paged=!!document.querySelector("#shop .shead h1")&&r.length>LIM,rr=paged?r.slice(0,LIM):r;
  $("#grid").innerHTML=r.length?rr.map(cardHTML).join(""):(S.g==="kids"?'<div class="empty"><b>Kids range coming soon</b>We are adding Western wear for little cowboys and cowgirls. Ask us on WhatsApp for what is available.<br><br><a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/'+CONFIG.wa+'?text='+encodeURIComponent("Hello CATTLEMAN™! Do you have anything for kids?")+'">Ask on WhatsApp</a></div>':'<div class="empty"><b>No pieces match</b>Try a different search or clear the filters.<br><br><button class="btn btn-line" id="clr">Clear filters</button></div>');
  $("#count").textContent=def?tx("freshLine","A fresh mix for you · pick a category to see everything"):r.length+" piece"+(r.length===1?"":"s")+(S.cat!=="all"?" in "+(S.cat==="fav"?{n:"favourites"}:catById[S.cat]).n:"");
  var mb=$("#moreBtn");if(mb)mb.remove();if(paged){var left=r.length-LIM;$("#grid").insertAdjacentHTML("afterend",'<button type="button" class="more" id="moreBtn">Show '+Math.min(left,12)+' more item'+(Math.min(left,12)===1?"":"s")+'</button>')}
  if(document.querySelector("#shop .shead h1"))$("#count").textContent=r.length+" result"+(r.length===1?"":"s");
  renderChips()}
 setInterval(function(){if(!document.hidden&&isDefault()){FEAT=null;var g=$("#grid");g.style.transition="opacity .35s";g.style.opacity=0;setTimeout(function(){render();g.style.opacity=1},360)}},300000);
-function setCat(id,scroll){S.cat=id;render();if(scroll)$("#shop").scrollIntoView({behavior:"smooth"})}
+function setCat(id,scroll){if(IS_HOME&&(id==="all"||id==="new"||id==="best")){S.cat="all";S.nw=id==="new";BEST_ON=id==="best";HVIEW=id}else{S.cat=id}render();if(scroll)$("#shop").scrollIntoView({behavior:"smooth"})}
 function resetF(){S={g:S.g,q:"",cat:"all",sort:"feat",max:MAXP,color:"",stock:false};$("#q").value="";$("#sort").value="feat";$("#maxp").value=MAXP;$("#maxv").textContent=money(MAXP);$$("#colors .pill").forEach(function(b){b.setAttribute("aria-pressed","false")});$("#stock").setAttribute("aria-pressed","false");render()}
 
 $("#q").addEventListener("input",function(e){S.q=e.target.value;render()});
