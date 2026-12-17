@@ -11,35 +11,45 @@ function load(src,cb){
   o.onload=function(){srcs[src]=o;cb(o)};
   o.onerror=function(){if(!again&&!/^(data|blob):/.test(u))tryIt(u+(u.indexOf("?")<0?"?":"&")+"cors=1",1);else cb(null)};o.src=u};
  tryIt(src)}
-/* a thin strip from one side of the photo, smoothed, then stretched over the gap on that side */
-function strip(x,o,sx,sy,sw,sh,dx,dy,dw,dh,across){
- var s=document.createElement("canvas");s.width=across?12:1;s.height=across?1:12;
- var g=s.getContext("2d");g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";g.drawImage(o,sx,sy,sw,sh,0,0,s.width,s.height);
- x.drawImage(s,dx,dy,dw,dh)}
+/* Fit a photo to a frame shape with nothing invented: a near fit is trimmed by a sliver of its own edge; otherwise the
+   photo's own background carries on (plain colour for plain backgrounds, a thin strip of the real edge for textured ones).
+   No blur, no mirrored product, no soft edges. */
 function compose(o,R,cb){
- var nw=o.naturalWidth,nh=o.naturalHeight,k=nw/nh,W,H,dw,dh,dx,dy;
- if(k>R){W=Math.min(nw,1400);dw=W;dh=W/k;H=W/R}else{H=Math.min(nh,1400);dh=H;dw=H*k;W=H*R}
- W=Math.round(W);H=Math.round(H);dx=(W-dw)/2;dy=(H-dh)/2;
- var c=document.createElement("canvas");c.width=W;c.height=H;var x=c.getContext("2d");
- x.imageSmoothingEnabled=true;x.imageSmoothingQuality="high";x.fillStyle="#fff";x.fillRect(0,0,W,H);
- var t=Math.max(1,Math.round(Math.min(nw,nh)*.03)),tall=dy>.5,o2=Math.ceil(Math.max(2,(tall?dh:dw)*.02))+2; /* the background runs under the softened edge */
- if(tall){strip(x,o,0,0,nw,t,0,0,W,dy+o2,1);strip(x,o,0,nh-t,nw,t,0,dy+dh-o2,W,H-dy-dh+o2,1)}
- else{strip(x,o,0,0,t,nh,0,0,dx+o2,H,0);strip(x,o,nw-t,0,t,nh,dx+dw-o2,0,W-dx-dw+o2,H,0)}
- /* the photo itself, its two joining edges softened into the background */
- var p=document.createElement("canvas");p.width=Math.max(1,Math.round(dw));p.height=Math.max(1,Math.round(dh));
- var q=p.getContext("2d");q.imageSmoothingQuality="high";q.drawImage(o,0,0,p.width,p.height);
- var len=tall?p.height:p.width,f=Math.min(.45,Math.max(2,len*.02)/len),gr=tall?q.createLinearGradient(0,0,0,len):q.createLinearGradient(0,0,len,0);
- gr.addColorStop(0,"rgba(0,0,0,0)");gr.addColorStop(f,"#000");gr.addColorStop(1-f,"#000");gr.addColorStop(1,"rgba(0,0,0,0)");
- q.globalCompositeOperation="destination-in";q.fillStyle=gr;q.fillRect(0,0,p.width,p.height);
- x.drawImage(p,dx,dy,dw,dh);
- c.toBlob(function(b){cb(b?URL.createObjectURL(b):null)},"image/jpeg",.92)}
+ var nw=o.naturalWidth,nh=o.naturalHeight,k=nw/nh,c=document.createElement("canvas"),g,cf=k>R?1-R/k:1-k/R;
+ if(cf<=.15){var sw,sh,sx,sy,kk;if(k>R){sh=nh;sw=Math.round(nh*R);sx=Math.round((nw-sw)/2);sy=0}else{sw=nw;sh=Math.round(nw/R);sx=0;sy=Math.round((nh-sh)/2)}
+  kk=Math.min(1,1400/Math.max(sw,sh));c.width=Math.max(1,Math.round(sw*kk));c.height=Math.max(1,Math.round(sh*kk));g=c.getContext("2d");g.imageSmoothingQuality="high";g.drawImage(o,sx,sy,sw,sh,0,0,c.width,c.height);
+  return c.toBlob(function(b){cb(b?URL.createObjectURL(b):null)},"image/jpeg",.95)}
+ var W,H;if(k>R){W=nw;H=nw/R}else{H=nh;W=nh*R}var sc=Math.min(1,1400/Math.max(W,H));
+ c.width=Math.round(W*sc);c.height=Math.round(H*sc);g=c.getContext("2d");g.imageSmoothingEnabled=true;g.imageSmoothingQuality="high";
+ var dw=Math.round(nw*sc),dh=Math.round(nh*sc),dx=Math.floor((c.width-dw)/2),dy=Math.floor((c.height-dh)/2),x=o;
+ g.fillStyle="#fff";g.fillRect(0,0,c.width,c.height);
+ function side(vert,start){
+  var ext=vert?(start?dy:c.height-(dy+dh)):(start?dx:c.width-(dx+dw));if(ext<=0)return;
+  var M=vert?nh:nw,s2=vert?dh/nh:dw/nw,ts=Math.max(2,Math.round(M*.012)),sp=start?0:M-ts,i,j,m=[0,0,0],v=0,p=document.createElement("canvas"),q=p.getContext("2d",{willReadFrequently:true});
+  p.width=vert?24:1;p.height=vert?1:24;q.imageSmoothingQuality="high";
+  if(vert)q.drawImage(x,0,sp,nw,ts,0,0,24,1);else q.drawImage(x,sp,0,ts,nh,0,0,1,24);
+  var d=q.getImageData(0,0,p.width,p.height).data;for(i=0;i<24;i++)for(j=0;j<3;j++)m[j]+=d[i*4+j]/24;for(i=0;i<24;i++)for(j=0;j<3;j++)v+=Math.abs(d[i*4+j]-m[j])/72;
+  var o0=start?0:(vert?dy+dh-2:dx+dw-2);
+  if(v<2.5||v>22){if(vert)g.drawImage(p,0,0,24,1,0,o0,c.width,ext+2);else g.drawImage(p,0,0,1,24,o0,0,ext+2,c.height);return}
+  var T=Math.max(3,Math.round(M*.015*s2)),sl=Math.max(2,Math.round(T/s2)),sp2=start?0:M-sl,t=document.createElement("canvas"),u;
+  t.width=vert?dw:2*T;t.height=vert?2*T:dh;u=t.getContext("2d");u.imageSmoothingEnabled=false;
+  function put(off,flip){u.save();if(vert){if(flip){u.translate(0,off+T);u.scale(1,-1);u.drawImage(x,0,sp2,nw,sl,0,0,t.width,T)}else u.drawImage(x,0,sp2,nw,sl,0,off,t.width,T)}
+   else{if(flip){u.translate(off+T,0);u.scale(-1,1);u.drawImage(x,sp2,0,sl,nh,0,0,T,t.height)}else u.drawImage(x,sp2,0,sl,nh,off,0,T,t.height)}u.restore()}
+  var fl=!start;put(0,fl);put(T,!fl);
+  g.save();g.beginPath();g.imageSmoothingEnabled=false;
+  if(vert){g.rect(0,o0,c.width,ext+2);g.clip();if(start){g.translate(0,dy+2);g.scale(1,-1)}for(i=0;i<ext+4;i+=2*T)g.drawImage(t,dx,(start?0:o0)+i)}
+  else{g.rect(o0,0,ext+2,c.height);g.clip();if(start){g.translate(dx+2,0);g.scale(-1,1)}for(i=0;i<ext+4;i+=2*T)g.drawImage(t,(start?0:o0)+i,dy)}
+  g.restore()}
+ if(k>R){side(true,true);side(true,false)}else{side(false,true);side(false,false)}
+ g.imageSmoothingEnabled=true;g.drawImage(o,0,0,nw,nh,dx,dy,dw,dh);
+ c.toBlob(function(b){cb(b?URL.createObjectURL(b):null)},"image/jpeg",.95)}
 /* src + card shape -> {url,k}. url is "" when the photo already has the card's shape */
 function get(src,R,cb){
  var key=src+"|"+R.toFixed(2);
  if(done[key])return cb(done[key]);
  if(busy[key]){busy[key].push(cb);return}
  busy[key]=[cb];
- var end=function(v){if(v)done[key]=v;var l=busy[key];delete busy[key];if(v)l.forEach(function(f){f(v)})};
+ var end=function(v){if(v)done[key]=v;var l=busy[key];delete busy[key];l.forEach(function(f){f(v||{fail:1})})};
  load(src,function(o){if(!o||!o.naturalWidth)return end(null);var k=o.naturalWidth/o.naturalHeight;
   if(Math.abs(k/R-1)<.015)return end({url:"",k:k});
   try{compose(o,R,function(u){end(u?{url:u,k:k}:null)})}catch(e){end(null)}})}
@@ -51,7 +61,9 @@ function doImg(im){
  if(cur!==im._cf)im._src=cur,im._R=0;                       /* a new photo was put in this element */
  var R=imgShape(im),src=im._src;if(!R||!src||Math.abs((im._R||0)-R)<.005)return;
  im._R=R;
+ var inFrame=im.closest(".card .ph,.gal-main,.gal-thumbs");if(inFrame&&!im._cf){im.style.setProperty("visibility","hidden","important");clearTimeout(im._vt);im._vt=setTimeout(function(){im.style.removeProperty("visibility")},3500)}
  get(src,R,function(v){if(im._src!==src||Math.abs(im._R-R)>.005)return;
+  clearTimeout(im._vt);im.style.removeProperty("visibility");if(v.fail)return;
   im.dataset.k=v.k;im._cf=v.url||src;if(im.getAttribute("src")!==im._cf)im.src=im._cf;
   im.style.setProperty("object-fit","cover","important");im.style.setProperty("object-position","center","important")})}
 function doBg(el){
@@ -60,7 +72,7 @@ function doBg(el){
  if(cur!==el._cf){var m=/url\(["']?(.*?)["']?\)/.exec(cur);if(!m)return;el._src=m[1];el._R=0}
  var w=el.clientWidth,h=el.clientHeight,src=el._src;if(w<8||h<8||!src)return;var R=w/h;if(Math.abs((el._R||0)-R)<.005)return;
  el._R=R;
- get(src,R,function(v){if(el._src!==src||Math.abs(el._R-R)>.005)return;
+ get(src,R,function(v){if(el._src!==src||Math.abs(el._R-R)>.005||v.fail)return;
   el.style.backgroundImage='url("'+(v.url||src)+'")';el._cf=el.style.backgroundImage;
   el.style.setProperty("background-size","cover","important")})}
 var q=0;

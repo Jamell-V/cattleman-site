@@ -631,7 +631,7 @@ window.addEventListener("pageshow",clr);window.addEventListener("pagehide",clr);
 /* frame colour = the photo's own edge colour, so whole photos sit in their frame with no visible borders */
 (function(){var SEL=".card .ph img,.gal-main img,.gal-thumbs img,.th img,.t img,.slide img,.relrow img",cache={},FR=".ph,.gal-main,.th,.t,.slide,button,a";
 function paint(im,c){var f=im.closest(FR);if(f)f.style.backgroundColor=c}
-var XC={};function ext(im){var f=im.closest(".card .ph,.gal-main .slide");if(!f||im.dataset.ext||!im.naturalWidth)return;var fw=f.clientWidth,fh=f.clientHeight;if(!fw||!fh)return;var nw=im.naturalWidth,nh=im.naturalHeight,ir=nw/nh,fr=fw/fh;if(Math.abs(ir-fr)<.025){im.dataset.ext="1";return}
+var XC={};function ext(im){return;var f=im.closest(".card .ph,.gal-main .slide");if(!f||im.dataset.ext||!im.naturalWidth)return;var fw=f.clientWidth,fh=f.clientHeight;if(!fw||!fh)return;var nw=im.naturalWidth,nh=im.naturalHeight,ir=nw/nh,fr=fw/fh;if(Math.abs(ir-fr)<.025){im.dataset.ext="1";return}
  var u=im.currentSrc||im.src,key=u+"|"+fr.toFixed(2);if(XC[key]){im.dataset.ext="1";im.src=XC[key];return}
  var x=new Image();x.crossOrigin="anonymous";x.onload=function(){try{var cw,ch,c=document.createElement("canvas"),g;
   /* almost the right shape already: trim a sliver of plain edge instead of inventing background, so the picture stays 100% original */
