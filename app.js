@@ -232,7 +232,7 @@ function filtered(){var q=S.q.trim().toLowerCase(),bs=BEST_ON?bestSet():null;
  if(S.sort==="feat"){var mx=function(a,b){return (a.mix||0)-(b.mix||0)},ok=r.filter(function(p){return !p.preorder&&inStock(p)}).sort(mx),pre=r.filter(function(p){return p.preorder&&!p.sold}).sort(mx),sold=r.filter(function(p){return p.sold||(!p.preorder&&!inStock(p))}).sort(mx);r=ok.concat(pre,sold)}
  return r}
 /* featured mix: 14 in-stock pieces from different categories, reshuffled on every load and every 5 minutes; up to 2 sold-out / pre-order at the bottom */
-var FEAT_N=(function(){var n=+((window.SITE_SETTINGS||{}).layout||{}).featN;return n>0?n:14})(),FEAT_TAIL=2,FEAT=null,FEAT_BASE=18,FEAT_MAX=30,FEAT_BASEN=18,FEXP=false;/* sold-out pieces shown at the bottom; every real pre-order item is shown */
+var FEAT_N=(function(){var n=+((window.SITE_SETTINGS||{}).layout||{}).featN;return n>0?n:14})(),FEAT_TAIL=2,FEAT=null,FEAT_BASE=18,FEAT_MAX=30,FEAT_BASEN=18,FEXP=(function(){try{return sessionStorage.getItem('cm_fx')==='1'}catch(e){return false}})();/* sold-out pieces shown at the bottom; every real pre-order item is shown */
 function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
 function buildFeat(){var live=P.filter(function(p){return !p.preorder&&inStock(p)}),by={};
  live.forEach(function(p){(by[p.cat]=by[p.cat]||[]).push(p)});
@@ -263,9 +263,9 @@ function cardHTML(p){
  '<div class="meta"><div class="nmrow"><p class="nm"><a href="'+pageUrl(p.id)+'">'+p.n+'</a></p><button class="heart" data-heart="'+p.id+'" aria-pressed="'+liked+'" aria-label="Save '+p.n+'">'+ic("heart")+'</button></div><p class="ct">'+catById[p.cat].n+'</p>'+rvLine(p)+'<span class="price">'+money(p.price)+'</span>'+
  (p.preorder?'':(inStock(p)?'':'<span class="sold">'+tx("tagSold","Sold out")+'</span>'))+
  '</div></article>'}
-var LIM=12,LIMSIG="";
+var LIM=12,LIMSIG="",LIMK="cm_lim:"+location.pathname+location.search,LIMFIRST=true;
 function render(){var def=isDefault(),r;if(def){if(!FEAT||!FEAT.length)buildFeat();r=FEAT.filter(function(p){return byId[p.id]});if(!r.length){FEAT=null;def=false;r=filtered()}}else r=filtered();
- var sig=JSON.stringify([S.cat,S.nw,BEST_ON,S.q,S.g,S.sort,S.max,S.color,S.stock,S.pre]);if(sig!==LIMSIG){LIMSIG=sig;LIM=12}var paged=!!document.querySelector("#shop .shead h1")&&r.length>LIM,rr=paged?r.slice(0,LIM):r;
+ var sig=JSON.stringify([S.cat,S.nw,BEST_ON,S.q,S.g,S.sort,S.max,S.color,S.stock,S.pre]);if(sig!==LIMSIG){LIMSIG=sig;LIM=12;if(LIMFIRST){try{LIM=Math.max(12,+sessionStorage.getItem(LIMK)||12)}catch(e){}}LIMFIRST=false}var paged=!!document.querySelector("#shop .shead h1")&&r.length>LIM,rr=paged?r.slice(0,LIM):r;
  var fm=def&&IS_HOME&&r.length>FEAT_BASEN;if(fm&&!FEXP)rr=r.slice(0,FEAT_BASEN);
  $("#grid").innerHTML=r.length?rr.map(cardHTML).join(""):(S.g==="kids"?'<div class="empty"><b>Kids range coming soon</b>We are adding Western wear for little cowboys and cowgirls. Ask us on WhatsApp for what is available.<br><br><a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/'+CONFIG.wa+'?text='+encodeURIComponent("Hello CATTLEMAN™! Do you have anything for kids?")+'">Ask on WhatsApp</a></div>':'<div class="empty"><b>No pieces match</b>Try a different search or clear the filters.<br><br><button class="btn btn-line" id="clr">Clear filters</button></div>');
  $("#count").textContent=def?tx("freshLine","A fresh mix for you · pick a category to see everything"):r.length+" piece"+(r.length===1?"":"s")+(S.cat!=="all"?" in "+(S.cat==="fav"?{n:"favourites"}:catById[S.cat]).n:"");
@@ -431,8 +431,8 @@ document.addEventListener("click",function(e){var b=e.target.closest("footer [da
 function toggleHeart(b){var id=b.dataset.heart,i=wish.indexOf(id);if(i>-1)wish.splice(i,1);else wish.push(id);save();$$('[data-heart="'+id+'"]').forEach(function(x){x.setAttribute("aria-pressed",wish.indexOf(id)>-1)});if(S.cat==="fav"&&i>-1)render();if(i<0)toast("Saved to favourites")}
 document.addEventListener("click",function(e){var t=e.target,b;
  if(t.closest("#cart")||t.closest("#info"))return;
- if(b=t.closest("#featMore")){FEXP=!FEXP;var sy2=scrollY;render();if(FEXP)scrollTo(0,sy2);else{var nb=$("#featMore");if(nb)nb.scrollIntoView({block:"center"})}return}
- if(b=t.closest("#moreBtn")){LIM+=12;var sy=scrollY;render();scrollTo(0,sy);return}
+ if(b=t.closest("#featMore")){FEXP=!FEXP;try{sessionStorage.setItem("cm_fx",FEXP?"1":"0")}catch(e){}var sy2=scrollY;render();if(FEXP)scrollTo(0,sy2);else{var nb=$("#featMore");if(nb)nb.scrollIntoView({block:"center"})}return}
+ if(b=t.closest("#moreBtn")){LIM+=12;try{sessionStorage.setItem(LIMK,String(LIM))}catch(e){}var sy=scrollY;render();scrollTo(0,sy);return}
  if(b=t.closest(".dash i")){e.stopPropagation();e.preventDefault();cardShow(b.closest(".card"),+b.dataset.k);return}
  if(b=t.closest("[data-sw]")){e.stopPropagation();e.preventDefault();var cd=b.closest(".card"),pp=byId[cd.dataset.id],cj=+b.dataset.sw;cd.querySelector(".art").innerHTML=pArt(pp,cj);cd.querySelector(".ph").classList.toggle("photo",!!pp.col[cj].img);[].forEach.call(cd.querySelectorAll("[data-sw]"),function(x){x.setAttribute("aria-pressed",x===b)});[].forEach.call(cd.querySelectorAll(".dash i"),function(x,k){x.classList.toggle("on",k===cj)});return}
  if(b=t.closest("[data-heart]")){e.stopPropagation();e.preventDefault();toggleHeart(b);return}

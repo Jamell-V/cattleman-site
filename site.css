@@ -1455,3 +1455,4 @@ html body .tile .lab>span{align-items:center!important}
 html body .tile .lab b{display:block!important;box-sizing:border-box!important;width:100%!important;max-width:100%!important;height:46px!important;line-height:42px!important;padding:0 14px!important;border:2px solid #2b211b!important;border-radius:10px!important;background:transparent!important;text-decoration:none!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;text-align:center!important;font-size:21px!important;margin:0 0 6px!important}
 html body .tile .lab b{width:78%!important;height:38px!important;line-height:34px!important;padding:0 10px!important;font-size:19px!important;border-radius:9px!important}
 html body #categories{padding-bottom:12px!important}html body #about{padding-top:26px!important}
+html:not(.fr) body #shop .shead h1{opacity:0;animation:hshow 0s 1.2s forwards}

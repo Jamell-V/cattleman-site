@@ -1,3 +1,16 @@
+/* Back button returns to the same spot on every page; category titles wait for the real font so they never jump in size */
+(function(){try{
+ var de=document.documentElement,fr=function(){de.classList.add("fr")};
+ try{if(document.fonts&&document.fonts.load){Promise.race([Promise.all([document.fonts.load("600 40px 'Barlow Condensed'"),document.fonts.load("400 40px 'DM Serif Display'")]),new Promise(function(r){setTimeout(r,900)})]).then(fr,fr)}else fr()}catch(e){fr()}
+ var key="cm_sy:"+location.pathname+location.search,save=function(){try{sessionStorage.setItem(key,String(Math.round(window.pageYOffset||0)))}catch(e){}},tm=0;
+ window.addEventListener("scroll",function(){if(tm)return;tm=setTimeout(function(){tm=0;save()},120)},{passive:true});
+ window.addEventListener("pagehide",save);document.addEventListener("visibilitychange",function(){if(document.hidden)save()});
+ var nav=(performance.getEntriesByType&&performance.getEntriesByType("navigation")[0])||{},bf=nav.type==="back_forward";
+ if(bf){var tgt=0;try{tgt=+sessionStorage.getItem(key)||0}catch(e){}
+  if(tgt>0){try{history.scrollRestoration="manual"}catch(e){}
+   var t0=Date.now(),stop=false,halt=function(){stop=true};["wheel","touchstart","keydown"].forEach(function(ev){window.addEventListener(ev,halt,{passive:true,once:true})});
+   (function tick(){if(stop)return;var h=document.documentElement.scrollHeight;if(h>=tgt+window.innerHeight-2||Date.now()-t0>6000){window.scrollTo(0,tgt);if(h>=tgt+window.innerHeight-2){setTimeout(function(){if(!stop)window.scrollTo(0,tgt)},250);return}return}setTimeout(tick,80)})()}}
+}catch(e){}})();
 (function(){try{if(!document.querySelector('link[href*="Barlow"]')){var k=document.createElement("link");k.rel="stylesheet";k.href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=DM+Serif+Display&display=swap";document.head.appendChild(k)}}catch(e){}})();
 /* Desktop drop-down menus under Men and Women (hover, focus or tap). Phones keep the simple links. */
 (function(){try{
