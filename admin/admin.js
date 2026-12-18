@@ -548,7 +548,7 @@ function quotesPage() {
 /* ---------- product picker (shared by POS and quotation) ---------- */
 function prodPicker({ title, hint, itemAct, extraTop, endBtn }) {
   const pm = itemAct === "addcart", wantPre = pm && !!S.pos.pre, isOk = p => pm ? !!p.preorder === wantPre : !p.preorder, q = S.pos.q.trim().toLowerCase(), list = S.products.filter(p => (pm || p.active) && isOk(p) && (S.pos.cat === "all" || p.cat === S.pos.cat) && (!q || p.n.toLowerCase().includes(q))), lv = S.pview === "list";
-  const card = p => { const t = stockTotal(p), tr = tracked(p), out = tr && t <= 0, low = tr && !out && t <= (+p.reorder || 5), act = out ? 'data-act="oos"' : `data-act="${itemAct}" data-id="${esc(p.id)}"`;
+  const card = p => { const t = stockTotal(p), tr = tracked(p) && !p.preorder, out = tr && t <= 0, low = tr && !out && t <= (+p.reorder || 5), act = out ? 'data-act="oos"' : `data-act="${itemAct}" data-id="${esc(p.id)}"`;
     return lv ? `<button class="pcl ${low ? "low" : ""}" ${act}><span class="th" style="${thumb(p)}"></span><span class="m"><b>${esc(p.n)}</b><small>${p.preorder ? "Pre-order" + (p.eta ? " · " + esc(p.eta) : "") : tr ? (out ? "Out of stock" : n2(t).replace(/\.00$/, "") + " in stock") : "Not tracked"}</small></span><strong>${n2(p.price)}</strong><span class="add">${ic("cartplus")}</span></button>`
       : `<button class="pc ${low ? "low" : ""}" ${act}><div class="im" style="${thumb(p)}">${tr ? `<span class="sb ${out ? "rd" : low ? "y" : "g"}">${ic(out ? "alertc" : low ? "alert" : "check")}${n2(t).replace(/\.00$/, ".0")}</span>` : ""}${out ? '<div class="oos">OUT OF STOCK</div>' : ""}</div><div class="bd"><b>${esc(p.n)}</b>${p.preorder ? '<small style="color:#9a5b00;font-weight:800">PRE-ORDER' + (p.eta ? " · " + esc(p.eta) : "") + "</small>" : ""}<div class="pr"><strong>${n2(p.price)}</strong><span class="add">${ic("cartplus")}</span></div></div></button>` };
   return `<div class="pos"><div class="ph2"><button class="sq" data-act="back" aria-label="Back">${ic("back")}</button>${extraTop || ""}<span class="spacer"></span><div class="vt"><button class="${lv ? "on" : ""}" data-act="pview" data-v="list" aria-label="List">${ic("list")}</button><button class="${lv ? "" : "on"}" data-act="pview" data-v="grid" aria-label="Grid">${ic("grid")}</button></div></div>
@@ -918,7 +918,7 @@ function render() {
 }
 /* ---------------- POINT OF SALE ---------------- */
 const cartSub = () => sum(S.cart, l => Math.max(0, l.qty * l.price - (+l.disc || 0)));
-const varStock = (p, ci, s) => tracked(p) ? +(p.stock[ci + "|" + s] || 0) : Infinity;
+const varStock = (p, ci, s) => tracked(p) && !p.preorder ? +(p.stock[ci + "|" + s] || 0) : Infinity;
 function modalHTML() {
   const m = S.modal; if (!m) return "";
   const body = { addcart: addCartModal, cart: cartModal, held: heldModal, cust: custPickModal, receipt: receiptModal, addstock: addStockModal, pstock: pstockModal, pval: pvalModal, bpick: bpickModal, brecv: brecvModal, bpay: bpayModal, bcost: bcostModal, period: periodModal, ssort: ssortModal, export: exportModal, xp: xpModal, eper: eperModal, cash: cashModal, hper: hperModal }[m.type](m);
