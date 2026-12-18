@@ -244,7 +244,7 @@ function buildFeat(){var live=P.filter(function(p){return !p.preorder&&inStock(p
  var tail=shuf(P.filter(function(p){return p.sold||(!p.preorder&&!inStock(p))})).slice(0,FEAT_TAIL);
  out=shuf(out).concat(pre);
  var base=out.concat(tail),ids={};base.forEach(function(p){ids[p.id]=1});
- var rest=shuf(P.filter(function(p){return !ids[p.id]&&!p.sold}));rest=rest.filter(function(p){return !p.preorder&&inStock(p)}).concat(rest.filter(function(p){return p.preorder||!inStock(p)}));
+ var rest=shuf(P.filter(function(p){return !ids[p.id]}));rest=rest.filter(function(p){return !p.preorder&&inStock(p)}).concat(rest.filter(function(p){return p.preorder||!inStock(p)}));
  FEAT=base.concat(rest).slice(0,FEAT_MAX);FEAT_BASEN=Math.min(FEAT_BASE,FEAT.length)}
 function isDefault(){return CATEGORY!=="all"&&CATEGORY!=="best-sellers"&&!S.nw&&!BEST_ON&&S.cat==="all"&&!S.q.trim()&&!S.g&&!S.pre&&!S.color&&!S.stock&&S.max>=MAXP&&S.sort==="feat"}
 function colAv(p,ci){if(p.preorder)return true;var st=p.stock;if(!st||typeof st!=="object"||!Object.keys(st).length)return true;var c=p.col[ci]||{},sz=(p.sz||[]).filter(function(s){return !c.sz||c.sz.indexOf(s)>-1});if(!sz.length)sz=p.sz||[];return sz.some(function(s){return Number(st[ci+"|"+s])>0})}
