@@ -1449,3 +1449,5 @@ html body.pp #reviews .rvh h2{font-size:27px!important}
 html body #reviews .rvsum b{font-size:38px!important}
 html body #reviews .btn{font-size:15px!important;padding:11px 20px!important}
 html body #count{white-space:nowrap!important;font-size:clamp(11px,3.15vw,15px)!important;letter-spacing:0!important;margin-right:0!important}
+html body .fmwrap{display:flex;justify-content:center;margin:34px 0 10px}
+html body .fmore{display:inline-flex;align-items:center;justify-content:center;min-width:220px;height:58px;padding:0 40px;border:0;border-radius:6px;background:#7a2218;color:#fff;font-family:var(--tc);font-size:24px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;cursor:pointer}
