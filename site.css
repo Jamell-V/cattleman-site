@@ -1444,3 +1444,7 @@ html #pdpPage .buyrow>*{min-width:0}
 html #pdpPage .buyrow .btn{white-space:nowrap;font-size:clamp(17px,2.2vw,22px)}
 html #pdpPage .buyrow{width:100%!important;box-sizing:border-box;margin-inline:0!important;padding-inline:0!important}
 html #pdpPage .buy{grid-template-columns:minmax(0,1fr)!important}
+html body #reviews.rvs{margin-inline:-10px!important}
+html body.pp #reviews .rvh h2{font-size:27px!important}
+html body #reviews .rvsum b{font-size:38px!important}
+html body #reviews .btn{font-size:15px!important;padding:11px 20px!important}
