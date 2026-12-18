@@ -136,7 +136,7 @@ function art(type,c,a,o){o=o||{};var u="g"+(++UID),sh=shade(c,-22),hl=shade(c,20
 }
 
 function IMG(s){return /^(https?:)?\/\//.test(s)||s.indexOf("data:")===0?s:BASE+s}
-function pArt(p,ci,v){var col=p.col[ci||0];if(col.img&&col.img[0])return '<img src="'+IMG(col.img[0])+'" alt="'+p.n+', '+col.n+'" loading="lazy" decoding="async">';return art(p.ty,col.c,col.a,{plaid:p.plaid,tooled:p.tooled,card:p.card})}
+function pArt(p,ci,v){var col=p.col[ci||0];if(col.img&&col.img[0])return '<img src="'+IMG(col.img[0])+'" alt="'+p.n+', '+col.n+'" decoding="async">';return art(p.ty,col.c,col.a,{plaid:p.plaid,tooled:p.tooled,card:p.card})}
 var inStock=function(p){return p.preorder||p.sz.some(function(s){return p.out.indexOf(s)<0})};
 /* sold-out pieces stay orderable: treat them as pre-order so every size can be picked */
 P.forEach(function(p){if(!p.preorder&&p.sz.length&&!inStock(p)){p.sold=1;p.preorder=1;p.eta="";p.out=[]}});

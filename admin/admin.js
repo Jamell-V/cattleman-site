@@ -89,7 +89,7 @@ const api = REMOTE ? (() => {
     },
     async upload(blob) {
       const vid = (blob.type || "").startsWith("video/"), png = blob.type === "image/png", ext = vid ? (/webm/.test(blob.type) ? ".webm" : ".mp4") : (png ? ".png" : ".jpg"), path = "p/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + ext;
-      const go = () => req("/storage/v1/object/product-photos/" + path, { method: "POST", headers: { "Content-Type": vid ? (/webm/.test(blob.type) ? "video/webm" : "video/mp4") : (png ? "image/png" : "image/jpeg"), "x-upsert": "true" }, body: blob });
+      const go = () => req("/storage/v1/object/product-photos/" + path, { method: "POST", headers: { "Content-Type": vid ? (/webm/.test(blob.type) ? "video/webm" : "video/mp4") : (png ? "image/png" : "image/jpeg"), "x-upsert": "true", "cache-control": "max-age=31536000" }, body: blob });
       try { await go() } catch (e) { if (/duplicate|exists/i.test(e.message)) { } else { await new Promise(r => setTimeout(r, 900)); await go() } }
       return base + "/storage/v1/object/public/product-photos/" + path;
     }

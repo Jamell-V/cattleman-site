@@ -101,7 +101,7 @@ document.addEventListener("click",function(e){var a=e.target.closest&&e.target.c
 var C=window.CATTLEMAN||{},on=!!(C.supabaseUrl&&C.anonKey),started=false;
 try{if(on){var pc=document.createElement("link");pc.rel="preconnect";pc.href=C.supabaseUrl;pc.crossOrigin="";document.head.appendChild(pc)}}catch(e){}
 /* above-the-fold photos load right away instead of waiting to scroll */
-(function(){var q=0;function eg(){q=0;var n=0;[].forEach.call(document.querySelectorAll("#grid img[loading=lazy],#cats img[loading=lazy],.tile img[loading=lazy],.story-art img[loading=lazy]"),function(i){if(n++<14){i.loading="eager";i.decoding="sync";i.setAttribute("fetchpriority","high")}})}
+(function(){var q=0;function eg(){q=0;var n=0;[].forEach.call(document.querySelectorAll("#grid img[loading=lazy],#cats img[loading=lazy],.tile img[loading=lazy],.story-art img[loading=lazy]"),function(i){if(n++<60){i.loading="eager";i.decoding="sync";i.setAttribute("fetchpriority","high")}})}
  function sch(){if(!q){q=1;requestAnimationFrame(eg)}}
  try{new MutationObserver(sch).observe(document.documentElement,{childList:true,subtree:true})}catch(e){}sch()})();
 var _shown=0;
@@ -135,7 +135,7 @@ window.saveOrder=function(o){if(!on)return;try{fetch(C.supabaseUrl+"/rest/v1/rpc
 if(!on){go();return}
 var raw=null,late=false;
 /* slow connection: start from the last products this phone saw, not the built-in list */
-var timer=setTimeout(function(){try{var c=localStorage.getItem("cm_prod");if(c){use(JSON.parse(c));raw=c}}catch(e){}late=true;go()},3500);
+var timer=setTimeout(function(){try{var c=localStorage.getItem("cm_prod");if(c){use(JSON.parse(c));raw=c}}catch(e){}late=true;go()},(function(){try{return localStorage.getItem("cm_prod")?0:3500}catch(e){return 3500}})());
 function get(p){return fetch(C.supabaseUrl+"/rest/v1/"+p,{headers:H()}).then(function(r){return r.ok?r.json():Promise.reject()}).catch(function(){return null})}
 function esc(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
 var TH={leather:["--leather"],leatherD:["--leather-d"],paper:["--paper"],cream:["--cream"],sand:["--sand"],ink:["--ink","--char"],mute:["--mute"]};
