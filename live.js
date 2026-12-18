@@ -135,7 +135,7 @@ window.saveOrder=function(o){if(!on)return;try{fetch(C.supabaseUrl+"/rest/v1/rpc
 if(!on){go();return}
 var raw=null,late=false;
 /* slow connection: start from the last products this phone saw, not the built-in list */
-var timer=setTimeout(function(){try{var c=localStorage.getItem("cm_prod");if(c){use(JSON.parse(c));raw=c}}catch(e){}late=true;go()},(function(){try{return localStorage.getItem("cm_prod")?0:3500}catch(e){return 3500}})());
+var timer=setTimeout(function(){try{var c=localStorage.getItem("cm_prod");if(c){use(JSON.parse(c));raw=c}}catch(e){}late=true;try{var cs=localStorage.getItem("cm_site");if(cs)applySettings(JSON.parse(cs))}catch(e){}go()},(function(){try{return (localStorage.getItem("cm_prod")||"").length>20?0:7000}catch(e){return 7000}})());
 function get(p){return fetch(C.supabaseUrl+"/rest/v1/"+p,{headers:H()}).then(function(r){return r.ok?r.json():Promise.reject()}).catch(function(){return null})}
 function esc(t){return String(t).replace(/&/g,"&amp;").replace(/</g,"&lt;")}
 var TH={leather:["--leather"],leatherD:["--leather-d"],paper:["--paper"],cream:["--cream"],sand:["--sand"],ink:["--ink","--char"],mute:["--mute"]};
@@ -259,7 +259,7 @@ function use(rows){
 Promise.all([get("products?select=*&active=eq.true&order=sort.asc"),get("settings?select=value&key=eq.site"),rpc("get_reviews")]).then(function(res){
  var rows=res[0],st=res[1];
  if(res[2]&&typeof res[2]==="object"){window.REVIEWS=res[2];try{localStorage.setItem("cm_rv",JSON.stringify(res[2]))}catch(e){}try{window.renderRvSlider&&window.renderRvSlider()}catch(e){}}
- if(st&&st[0])applySettings(st[0].value);
+ if(st&&st[0]){applySettings(st[0].value);try{localStorage.setItem("cm_site",JSON.stringify(st[0].value))}catch(e){}}
  if(!rows||!rows.length)return;
  var now=JSON.stringify(rows),saved=false;
  try{localStorage.setItem("cm_prod",now);saved=true}catch(e){}
