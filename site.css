@@ -1448,3 +1448,4 @@ html body #reviews.rvs{margin-inline:-10px!important}
 html body.pp #reviews .rvh h2{font-size:27px!important}
 html body #reviews .rvsum b{font-size:38px!important}
 html body #reviews .btn{font-size:15px!important;padding:11px 20px!important}
+html body #count{white-space:nowrap!important;font-size:clamp(11px,3.15vw,15px)!important;letter-spacing:0!important;margin-right:0!important}
