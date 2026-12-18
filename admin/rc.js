@@ -44,7 +44,7 @@ em.in,.when.in{background:#e6f6ec;color:#11813a}em.pre,.when.pre{background:#fff
 <div class="meta"><div><b>RECEIPT</b><small>${no}</small></div><div class="r"><b>${dt}</b><small>${tm}</small></div></div>
 <div class="to"><small>Billed to</small><b>${esc(o.customer_name || "Walk-in Customer")}</b>${o.phone ? `<span>${esc(o.phone)}</span>` : ""}${o.delivery && o.delivery !== "pickup" && o.address ? `<span>${esc(o.address)}</span>` : ""}</div>
 <div class="dash"></div>${rows}<div class="dash"></div>${when}
-<div class="kv"><span>Items</span><b>${qty}</b></div><div class="kv"><span>Subtotal</span><b>${n2(sub)}</b></div>${fee ? `<div class="kv"><span>Delivery</span><b>${n2(fee)}</b></div>` : ""}
+<div class="kv"><span>Items</span><b>${qty}</b></div><div class="kv"><span>Subtotal</span><b>${n2(sub)}</b></div>${fee ? `<div class="kv"><span>Delivery</span><b>${n2(fee)}</b></div>` : ""}${+o.pay?.discount ? `<div class="kv"><span>Discount</span><b>−${n2(o.pay.discount)}</b></div>` : ""}
 <div class="tot"><span>TOTAL · ZMW</span><b>${n2(total)}</b></div>
 <div class="kv"><span>Paid${o.pay?.method ? " · " + esc(o.pay.method) : ""}</span><b>${n2(paid)}</b></div>
 ${bal > 0 ? `<div class="bal"><span>Balance due</span><span>${n2(bal)}</span></div>` : ""}
