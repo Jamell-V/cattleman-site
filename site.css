@@ -1388,3 +1388,59 @@ html body footer#contact .facc summary.faqs{text-transform:none}
 html body .rvbx.rvlink{text-decoration:none;color:inherit;cursor:pointer}
 html body .rvgo{font-family:var(--tc);text-transform:uppercase;letter-spacing:.05em;font-size:17px;font-weight:600;color:#7a2218;border-bottom:2px solid #7a2218;padding-bottom:1px;margin-top:4px}
 html body .rvi.rvhi{outline:3px solid #7a2218;outline-offset:6px;border-radius:6px;transition:outline-color .4s}
+
+/* ===== tablets and computers: fluid, tidy layouts ===== */
+@media(min-width:701px) and (max-width:899px){
+  html body .hero,html body .hero.tallimg{height:470px!important}
+  html body .tiles{grid-template-columns:repeat(3,1fr)!important}
+}
+@media(min-width:760px){
+  html #pdpPage{padding-inline:28px}
+  html #pdpPage .pdp{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)!important;gap:40px!important;align-items:start}
+  html #pdpPage .pgal{position:sticky;top:96px;width:100%!important;max-width:none}
+  html #pdpPage .pinfo h1{font-size:clamp(34px,4.4vw,46px)}
+  html .relrow .card{flex:0 0 calc((100% - 24px)/3)!important;width:calc((100% - 24px)/3)!important}
+}
+@media(min-width:1000px){
+  html .relrow .card{flex:0 0 calc((100% - 36px)/4)!important;width:calc((100% - 36px)/4)!important}
+}
+@media(min-width:1100px){
+  html body .tiles{grid-template-columns:repeat(6,1fr)!important;gap:20px 14px}
+  html body .tile .lab b{font-size:13px}
+}
+@media(min-width:900px) and (max-width:1199px){
+  html body .gal{grid-template-columns:repeat(3,1fr)!important}
+  html body .gt.w{grid-column:span 2!important;aspect-ratio:auto!important}
+}
+@media(min-width:1200px){
+  html body .gal{grid-template-columns:repeat(5,1fr)!important;gap:16px}
+  html body .gt.w{grid-column:auto!important;aspect-ratio:1/1.15!important}
+  html body .gt.w .art{inset:9% 12% 20%!important}
+}
+@media(min-width:900px){
+  html body .nlband .nl{display:grid;grid-template-columns:1fr 1fr;column-gap:64px;row-gap:6px;align-items:start;padding:44px 48px}
+  html body .nlband .nl h3{grid-column:1;grid-row:1}
+  html body .nlband .nl>p:not(.nlm):not(.nlt){grid-column:1;grid-row:2;margin:6px 0 0}
+  html body .nlband #nlForm{grid-column:2;grid-row:1/span 2;max-width:none}
+  html body .nlband .nlm{grid-column:2;grid-row:3}
+  html body .nlband .nlt{grid-column:2;grid-row:4;margin-top:6px}
+}
+@media(min-width:760px){
+  html #pdpPage .buyrow{flex-wrap:wrap}
+  html #pdpPage .buyrow [data-act=add]{flex:1 1 150px;min-width:0}
+}
+@media(min-width:900px){
+  html body .nlband .nl{align-content:center}
+  html body .nlband .nl h3{align-self:end}
+  html body .nlband .nl>p:not(.nlm):not(.nlt){align-self:start}
+  html body .gt.cta{display:grid!important;grid-template-columns:1.2fr 1fr;column-gap:64px;align-items:center;padding:48px 56px!important}
+  html body .gt.cta .ctaw{grid-column:1;grid-row:1/span 2}
+  html body .gt.cta .ctag{grid-column:2;grid-row:1;max-width:none;align-self:end}
+  html body .gt.cta .ctab2{grid-column:2;grid-row:2;align-self:start}
+}
+html #pdpPage .pinfo{min-width:0}
+html #pdpPage .buyrow{grid-template-columns:auto minmax(0,1fr)!important;max-width:100%}
+html #pdpPage .buyrow>*{min-width:0}
+html #pdpPage .buyrow .btn{white-space:nowrap;font-size:clamp(17px,2.2vw,22px)}
+html #pdpPage .buyrow{width:100%!important;box-sizing:border-box;margin-inline:0!important;padding-inline:0!important}
+html #pdpPage .buy{grid-template-columns:minmax(0,1fr)!important}
