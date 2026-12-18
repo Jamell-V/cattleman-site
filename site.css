@@ -1456,3 +1456,8 @@ html body .tile .lab b{display:block!important;box-sizing:border-box!important;w
 html body .tile .lab b{width:78%!important;height:38px!important;line-height:34px!important;padding:0 10px!important;font-size:19px!important;border-radius:9px!important}
 html body #categories{padding-bottom:12px!important}html body #about{padding-top:26px!important}
 html:not(.fr) body #shop .shead h1{opacity:0;animation:hshow 0s 1.2s forwards}
+html body #categories{padding-bottom:0!important}
+html body #about{padding-top:0!important}
+html body .story{margin-top:6px!important}
+html body #community{border-top:1px solid #b9b2a7;padding-top:30px!important;margin-top:40px}
+html body #community{padding-top:44px!important;margin-top:14px!important}
