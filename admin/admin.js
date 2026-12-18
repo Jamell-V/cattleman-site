@@ -938,7 +938,7 @@ function addCartModal(m) {
 function cartModal() {
   const lines = S.cart.map((l, i) => { const p = prodOf(l.id); if (!p) return ""; return `<div class="cline"><span class="th" style="${thumb(p, +l.ci)};width:52px;height:52px"></span><span class="m"><b>${esc(p.n)}</b><small>${esc(p.col[l.ci]?.n || "")}${l.size && l.size !== "One size" ? " · " + esc(l.size) : ""} · ${n2(l.price)}${+l.disc ? " − " + n2(l.disc) : ""}</small></span><span class="qty"><button type="button" class="stb" data-act="lq" data-v="${i}:-1" aria-label="Less">${ic("minus")}</button><output>${l.qty}</output><button type="button" class="stb add" data-act="lq" data-v="${i}:1" aria-label="More">${ic("plus")}</button></span><button class="sq bad" style="width:38px;height:38px;border-radius:12px" data-act="lrm" data-v="${i}" aria-label="Remove">${ic("trash")}</button></div>` }).join("");
   return mhead("Cart") + (S.cart.length ? `<div>${lines}</div><div class="sumbox"><span class="l">Subtotal</span><b class="t">${n2(cartSub())}</b></div>
-  <div class="btns"><button class="b-line" data-act="holdcart">Hold</button><button class="b-main pos" data-act="checkout">Checkout</button></div>` : emptyBox("cart", "Cart is empty", "<p>Tap a product to add it.</p>"));
+  <div class="btns"><button class="b-line" data-act="holdcart">Hold</button><button class="b-main pos" data-act="checkout">Checkout</button></div><button class="btn line wide" style="margin-top:12px" data-act="rcdraft" data-v="cart">${ic("print")} Make receipt only (do not record)</button>` : emptyBox("cart", "Cart is empty", "<p>Tap a product to add it.</p>"));
 }
 function heldModal() {
   return mhead("Held carts") + (S.held.length ? S.held.map((h, i) => `<div class="cline"><span class="m"><b>${h.cart.reduce((s, l) => s + l.qty, 0)} items · ${n2(sum(h.cart, l => Math.max(0, l.qty * l.price - (+l.disc || 0))))}</b><small>${fmtDT(h.t)}</small></span><button class="btn sm" data-act="resume" data-v="${i}">Resume</button><button class="sq bad" style="width:38px;height:38px;border-radius:12px" data-act="delheld" data-v="${i}">${ic("trash")}</button></div>`).join("") : emptyBox("hold", "Nothing on hold", "<p>Hold a cart to serve another customer first.</p>"));
@@ -984,7 +984,7 @@ function payScreen() {
   ${P.more ? `<label class="fl"><span>Note</span><input type="text" data-pay="note" value="${esc(P.note)}"></label>${P.delivery === "delivery" ? `<label class="fl"><span>Delivery address</span><input type="text" data-pay="addr" value="${esc(P.addr)}"></label>` : ""}` : ""}
   <div style="height:200px"></div></main>
   <div class="foot" style="background:#fff"><div class="sumcard"><div class="kv"><span>Subtotal</span><b style="font-weight:500">${n2(c.sub)}</b></div>${c.fee ? `<div class="kv"><span>Delivery</span><b style="font-weight:500">${n2(c.fee)}</b></div>` : ""}<div class="kv rem"><span>Remaining</span><b style="font-weight:500">${n2(c.rem)}</b></div><div class="kv t"><span>Total</span><b>${n2(c.total)}</b></div></div>
-  <div class="btns" style="margin-top:0"><button class="b-line" data-act="back">Back</button><button class="b-main pos" data-act="completepay" ${P.method ? "" : "disabled"}>Complete Payment</button></div></div></div>`;
+  <div class="btns" style="margin-top:0"><button class="b-line" data-act="back">Back</button><button class="b-main pos" data-act="completepay" ${P.method ? "" : "disabled"}>Complete Payment</button></div><button class="btn line wide" style="margin-top:10px;height:46px" data-act="rcdraft" data-v="pay">${ic("print")} Make receipt only (do not record)</button></div></div>`;
 }
 /* ---------------- customers (shared) ---------------- */
 function customers() {
@@ -1007,7 +1007,7 @@ function custPickModal(m) {
 }
 function receiptModal(m) {
   const o = m.o;
-  return `<div class="grab"></div><div style="text-align:center;margin:6px 0 16px"><div class="av" style="margin:0 auto 10px;width:64px;height:64px;border-radius:50%;background:var(--ok-soft);color:var(--ok)">${ic("check")}</div><h3 style="font-size:24px;font-weight:800">${o.items.some(i => i.pre) ? "Pre-order recorded" : "Sale recorded"}</h3><p style="color:var(--mute)">${esc(o.customer_name)} · ${o.pay.method}</p></div>
+  return `<div class="grab"></div><div style="text-align:center;margin:6px 0 16px"><div class="av" style="margin:0 auto 10px;width:64px;height:64px;border-radius:50%;background:var(--ok-soft);color:var(--ok)">${ic("check")}</div><h3 style="font-size:24px;font-weight:800">${m.draft ? "Receipt ready" : o.items.some(i => i.pre) ? "Pre-order recorded" : "Sale recorded"}</h3><p style="color:var(--mute)">${esc(o.customer_name)}${o.pay.method ? " · " + o.pay.method : ""}${m.draft ? " · not recorded as a sale" : ""}</p></div>
   <div class="card">${o.items.map(i => `<div class="kv"><span>${i.qty} × ${esc(i.name)}</span><b>${n2(i.qty * i.price)}</b></div>`).join("")}<div class="kv t"><span>Total</span><b>${n2(o.total)}</b></div><div class="kv"><span>Paid</span><b>${n2(o.pay.paid)}</b></div>${o.pay.paid < o.total ? `<div class="kv"><span>Balance</span><b class="down">${n2(o.total - o.pay.paid)}</b></div>` : ""}</div>
   <div class="btns"><button class="b-line" data-act="rcshare">${ic("share")}Share PDF</button><button class="b-line" data-act="rcprint">${ic("print")}Print</button></div><div class="btns" style="margin-top:12px"><button class="b-main" data-act="mclose">Done</button></div>`;
 }
@@ -1499,6 +1499,12 @@ document.addEventListener("click", async e => {
         if (have + q > st) return toast("Only " + st + " in stock"); const ex = S.cart.find(l => l.id === p.id && +l.ci === +m.ci && l.size === m.size && +l.price === +m.price);
         if (ex) { ex.qty += q; ex.disc = (+ex.disc || 0) + (+m.disc || 0) } else S.cart.push({ id: p.id, ci: +m.ci, size: m.size, qty: q, price: +m.price || 0, disc: +m.disc || 0, pre: p.preorder ? 1 : 0 });
         persist(); S.modal = null; render(); toast("Added to cart"); return }
+      case "rcdraft": {
+        if (!S.cart.length) return toast("Cart is empty");
+        const P = v === "pay" && S.pay ? S.pay : { cust: null, delivery: "pickup", fee: 0, date: todayStr(), method: "", paid: "", note: "", addr: "" }, c = v === "pay" && S.pay ? payCalc() : { sub: cartSub(), fee: 0, total: cartSub(), paid: 0 };
+        const items = S.cart.map(l => { const p = prodOf(l.id), tot = Math.max(0, l.qty * l.price - (+l.disc || 0)); return { id: p.id, name: p.n, cat: p.cat, ci: +l.ci, colour: p.col[l.ci].n, size: l.size, qty: l.qty, price: tot / l.qty, cost: +p.cost || 0, ...(p.preorder ? { pre: true, eta: p.eta || "" } : {}) } });
+        const o = { id: "draft" + Date.now(), customer_name: P.cust ? P.cust.name : "Walk-in Customer", phone: P.cust?.phone || "", address: P.addr || "", delivery: P.delivery === "delivery" ? "lusaka" : "pickup", delivery_fee: c.fee, subtotal: c.sub, total: c.total, note: P.note || "", items, status: "confirmed", source: "manual", pay: { method: P.method || "", paid: c.paid }, created_at: P.date === todayStr() ? new Date().toISOString() : new Date(P.date + "T12:00").toISOString() };
+        S.modal = { type: "receipt", o, draft: 1 }; render(); return }
       case "pospre": S.pos.pre = v === "1"; S.pos.cat = "all"; render(); return;
       case "opencart": S.modal = { type: "cart", pos: 1 }; render(); return;
       case "lq": { const [i, d] = v.split(":").map(Number), l = S.cart[i], p = prodOf(l.id), nq = l.qty + d; if (nq < 1) S.cart.splice(i, 1); else if (nq > varStock(p, l.ci, l.size)) toast("Only " + varStock(p, l.ci, l.size) + " in stock"); else { l.disc = l.disc ? (+l.disc / l.qty) * nq : 0; l.qty = nq } persist(); render(); return }
