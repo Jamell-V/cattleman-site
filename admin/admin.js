@@ -7,6 +7,7 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const money = n => "ZMW " + Math.round(+n || 0).toLocaleString("en-US");
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const CATLIST = CATS.map(c => ({ id: c.id, n: c.n }));
+function catsW() { const e = catsEff(); const c = S.settings.cats; if (!c || c.length !== e.length) S.settings.cats = e; return S.settings.cats }
 function catsEff() { const s = (typeof S !== "undefined" && S.settings) || {}; const base = CATS.map(c => ({ id: c.id, n: c.n, s: c.s, img: c.img || "" })); if (!s.cats || !s.cats.length) return base; const ids = new Set(s.cats.map(c => c.id)); return [...s.cats, ...base.filter(c => !ids.has(c.id))] }
 function syncCats() { CATLIST.length = 0; catsEff().forEach(c => { CATLIST.push({ id: c.id, n: c.n || c.id }); if (!SIZESETS[c.id]) SIZESETS[c.id] = OS; if (!TYPE[c.id]) TYPE[c.id] = "wallet" }) }
 const catName = id => (CATLIST.find(c => c.id === id) || { n: id }).n;
@@ -1471,7 +1472,7 @@ document.addEventListener("click", async e => {
       case "pcc": S.pc2 = v; render(); return;
       case "psort": S.psort = S.psort === "az" ? "qty" : S.psort === "qty" ? "" : "az"; toast(S.psort === "az" ? "Sorted A–Z" : S.psort === "qty" ? "Lowest stock first" : "Default order"); render(); return;
       case "preset": { const pr = PRESETS[v]; if (!Object.keys(pr).length) delete S.settings.theme; else S.settings.theme = { ...pr }; rr(); toast("Colours changed. Press Save & publish."); return }
-      case "addcat": { const inp = $("#newcat"), n = (inp?.value || "").trim(); if (!n) { toast("Type the category name first"); return } const id = slug(n); const cs = (S.settings.cats ||= catsEff()); if (cs.some(c => c.id === id)) { toast("That category already exists"); return } cs.push({ id, n, s: n, img: "" }); syncCats(); rr(); return }
+      case "addcat": { const inp = $("#newcat"), n = (inp?.value || "").trim(); if (!n) { toast("Type the category name first"); return } const id = slug(n); const cs = catsW(); if (cs.some(c => c.id === id)) { toast("That category already exists"); return } cs.push({ id, n, s: n, img: "" }); syncCats(); rr(); return }
       case "addbannervid": { const u = (document.getElementById("bannerVidUrl")?.value || "").trim(); if (!/^https:\/\/.+\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(u)) { toast("Paste a direct link that starts with https:// and ends in .mp4"); return } (S.settings.banners ||= []).push(u); render(); toast("Video added. Press Save to publish."); return }
       case "addstoryvid": { const u = (document.getElementById("storyVidUrl")?.value || "").trim(); if (!/^https:\/\/.+\.(mp4|webm|mov|m4v)(\?.*)?$/i.test(u)) { toast("Paste a direct link that starts with https:// and ends in .mp4"); return } const l = storyEff().slice(); l.push(u); S.settings.storyImgs = l; delete S.settings.storyImg; render(); toast("Video added. Press Save to publish."); return }
       case "delstory": { const l = storyEff().slice(); l.splice(+v, 1); S.settings.storyImgs = l; delete S.settings.storyImg; render(); return }
@@ -1484,9 +1485,9 @@ document.addEventListener("click", async e => {
       case "sechide": { const h = S.settings.hideSec ||= {}; if (h[v]) delete h[v]; else h[v] = 1; rr(); return }
       case "lay": { const [k, val] = v.split("="); (S.settings.layout ||= {})[k] = val; rr(); return }
       case "layreset": delete S.settings.layout; delete S.settings.order; delete S.settings.orderV; delete S.settings.hideSec; rr(); return;
-      case "catup": case "catdn": { const cs = (S.settings.cats ||= catsEff()), i = +v, j = a === "catup" ? i - 1 : i + 1; if (j < 0 || j >= cs.length) return; [cs[i], cs[j]] = [cs[j], cs[i]]; rr(); return }
-      case "cathide": { const c = (S.settings.cats ||= catsEff())[+v]; c.hide = !c.hide; rr(); return }
-      case "catdel": { const cs = (S.settings.cats ||= catsEff()); if (S.products.some(p => p.cat === cs[+v].id)) { toast("Move its products to another category first"); return } cs.splice(+v, 1); syncCats(); rr(); return }
+      case "catup": case "catdn": { const cs = catsW(), i = +v, j = a === "catup" ? i - 1 : i + 1; if (j < 0 || j >= cs.length) return; [cs[i], cs[j]] = [cs[j], cs[i]]; rr(); return }
+      case "cathide": { const c = catsW()[+v]; c.hide = !c.hide; rr(); return }
+      case "catdel": { const cs = catsW(); if (S.products.some(p => p.cat === cs[+v].id)) { toast("Move its products to another category first"); return } cs.splice(+v, 1); syncCats(); rr(); return }
       case "dellogo": delete S.settings.logo; delete S.settings.logoV; rr(); return;
       case "delreceipt": if (S.sheet?.d) { delete S.sheet.d.r.receipt; keepSheet() } return;
       case "newsale": push({ id: "pos" }); return;
@@ -1599,7 +1600,7 @@ document.addEventListener("input", e => {
   if (d.set) { setPath(S.settings, d.set, t.value); if (/^font\./.test(d.set) && t.tagName === "SELECT") rr(); return }
   if (d.xed !== undefined) { (S.xper ||= {})[d.xed] = t.value; return }
   if (d.galcap !== undefined) { const g = S.settings.gal = Array.isArray(S.settings.gal) && S.settings.gal.length ? S.settings.gal : galEff(); g[+d.galcap].cap = t.value; return }
-  if (d.cat !== undefined) { const [i, k] = d.cat.split(":"); (S.settings.cats ||= catsEff())[+i][k] = t.value; return }
+  if (d.cat !== undefined) { const [i, k] = d.cat.split(":"); catsW()[+i][k] = t.value; return }
   if (t.id && t.id.startsWith("s_")) { (S.sx ||= {})[t.id] = t.value; render(); refocus(t.id); return }
   if (t.id === "pq") { S.pq = t.value; render(); refocus("pq"); return }
   if (t.id === "posq") { S.pos.q = t.value; render(); refocus("posq"); return }
@@ -1653,7 +1654,7 @@ document.addEventListener("change", async e => {
   if (t.dataset.upav !== undefined) { await one("av", 600, u => S.settings.avatar = u); return }
   if (t.dataset.upl !== undefined) { await one("logo", 900, u => { S.settings.logo = u; S.settings.logoV = 2 }, true); return }
   if (t.dataset.upx !== undefined) { const k = t.dataset.upx; await one("x", 1400, u => { if (k === "story") S.settings.storyImg = u; else if (k.startsWith("gal:")) { const g = S.settings.gal = structuredClone(galEff()); g[+k.slice(4)].img = u } }); return }
-  if (t.dataset.upc !== undefined) { const i = +t.dataset.upc; await one("cat", 1000, u => (S.settings.cats ||= catsEff())[i].img = u); return }
+  if (t.dataset.upc !== undefined) { const i = +t.dataset.upc; await one("cat", 1000, u => catsW()[i].img = u); return }
   if (t.dataset.uprv !== undefined && S.rv) { await one("rv", 900, u => (S.rv.photos ||= []).push(u)); return }
   if (t.dataset.upr !== undefined && S.sheet?.type === "rec") { await one("rc", 1200, u => S.sheet.d.r.receipt = u); return }
   if (t.dataset.up !== undefined && S.sheet?.type === "edit") {
