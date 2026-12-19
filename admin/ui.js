@@ -90,9 +90,32 @@
     q(".pkscrim").onclick = q(".pkc").onclick = () => out(false); q(".pkok").onclick = () => out(true);
     paint();
   };
+
+/* ===== Colour names <-> swatch colours ===== */
+const CNAMES = { black: "#1a1613", white: "#ffffff", ivory: "#f5efe0", cream: "#f3e9d2", beige: "#d9c7a5", sand: "#cdb68a", tan: "#c19a6b", khaki: "#a8996a", camel: "#b98a52", brown: "#6b4226", chocolate: "#4a2c1a", coffee: "#5b3a29", chestnut: "#7a3b22", cognac: "#9a4a1f", saddle: "#8b5a2b", rust: "#9a3a1e", red: "#c0262b", burgundy: "#6d1a2a", maroon: "#5c1520", wine: "#5e1f33", orange: "#e8742a", gold: "#c9a24a", yellow: "#f2cf3a", mustard: "#d3a21e", olive: "#6b7035", green: "#2f7d46", forest: "#1f4a2e", teal: "#1f7a7a", turquoise: "#2bb5b0", blue: "#2a5db0", sky: "#7db7e6", navy: "#1c2a4a", denim: "#3f5f8a", purple: "#6a3f93", pink: "#e58aa8", blush: "#efc4c0", grey: "#8a8a8a", gray: "#8a8a8a", charcoal: "#3b3b3b", silver: "#c2c2c2" };
+const toRgb = h => [1, 3, 5].map(k => parseInt(h.slice(k, k + 2), 16));
+function hexOfName(t) {
+  const w = String(t || "").toLowerCase().split(/[^a-z]+/).filter(Boolean); let hx = "";
+  for (const x of w) if (CNAMES[x]) hx = CNAMES[x]; if (!hx) return "";
+  const dk = w.includes("dark"), lt = w.includes("light"); if (!dk && !lt) return hx;
+  return "#" + toRgb(hx).map(v => Math.max(0, Math.min(255, Math.round(dk ? v * 0.65 : v + (255 - v) * 0.45))).toString(16).padStart(2, "0")).join("");
+}
+function nameOfHex(hx) {
+  const a = toRgb(hx); let best = "", bd = 1e9;
+  for (const k in CNAMES) { if (k === "gray") continue; const b = toRgb(CNAMES[k]), d = (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2; if (d < bd) { bd = d; best = k } }
+  return best.charAt(0).toUpperCase() + best.slice(1);
+}
   document.addEventListener("click", e => {
     const b = e.target.closest("[data-cpick]"); if (!b || typeof S === "undefined" || !S.sheet?.p) return;
-    const i = +b.dataset.cpick, c = S.sheet.p.col[i]; pickColour(c.c, hx => { c.c = hx; b.style.setProperty("--c", hx) });
+    const i = +b.dataset.cpick, c = S.sheet.p.col[i]; pickColour(c.c, hx => {
+      c.c = hx; b.style.setProperty("--c", hx);
+      const nm = nameOfHex(hx), inp = document.querySelector('[data-cf="' + i + ':n"]'); c.n = nm; if (inp) inp.value = nm;
+    });
+  });
+  document.addEventListener("input", e => {
+    const t = e.target; if (!t || !t.matches || !t.matches('[data-cf$=":n"]') || typeof S === "undefined" || !S.sheet?.p) return;
+    const i = +t.dataset.cf.split(":")[0], c = S.sheet.p.col[i], hx = hexOfName(t.value); if (!c || !hx) return;
+    c.c = hx; const b = document.querySelector('[data-cpick="' + i + '"]'); if (b) b.style.setProperty("--c", hx);
   });
 })();
 
