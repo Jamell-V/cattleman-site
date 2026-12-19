@@ -30,7 +30,8 @@ function compose(o,R,cb){
   if(vert)q.drawImage(x,0,sp,nw,ts,0,0,24,1);else q.drawImage(x,sp,0,ts,nh,0,0,1,24);
   var d=q.getImageData(0,0,p.width,p.height).data;for(i=0;i<24;i++)for(j=0;j<3;j++)m[j]+=d[i*4+j]/24;for(i=0;i<24;i++)for(j=0;j<3;j++)v+=Math.abs(d[i*4+j]-m[j])/72;
   var o0=start?0:(vert?dy+dh-2:dx+dw-2);
-  if(v<2.5||v>22){if(vert)g.drawImage(p,0,0,24,1,0,o0,c.width,ext+2);else g.drawImage(p,0,0,1,24,o0,0,ext+2,c.height);return}
+  if(v<2.5){if(vert)g.drawImage(p,0,0,24,1,0,o0,c.width,ext+2);else g.drawImage(p,0,0,1,24,o0,0,ext+2,c.height);return}
+  g.fillStyle="rgb("+Math.round(m[0])+","+Math.round(m[1])+","+Math.round(m[2])+")";if(vert)g.fillRect(0,o0,c.width,ext+2);else g.fillRect(o0,0,ext+2,c.height);return;
   var T=Math.max(3,Math.round(M*.015*s2)),sl=Math.max(2,Math.round(T/s2)),sp2=start?0:M-sl,t=document.createElement("canvas"),u;
   t.width=vert?dw:2*T;t.height=vert?2*T:dh;u=t.getContext("2d");u.imageSmoothingEnabled=false;
   function put(off,flip){u.save();if(vert){if(flip){u.translate(0,off+T);u.scale(1,-1);u.drawImage(x,0,sp2,nw,sl,0,0,t.width,T)}else u.drawImage(x,0,sp2,nw,sl,0,off,t.width,T)}
