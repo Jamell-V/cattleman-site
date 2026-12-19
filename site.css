@@ -1465,4 +1465,3 @@ html body #categories{padding-bottom:30px!important}
 html body #community{border-top:0!important;padding-top:68px!important;margin-top:0!important}
 html body #shop{padding-bottom:0!important;margin-bottom:0!important}
 html body .fmwrap{margin:30px 0 0!important}
-@media(max-width:700px){html body .story-art{margin-inline:calc(-1*max(16px,env(safe-area-inset-left)))!important;width:auto!important;max-width:none!important;border-radius:0!important}}
