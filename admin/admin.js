@@ -1719,6 +1719,51 @@ if ("serviceWorker" in navigator && location.protocol.startsWith("http")) naviga
   addEventListener("scroll", () => { clearTimeout(tm); tm = setTimeout(save, 250) }, { passive: true });
   addEventListener("pagehide", save); document.addEventListener("visibilitychange", () => { if (document.hidden) save() });
 })();
+/* Unsaved drafts: anything you are entering (new product, pre-order, expense, stock/purchase records, quotation, a sale at checkout) is kept automatically and comes back where you stopped */
+(function () {
+  const DK = "cm_draft", MAXAGE = 7 * 86400000;
+  const isNewSheet = sh => sh && ((sh.type === "edit" && sh.p && !S.products.some(x => x.id === sh.p.id)) || (sh.type === "rec" && sh.d && sh.d.r && !sh.d.r.id) || (sh.type === "quote" && sh.d && !sh.d.id));
+  const kindOf = sh => sh.type === "edit" ? (sh.p.preorder ? "newpre" : "newp") : sh.type === "rec" ? "newrec:" + sh.d.kind : "quote";
+  const get = () => { try { const d = JSON.parse(localStorage.getItem(DK) || "null"); if (d && Date.now() - d.t < MAXAGE) return d } catch (e) { } return null };
+  const put = d => { try { if (d && (d.sheet || d.pay)) { d.t = Date.now(); localStorage.setItem(DK, JSON.stringify(d)) } else localStorage.removeItem(DK) } catch (e) { } };
+  const clearPart = k => { const d = get(); if (!d) return; delete d[k]; if (k === "sheet") delete d.kind; if (k === "pay") { delete d.stack } put(d) };
+  const snap = () => {
+    if (S.loading || !api.has()) return; let d = get() || {};
+    if (isNewSheet(S.sheet)) { try { d.sheet = JSON.parse(JSON.stringify(S.sheet)); d.kind = kindOf(S.sheet) } catch (e) { } }
+    else if (S.sheet) { /* editing something existing: leave draft alone */ }
+    else if (!S.__draftHold && d.sheet && S.__draftWasOpen) { /* closed without saving: keep draft */ }
+    if (S.pay && S.stack.some(x => x.id === "pay")) { try { d.pay = JSON.parse(JSON.stringify(S.pay)); d.stack = S.stack.map(x => { const c = {}; for (const k in x) if (/^(string|number|boolean)$/.test(typeof x[k])) c[k] = x[k]; return c }) } catch (e) { } }
+    S.__draftWasOpen = !!S.sheet; put(d);
+  };
+  let tm = null; const later = () => { clearTimeout(tm); tm = setTimeout(snap, 300) };
+  document.addEventListener("input", later, true); document.addEventListener("change", later, true); document.addEventListener("click", later, true);
+  addEventListener("pagehide", snap); document.addEventListener("visibilitychange", () => { if (document.hidden) snap() });
+  /* a successful save or sale removes the draft */
+  ["saveProduct", "saveRecord"].forEach(m => { const o = api[m]; if (!o) return; api[m] = async function () { const r = await o.apply(this, arguments); if (m === "saveProduct" ? (S.sheet && S.sheet.type === "edit") : true) clearPart("sheet"); return r } });
+  { const o = api.addSale; if (o) api.addSale = async function () { const r = await o.apply(this, arguments); clearPart("pay"); return r } }
+  /* reopening the app: put the unsaved form back */
+  const _r = render; let done = false;
+  render = function () {
+    if (!done && !S.loading && api.has()) {
+      done = true; const d = get();
+      if (d && !S.sheet) {
+        if (d.sheet && isNewSheet(d.sheet)) { S.sheet = d.sheet; S.__draftWasOpen = true; toast("Draft restored, carry on where you stopped") }
+        else if (d.pay && d.stack && S.cart.length) { S.pay = d.pay; S.stack = d.stack.filter(x => x && SCREENS[x.id]); toast("Checkout restored") }
+      }
+    }
+    return _r.apply(this, arguments);
+  };
+  /* tapping New product / New pre-order / New record while a draft exists: offer to continue it */
+  document.addEventListener("click", async e => {
+    const b = e.target.closest && e.target.closest("[data-act]"); if (!b || b.__dfree) return;
+    const a = b.dataset.act; if (!["newp", "newpre", "newrec", "newquote"].includes(a)) return;
+    const d = get(); if (!d || !d.sheet) return; const want = a === "newrec" ? "newrec:" + b.dataset.v : a === "newquote" ? "quote" : a;
+    if (d.kind !== want) return;
+    e.stopImmediatePropagation(); e.preventDefault();
+    const go = await askConfirm("You have an unsaved draft here. Continue where you stopped?", "Continue draft", false);
+    if (go) { S.sheet = d.sheet; S.__draftWasOpen = true; render() } else { clearPart("sheet"); b.__dfree = true; b.click(); setTimeout(() => { b.__dfree = false }, 50) }
+  }, true);
+})();
 try { if (REMOTE && api.has()) localStorage.setItem("cm_notrack", "1") } catch (e) { }
 api.has() ? load() : render();
 /* pull-down refresh is off, so fetch new orders quietly when the app is opened again; redraw only if something changed */
