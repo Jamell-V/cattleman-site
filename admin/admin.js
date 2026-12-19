@@ -2,6 +2,7 @@
 /* CATTLEMAN Manager: dashboard, products, orders. Talks to Supabase when ../config.js is filled in, otherwise runs a local demo. */
 const CFG = window.CATTLEMAN || {};
 const REMOTE = !!(CFG.supabaseUrl && CFG.anonKey);
+const base0 = () => (CFG.supabaseUrl || "").replace(/\/$/, "");
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const money = n => "ZMW " + Math.round(+n || 0).toLocaleString("en-US");
@@ -88,6 +89,8 @@ const api = REMOTE ? (() => {
       const r = await req("/rest/v1/orders", { method: "POST", headers: { Prefer: "return=representation" }, json: { ...o, status: "pending", source: "manual" } });
       await this.setStatus(r[0].id, "confirmed");
     },
+    async listPhotos() { let all = [], off = 0; for (;;) { const r = await req("/storage/v1/object/list/product-photos", { method: "POST", json: { prefix: "p", limit: 500, offset: off, sortBy: { column: "name", order: "asc" } } }); all = all.concat(r || []); if (!r || r.length < 500) break; off += 500 } return all },
+    async putPhoto(path, blob) { await req("/storage/v1/object/product-photos/p/" + path, { method: "POST", headers: { "Content-Type": "image/jpeg", "x-upsert": "true", "cache-control": "max-age=31536000" }, body: blob }); return base + "/storage/v1/object/public/product-photos/p/" + path },
     async upload(blob) {
       const vid = (blob.type || "").startsWith("video/"), png = blob.type === "image/png", ext = vid ? (/webm/.test(blob.type) ? ".webm" : ".mp4") : (png ? ".png" : ".jpg"), path = "p/" + Date.now() + "-" + Math.random().toString(36).slice(2, 8) + ext;
       const go = () => req("/storage/v1/object/product-photos/" + path, { method: "POST", headers: { "Content-Type": vid ? (/webm/.test(blob.type) ? "video/webm" : "video/mp4") : (png ? "image/png" : "image/jpeg"), "x-upsert": "true", "cache-control": "max-age=31536000" }, body: blob });
@@ -346,11 +349,11 @@ function logoPng(file, big) {
   });
 }
 function resize(file, big) {
-  const m = big && REMOTE ? big : REMOTE ? 1200 : 700;
+  const m = big && REMOTE ? big : REMOTE ? 1000 : 700;
   const draw = (src, w, h) => new Promise((res, rej) => {
     const k = Math.min(1, m / Math.max(w, h)), c = document.createElement("canvas"); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
     const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingQuality = "high"; x.drawImage(src, 0, 0, c.width, c.height);
-    c.toBlob(b => b ? res(b) : rej(new Error("photo")), "image/jpeg", .86)
+    c.toBlob(b => b ? res(b) : rej(new Error("photo")), "image/jpeg", .8)
   });
   const viaImg = () => new Promise((res, rej) => {
     const img = new Image(), u = URL.createObjectURL(file);
@@ -1337,6 +1340,8 @@ const backupPage = () => { const last = bkLast(), n = Object.keys(S.settings || 
   <div class="card"><b style="font-size:19px">Back up your settings</b><p style="color:var(--mute);margin:6px 0 14px">Saves your website settings, colours, banners, words, delivery fees, social links and app preferences into one file. Your phone then asks where to keep it: choose <b>Save to device</b>, <b>Files</b> or <b>Drive</b>.</p>
   <button class="btn" data-act="bkdl" style="width:100%">${ic("dl")} Back up now</button>
   <p style="color:var(--mute);margin-top:10px;font-size:13.5px">${last ? "Last backup: " + esc(new Date(last).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })) : "No backup made on this phone yet."}</p></div>
+  <div class="card" style="margin-top:12px"><b style="font-size:19px">Make photos load faster</b><p style="color:var(--mute);margin:6px 0 14px">Shrinks the big photos already online so the website and banner show instantly. Same look, far smaller files. Keep this screen open until it says done. Safe to run again.</p>
+  <button class="btn" data-act="optph" style="width:100%">${ic("image")} Make photos faster</button><p id="optmsg" style="color:var(--mute);margin-top:10px;font-size:13.5px"></p></div>
   <div class="card" style="margin-top:12px"><b style="font-size:19px">Restore from a backup</b><p style="color:var(--mute);margin:6px 0 14px">Tap the button and your phone's Files opens. Find your CATTLEMAN backup file and pick it. Your current settings are replaced by the ones in the file.</p>
   <label class="btn" style="width:100%;cursor:pointer"><span style="display:inline-flex;transform:rotate(180deg)">${ic("dl")}</span> Restore backup<input type="file" accept=".json,application/json,*/*" data-bkrestore hidden></label></div>
   <div class="card" style="margin-top:12px"><b>What is included</b><p style="color:var(--mute);margin-top:6px">${n} website setting${n === 1 ? "" : "s"}, appearance, currency choices and AI notes.<br>Not included: products, orders and photos (they stay safe online), your login, and your Gemini key, for your safety.</p></div></main>` };
@@ -1410,6 +1415,25 @@ document.addEventListener("click", async e => {
       case "scrim": case "mclose": S.modal = null; render(); return;
       case "login": { const em = $("#le").value.trim(), pw = $("#lp").value; if (!em || !pw) { $("#lerr").textContent = "Enter your email and password."; return } b.disabled = true; try { await api.login(em, pw); S.err = ""; await load() } catch (er) { S.err = er.message; render() } return }
       case "logout": try { localStorage.removeItem("cm_notrack"); WS_PER.forEach(([k]) => localStorage.removeItem(wsKey(k))) } catch (e) { } api.logout(); S.products = []; S.orders = []; reset(); render(); return;
+      case "optph": {
+        if (!REMOTE) { toast("Sign in first"); return }
+        const msg = $("#optmsg"), say = t => { if (msg) msg.textContent = t }; b.disabled = true;
+        try {
+          say("Checking photos…"); const L = (await api.listPhotos()).filter(o => o.name && /\.jpe?g$/i.test(o.name) && ((o.metadata || {}).size || 0) > 130000);
+          let done = 0, saved = 0, fail = 0;
+          for (const o of L) {
+            say("Shrinking " + (done + 1) + " of " + L.length + "…");
+            try {
+              const r = await fetch(base0() + "/storage/v1/object/public/product-photos/p/" + o.name + "?x=" + Date.now(), { cache: "reload" }); const ob = await r.blob();
+              const nb = await resize(new File([ob], o.name, { type: "image/jpeg" }), 1000);
+              if (nb.size < ob.size * 0.85) { await api.putPhoto(o.name, nb); saved += ob.size - nb.size }
+            } catch (e) { fail++ }
+            done++
+          }
+          say("Done. " + L.length + " photo" + (L.length === 1 ? "" : "s") + " checked, " + (saved / 1048576).toFixed(1) + " MB saved" + (fail ? ", " + fail + " skipped" : "") + ".")
+        } catch (e) { say("Could not finish: " + e.message) }
+        b.disabled = false; return
+      }
       case "bkdl": {
         const b = bkMake(), d = new Date(), nm = "CATTLEMAN-backup-" + d.toISOString().slice(0, 10) + ".json", json = JSON.stringify(b, null, 2), file = new File([json], nm, { type: "application/json" });
         const mark = () => { try { localStorage.setItem("cm_bkat", b.at) } catch (e) { } };
