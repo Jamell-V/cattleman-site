@@ -1185,3 +1185,19 @@ html{background:#f7f8fc}
 /* never cut a photo (fill.js then fills the rest of the card) */
 .wsth,.cimg,.smimg,.rvph i{background-size:contain!important;background-repeat:no-repeat!important;background-position:center!important}
 .ph.bnr{background-size:cover!important}
+
+/* ---- raised, roomy buttons ---- */
+html body .two:has([data-act="rcshare"]){grid-template-columns:1fr 1fr;gap:14px;padding:0 2px}
+html body .two:has([data-act="rcshare"])>.btn,html body .btns:has([data-act="rcshare"])>*{min-width:0;padding:0 16px;gap:10px;font-size:16px;white-space:nowrap;justify-content:center}
+html body .two:has([data-act="rcshare"]) .btn svg,html body .btns:has([data-act="rcshare"]) svg{flex:none;margin:0}
+html body .btn.wide[data-act="rcsave"]{margin-top:14px}
+html body .btn.line,html body .b-line,html body .btn.bad,html body .b-bad,html body .pkc,html body .cpb .pkc{background:#fff;box-shadow:0 12px 22px -12px rgba(36,38,90,.45),0 2px 4px rgba(36,38,90,.08)}
+html body .btn.bad,html body .b-bad{box-shadow:0 12px 22px -12px rgba(225,29,72,.5),0 2px 4px rgba(36,38,90,.08)}
+html body .cpb .pkc{background:#eceef6;box-shadow:0 12px 22px -12px rgba(36,38,90,.4),0 2px 4px rgba(36,38,90,.08)}
+html body .btn:not(.line):not(.bad):not(.ok),html body .b-main,html body .cpb .pkok,html body .pkok:not(.r){box-shadow:0 16px 26px -12px rgba(91,92,230,.8),0 3px 6px rgba(91,92,230,.25),inset 0 -3px 0 rgba(0,0,0,.12)}
+html body .b-ok,html body .btn.ok{box-shadow:0 16px 26px -12px rgba(22,163,74,.75),0 3px 6px rgba(22,163,74,.22),inset 0 -3px 0 rgba(0,0,0,.12)}
+html body .btn:active,html body .b-main:active,html body .b-line:active,html body .b-bad:active,html body .b-ok:active,html body .cpb button:active{transform:translateY(2px) scale(.985)}
+html body .cps{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 30px)}
+html body .cpb{padding:6px 2px 0;gap:14px}
+html body .foot .btns{padding-bottom:4px}
+html body .two:has([data-act="rcshare"])>.btn{width:100%;justify-self:stretch;max-width:none;margin:0}
