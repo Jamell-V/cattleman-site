@@ -264,7 +264,7 @@ function cardHTML(p){
  (p.preorder?'':(inStock(p)?'':'<span class="sold">'+tx("tagSold","Sold out")+'</span>'))+
  '</div></article>'}
 var LIM=12,LIMSIG="",LIMK="cm_lim:"+location.pathname+location.search,LIMFIRST=true;
-function render(){var def=isDefault(),r;if(def){if(!FEAT||!FEAT.length)buildFeat();r=FEAT.filter(function(p){return byId[p.id]});if(!r.length){FEAT=null;def=false;r=filtered()}}else r=filtered();
+function render(){var def=isDefault(),r;if(def){if(!FEAT||!FEAT.length)buildFeat();r=FEAT.filter(function(p){return byId[p.id]});if(!r.length){FEAT=null;def=false;r=filtered()}}else r=filtered();if(r&&r.length)document.documentElement.classList.add("gr");
  var sig=JSON.stringify([S.cat,S.nw,BEST_ON,S.q,S.g,S.sort,S.max,S.color,S.stock,S.pre]);if(sig!==LIMSIG){LIMSIG=sig;LIM=12;if(LIMFIRST&&BFNAV){try{LIM=Math.max(12,+sessionStorage.getItem(LIMK)||12)}catch(e){}}LIMFIRST=false}var paged=!!document.querySelector("#shop .shead h1")&&r.length>LIM,rr=paged?r.slice(0,LIM):r;
  var fm=def&&IS_HOME&&r.length>FEAT_BASEN;if(fm&&!FEXP)rr=r.slice(0,FEAT_BASEN);
  $("#grid").innerHTML=r.length?rr.map(cardHTML).join(""):(S.g==="kids"?'<div class="empty"><b>Kids range coming soon</b>We are adding Western wear for little cowboys and cowgirls. Ask us on WhatsApp for what is available.<br><br><a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/'+CONFIG.wa+'?text='+encodeURIComponent("Hello CATTLEMAN™! Do you have anything for kids?")+'">Ask on WhatsApp</a></div>':'<div class="empty"><b>No pieces match</b>Try a different search or clear the filters.<br><br><button class="btn btn-line" id="clr">Clear filters</button></div>');
@@ -743,3 +743,5 @@ window.addEventListener("pageshow",clr);window.addEventListener("pagehide",clr)}
 (function(){var m=/^#rv-(.+)$/.exec(location.hash);if(!m)return;var id=decodeURIComponent(m[1]),t=0,iv=setInterval(function(){t++;var el=document.getElementById("rv-"+id);
  if(!el){var more=document.querySelector("[data-rvall]");if(more)more.click();if(t>50)clearInterval(iv);return}
  clearInterval(iv);var go=function(){var y=el.getBoundingClientRect().top+window.scrollY-110;window.scrollTo({top:Math.max(0,y),behavior:"auto"});el.classList.add("rvhi");setTimeout(function(){el.classList.remove("rvhi")},3500)};go();setTimeout(function(){var e2=document.getElementById("rv-"+id);if(e2){el=e2;go()}},700)},200)})();
+
+setTimeout(function(){document.documentElement.classList.add("gr")},8000);

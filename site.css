@@ -1465,3 +1465,7 @@ html body #categories{padding-bottom:30px!important}
 html body #community{border-top:0!important;padding-top:68px!important;margin-top:0!important}
 html body #shop{padding-bottom:0!important;margin-bottom:0!important}
 html body .fmwrap{margin:30px 0 0!important}
+
+/* keep the bottom sections out of sight until the products are in, so nothing jumps down on refresh */
+html:not(.gr) body:has(#grid) #grid{min-height:150vh}
+html:not(.gr) body:has(#grid) #visit,html:not(.gr) body:has(#grid) #community,html:not(.gr) body:has(#grid) footer{visibility:hidden}
