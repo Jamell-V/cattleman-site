@@ -136,7 +136,7 @@ function art(type,c,a,o){o=o||{};var u="g"+(++UID),sh=shade(c,-22),hl=shade(c,20
 }
 
 function IMG(s){return /^(https?:)?\/\//.test(s)||s.indexOf("data:")===0?s:BASE+s}
-function pArt(p,ci,v){var col=p.col[ci||0];if(col.img&&col.img[0])return '<img src="'+IMG(col.img[0])+'" alt="'+p.n+', '+col.n+'" decoding="async">';return art(p.ty,col.c,col.a,{plaid:p.plaid,tooled:p.tooled,card:p.card})}
+var PI=0;function pArt(p,ci,v){var col=p.col[ci||0];if(col.img&&col.img[0])return '<img src="'+IMG(col.img[0])+'" alt="'+p.n+', '+col.n+'" decoding="async"'+(++PI>8?' loading="lazy"':'')+'>';return art(p.ty,col.c,col.a,{plaid:p.plaid,tooled:p.tooled,card:p.card})}
 var inStock=function(p){return p.preorder||p.sz.some(function(s){return p.out.indexOf(s)<0})};
 /* sold-out pieces stay orderable: treat them as pre-order so every size can be picked */
 P.forEach(function(p){if(!p.preorder&&p.sz.length&&!inStock(p)){p.sold=1;p.preorder=1;p.eta="";p.out=[]}});
@@ -264,7 +264,7 @@ function cardHTML(p){
  (p.preorder?'':(inStock(p)?'':'<span class="sold">'+tx("tagSold","Sold out")+'</span>'))+
  '</div></article>'}
 var LIM=12,LIMSIG="",LIMK="cm_lim:"+location.pathname+location.search,LIMFIRST=true;
-function render(){var def=isDefault(),r;if(def){if(!FEAT||!FEAT.length)buildFeat();r=FEAT.filter(function(p){return byId[p.id]});if(!r.length){FEAT=null;def=false;r=filtered()}}else r=filtered();if(r&&r.length)document.documentElement.classList.add("gr");
+function render(){PI=0;var def=isDefault(),r;if(def){if(!FEAT||!FEAT.length)buildFeat();r=FEAT.filter(function(p){return byId[p.id]});if(!r.length){FEAT=null;def=false;r=filtered()}}else r=filtered();if(r&&r.length)document.documentElement.classList.add("gr");
  var sig=JSON.stringify([S.cat,S.nw,BEST_ON,S.q,S.g,S.sort,S.max,S.color,S.stock,S.pre]);if(sig!==LIMSIG){LIMSIG=sig;LIM=12;if(LIMFIRST&&BFNAV){try{LIM=Math.max(12,+sessionStorage.getItem(LIMK)||12)}catch(e){}}LIMFIRST=false}var paged=!!document.querySelector("#shop .shead h1")&&r.length>LIM,rr=paged?r.slice(0,LIM):r;
  var fm=def&&IS_HOME&&r.length>FEAT_BASEN;if(fm&&!FEXP)rr=r.slice(0,FEAT_BASEN);
  $("#grid").innerHTML=r.length?rr.map(cardHTML).join(""):(S.g==="kids"?'<div class="empty"><b>Kids range coming soon</b>We are adding Western wear for little cowboys and cowgirls. Ask us on WhatsApp for what is available.<br><br><a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/'+CONFIG.wa+'?text='+encodeURIComponent("Hello CATTLEMAN™! Do you have anything for kids?")+'">Ask on WhatsApp</a></div>':'<div class="empty"><b>No pieces match</b>Try a different search or clear the filters.<br><br><button class="btn btn-line" id="clr">Clear filters</button></div>');
@@ -745,3 +745,6 @@ window.addEventListener("pageshow",clr);window.addEventListener("pagehide",clr)}
  clearInterval(iv);var go=function(){var y=el.getBoundingClientRect().top+window.scrollY-110;window.scrollTo({top:Math.max(0,y),behavior:"auto"});el.classList.add("rvhi");setTimeout(function(){el.classList.remove("rvhi")},3500)};go();setTimeout(function(){var e2=document.getElementById("rv-"+id);if(e2){el=e2;go()}},700)},200)})();
 
 setTimeout(function(){document.documentElement.classList.add("gr")},8000);
+
+/* a photo that fails to load (weak signal) tries again instead of staying broken */
+document.addEventListener("error",function(e){var t=e.target;if(!t||t.tagName!=="IMG"||/^(data|blob):/.test(t.src||""))return;var n=+(t.dataset.rt||0);if(n>=4)return;t.dataset.rt=n+1;var u=t.dataset.o||(t.dataset.o=t.getAttribute("src")||"");if(!u)return;setTimeout(function(){t.src=u+(u.indexOf("?")<0?"?":"&")+"r="+(n+1)},900*(n+1))},true);
