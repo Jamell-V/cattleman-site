@@ -57,7 +57,7 @@ function get(src,R,cb){
 function imgShape(im){var m=im.closest("#gm");if(m){var a=parseFloat(m.style.aspectRatio);if(a>0)return a}
  var w=im.clientWidth,h=im.clientHeight;return w>8&&h>8?w/h:0}
 function doImg(im){
- if(im.closest(".hero"))return;                              /* the banner is simply filled, edge to edge */
+ if(im.closest(".hero")||im._nf)return;                              /* the banner is simply filled, edge to edge */
  var cur=im.getAttribute("src");if(!cur||/\.svg(\?|$)/i.test(cur))return;
  if(cur!==im._cf)im._src=cur,im._R=0;                       /* a new photo was put in this element */
  var R=imgShape(im),src=im._src;if(!R||!src||Math.abs((im._R||0)-R)<.005)return;

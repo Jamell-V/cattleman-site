@@ -136,7 +136,7 @@ function art(type,c,a,o){o=o||{};var u="g"+(++UID),sh=shade(c,-22),hl=shade(c,20
 }
 
 function IMG(s){return /^(https?:)?\/\//.test(s)||s.indexOf("data:")===0?s:BASE+s}
-var PI=0;function pArt(p,ci,v){var col=p.col[ci||0];if(col.img&&col.img[0])return '<img src="'+IMG(col.img[0])+'" alt="'+p.n+', '+col.n+'" decoding="async"'+(++PI>8?' loading="lazy"':'')+'>';return art(p.ty,col.c,col.a,{plaid:p.plaid,tooled:p.tooled,card:p.card})}
+var PI=0;function pArt(p,ci,v){var col=p.col[ci||0];if(col.img&&col.img[0])return '<img crossorigin="anonymous" src="'+IMG(col.img[0])+'" alt="'+p.n+', '+col.n+'" decoding="async"'+(++PI>8?' loading="lazy"':'')+'>';return art(p.ty,col.c,col.a,{plaid:p.plaid,tooled:p.tooled,card:p.card})}
 var inStock=function(p){return p.preorder||p.sz.some(function(s){return p.out.indexOf(s)<0})};
 /* sold-out pieces stay orderable: treat them as pre-order so every size can be picked */
 P.forEach(function(p){if(!p.preorder&&p.sz.length&&!inStock(p)){p.sold=1;p.preorder=1;p.eta="";p.out=[]}});
@@ -747,4 +747,9 @@ window.addEventListener("pageshow",clr);window.addEventListener("pagehide",clr)}
 setTimeout(function(){document.documentElement.classList.add("gr")},8000);
 
 /* a photo that fails to load (weak signal) tries again instead of staying broken */
-document.addEventListener("error",function(e){var t=e.target;if(!t||t.tagName!=="IMG"||/^(data|blob):/.test(t.src||""))return;var n=+(t.dataset.rt||0);if(n>=4)return;t.dataset.rt=n+1;var u=t.dataset.o||(t.dataset.o=t.getAttribute("src")||"");if(!u)return;setTimeout(function(){t.src=u+(u.indexOf("?")<0?"?":"&")+"r="+(n+1)},900*(n+1))},true);
+document.addEventListener("error",function(e){var t=e.target;if(!t||t.tagName!=="IMG")return;var s=t.src||"";
+ if(/^blob:/.test(s)){if(t._src&&!t._nf){t._nf=1;t._cf="";t.style.removeProperty("visibility");t.src=t._src}return}
+ if(/^data:/.test(s))return;
+ var n=+(t.dataset.rt||0);if(n>=5)return;t.dataset.rt=n+1;var u=t.dataset.o||(t.dataset.o=t.getAttribute("src")||"");if(!u)return;
+ if(n>=1&&t.hasAttribute("crossorigin"))t.removeAttribute("crossorigin");
+ setTimeout(function(){t.src=u+(u.indexOf("?")<0?"?":"&")+"r="+(n+1)},700*(n+1))},true);
