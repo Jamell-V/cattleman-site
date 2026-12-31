@@ -701,21 +701,23 @@ function stockTab() {
   const items = S.products, tr = items.filter(p => !p.preorder && tracked(p));
   const sell = sum(tr, p => stockTotal(p) * (+p.price || 0)), cost = sum(tr, p => stockTotal(p) * (+p.cost || 0)), lowN = lowList().length;
   const q = S.pq.trim().toLowerCase(), cc = S.pc2 || "all";
+  const isIn = p => !p.preorder && tracked(p) && stockTotal(p) > 0;
   const isLow = p => !p.preorder && tracked(p) && stockTotal(p) <= (+p.reorder || 5) && stockTotal(p) > 0, isOut = p => !p.preorder && tracked(p) && stockTotal(p) <= 0;
-  const seg = S.pcat === "low" || S.pcat === "out" || S.pcat === "pre" || S.pcat === "hid" ? S.pcat : "all";
+  const seg = S.pcat === "in" || S.pcat === "low" || S.pcat === "out" || S.pcat === "pre" || S.pcat === "hid" ? S.pcat : "all";
   if (seg === "hid") requestAnimationFrame(() => { const e = document.querySelector(".segs"); if (e) e.scrollLeft = e.scrollWidth });
-  let list = items.filter(p => (seg === "all" || (seg === "low" ? isLow(p) : seg === "out" ? isOut(p) : seg === "pre" ? !!p.preorder : !p.active)) && (cc === "all" || p.cat === cc) && (!q || (p.n + " " + catName(p.cat)).toLowerCase().includes(q)));
+  let list = items.filter(p => (seg === "all" || (seg === "in" ? isIn(p) : seg === "low" ? isLow(p) : seg === "out" ? isOut(p) : seg === "pre" ? !!p.preorder : !p.active)) && (cc === "all" || p.cat === cc) && (!q || (p.n + " " + catName(p.cat)).toLowerCase().includes(q)));
   if (S.psort === "az") list = [...list].sort((a, b) => a.n.localeCompare(b.n)); else if (S.psort === "qty") list = [...list].sort((a, b) => stockTotal(a) - stockTotal(b));
   const sg = (id, l) => `<button class="${seg === id ? "on" : ""}" data-act="pcat" data-v="${id}">${l}</button>`;
   const chip = (id, l, n) => `<button class="chip ${cc === id ? "on" : ""}" data-act="pcc" data-v="${id}">${l}<span class="n">${n}</span></button>`;
-  return `<div class="bar"><h1>Stock</h1><button class="pbtn g" data-act="newp">${ic("plus")}Product</button></div>
+  const sel = S.sel; S.shown = list.map(p => String(p.id));
+  return `${sel ? `<div class="bar"><button class="sq" data-act="selend" aria-label="Cancel selection">${ic("back")}</button><h1>${sel.length} selected</h1><button class="selbtn" data-act="selall">Select all</button></div>` : `<div class="bar"><h1>Stock</h1>${items.length ? `<button class="selbtn" data-act="selstart">Select</button>` : ""}<button class="pbtn g" data-act="newp">${ic("plus")}Product</button></div>`}
   <main class="gv"><div class="hero g">${PAT}<div class="hl"><div><div class="lbl">Selling Value ${eye()}</div><div class="big">${mk(sell)}</div></div>${lowN ? `<button class="lowp" data-act="pcat" data-v="low">${lowN} Low</button>` : ""}</div>
   <div class="cost"><span>Cost</span><b>${mk(cost)}</b></div></div>
   ${bCard()}
-  <div class="seg4 segs">${sg("all", "All")}${sg("out", "Out of Stock")}${sg("pre", "Pre-order")}${sg("low", "Low Stock")}${sg("hid", "Hidden")}</div>
+  <div class="seg4 segs">${sg("all", "All")}${sg("in", "In Stock")}${sg("out", "Out of Stock")}${sg("pre", "Pre-order")}${sg("low", "Low Stock")}${sg("hid", "Hidden")}</div>
   <div class="chips" style="margin-top:14px">${chip("all", "All", items.length)}${CATLIST.map(c => chip(c.id, esc(c.n), items.filter(p => p.cat === c.id).length)).join("")}</div>
   <div class="search"><label>${ic("search")}<input id="pq" type="search" placeholder="Search products…" value="${esc(S.pq)}"></label><button class="cartb flt" data-act="psort" aria-label="Sort">${ic("sliders")}</button></div>
-  <div class="card flush" style="margin-top:14px">${list.map(p => { const t = stockTotal(p); return `<button class="row prow" data-act="prod" data-id="${esc(p.id)}"><span class="th" style="${thumb(p)}"></span><span class="m"><b class="pn">${esc(p.n)}</b><small>${p.preorder ? '<span class="sb p">Pre-order</span>' : tracked(p) ? `<span class="sb ${t <= 0 ? "o" : t <= (+p.reorder || 5) ? "l" : "g"}">${t <= 0 ? "Out of stock" : n2(t).replace(/\.00$/, "") + " in stock"}</span>` : "Not tracked"}${!p.active ? ' <span class="sb h">Hidden</span>' : ""}</small></span><span class="r"><b>${n2(p.price)}</b><small>${esc(catName(p.cat))}</small></span></button>` }).join("") || emptyBox("box", "No products found")}</div></main>`;
+  <div class="card flush" style="margin-top:14px">${list.map(p => { const t = stockTotal(p); const on = sel && sel.includes(String(p.id)); return `<button class="row prow${on ? " picked" : ""}" data-act="${sel ? "selone" : "prod"}" data-id="${esc(p.id)}"${sel ? ` aria-pressed="${!!on}"` : ""}>${sel ? `<i class="tick">${on ? "✓" : ""}</i>` : ""}<span class="th" style="${thumb(p)}"></span><span class="m"><b class="pn">${esc(p.n)}</b><small>${p.preorder ? '<span class="sb p">Pre-order</span>' : tracked(p) ? `<span class="sb ${t <= 0 ? "o" : t <= (+p.reorder || 5) ? "l" : "g"}">${t <= 0 ? "Out of stock" : n2(t).replace(/\.00$/, "") + " in stock"}</span>` : "Not tracked"}${!p.active ? ' <span class="sb h">Hidden</span>' : ""}</small></span><span class="r"><b>${n2(p.price)}</b><small>${esc(catName(p.cat))}</small></span></button>` }).join("") || emptyBox("box", "No products found")}</div></main>${sel ? `<div class="selbar"><button class="selbtn" data-act="selend">Cancel</button><button class="seldel" data-act="seldel"${sel.length ? "" : " disabled"}>Delete${sel.length ? " " + sel.length : ""}</button></div>` : ""}`;
 }
 
 /* ---------------- EXPENSES ---------------- */
@@ -1405,7 +1407,11 @@ const SCREENS = { buys: buysPage, buy: buyPage, reviews: reviewsPage, subs: subs
 /* pages switch in one step: a see-through blend between two pages looked like a flash on the phone */
 const soft = fn => fn();
 const push = s => { (S.scrAt ||= {})[S.stack.length] = scrollY; S.stack.push(s); S.sheet = null; S.modal = null; soft(() => { render(); scrollTo(0, 0) }) };
-const reset = () => { S.scrAt = {}; S.stack = []; S.sheet = null; S.modal = null };
+document.addEventListener("contextmenu", e => {
+  const r = e.target.closest && e.target.closest(".prow[data-id]"); if (!r || S.tab !== "products") return;
+  e.preventDefault(); const k = String(r.dataset.id); S.sel ||= []; if (!S.sel.includes(k)) S.sel.push(k); render();
+});
+const reset = () => { S.scrAt = {}; S.stack = []; S.sheet = null; S.modal = null; S.sel = null };
 function firstVariant(p) { for (let ci = 0; ci < p.col.length; ci++) for (const s of colSizes(p, ci)) if (varStock(p, ci, s) > 0) return [ci, s]; return [0, colSizes(p, 0)[0]] }
 function refocus(id) { const n = $("#" + id); if (n && document.activeElement !== n) { n.focus({ preventScroll: true }); const v = n.value; try { n.setSelectionRange(v.length, v.length) } catch (e) { n.value = ""; n.value = v } } }
 const keepSheet = () => { const y = $("#sheet")?.scrollTop; render(); if ($("#sheet")) $("#sheet").scrollTop = y };
@@ -1485,6 +1491,19 @@ document.addEventListener("click", async e => {
       case "stab": S.stab = v; render(); return;
       case "sfilter": S.sfilter = v; render(); return;
       case "pcat": S.pcat = v; render(); return;
+      case "selstart": S.sel = []; render(); return;
+      case "selend": S.sel = null; render(); return;
+      case "selone": { const k = String(id), i = S.sel.indexOf(k); if (i < 0) S.sel.push(k); else S.sel.splice(i, 1); render(); return }
+      case "selall": S.sel = S.shown.every(k => S.sel.includes(k)) ? [] : [...S.shown]; render(); return;
+      case "seldel": {
+        const ids = [...S.sel], n = ids.length; if (!n) return;
+        const what = n === 1 ? (prodOf(ids[0])?.n || "this product") : n + " products";
+        if (!await askConfirm("Delete " + what + "? This removes " + (n === 1 ? "it" : "them") + " from the website.")) return;
+        let done = 0, bad = "";
+        for (const k of ids) { try { await api.deleteProduct(k); done++ } catch (e) { bad = e.message } }
+        S.sel = null; try { await reloadAll(); saveCache() } catch (e) { }
+        toast(bad ? "Deleted " + done + " of " + n + ". " + bad : done === 1 ? "Product deleted" : done + " products deleted"); render(); return
+      }
       case "poscat": S.pos.cat = v; render(); return;
       case "ptab": S.ptab = v; render(); return;
       case "cfilter": S.cfilter = v; render(); return;
@@ -1816,3 +1835,17 @@ if (REMOTE && api.has()) setTimeout(() => { ["today", "7d"].forEach(k => wsFetch
     return out;
   };
 })();
+
+/* Android app: it shows the last home screen the moment it opens; tell it when the live one is up and worth keeping. */
+if (window.CMApp && CMApp.ready) {
+  let seen = "", kept = "", told = false;
+  setInterval(() => {
+    const signed = api.has(), html = $("#app").innerHTML;
+    if (!html || (signed && S.loading && !S.products.length)) return;
+    if (!told) { told = true; requestAnimationFrame(() => requestAnimationFrame(() => CMApp.ready())) }
+    if (!signed) { CMApp.forgetScreen(); kept = ""; return }
+    const home = !document.hidden && !S.err && !S.loading && S.tab === "home" && !S.stack.length && !S.sheet && !S.modal && scrollY < 5;
+    if (home && html === seen && html !== kept) { kept = html; CMApp.keepScreen() }
+    seen = html;
+  }, 250);
+}
