@@ -13,3 +13,5 @@ CREATE TABLE IF NOT EXISTS customers(id TEXT PRIMARY KEY,created_at TEXT,name TE
 CREATE TABLE IF NOT EXISTS customer_sessions(token_hash TEXT PRIMARY KEY,cid TEXT,created_at TEXT);
 CREATE INDEX IF NOT EXISTS ix_orders_created ON orders(created_at);
 CREATE INDEX IF NOT EXISTS ix_events_created ON web_events(created_at);
+
+CREATE TABLE IF NOT EXISTS cm_sms(id INTEGER PRIMARY KEY AUTOINCREMENT,sender TEXT,body TEXT,amount REAL,used_by TEXT,received_at TEXT,UNIQUE(sender,body));

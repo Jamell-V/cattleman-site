@@ -1,4 +1,4 @@
-/* CATTLEMAN back end on Cloudflare: D1 (data) + R2 (photos). Speaks the same small API the website and the manager app already use. */
+/* CATTLEMAN back end on Cloudflare: D1 (data) + KV (photos). Speaks the same small API the website and the manager app already use. */
 const T = {
   products: { pk: "id", uuid: 0, j: ["data", "stock", "genders"], b: ["active"], cols: ["id", "data", "stock", "genders", "active", "sort", "updated_at"] },
   orders: { pk: "id", uuid: 1, j: ["items", "pay"], b: ["stock_applied"], cols: ["id", "created_at", "status", "source", "customer_name", "phone", "address", "delivery", "delivery_fee", "subtotal", "total", "note", "items", "stock_applied", "pay"] },
@@ -38,7 +38,7 @@ async function readJwt(env, t) {
 }
 async function pbkdf2(pw, salt) {
   const k = await crypto.subtle.importKey("raw", enc.encode(pw), "PBKDF2", false, ["deriveBits"]);
-  return hex(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: enc.encode(salt), iterations: 100000 }, k, 256));
+  return hex(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: enc.encode(salt), iterations: 30000 }, k, 256));
 }
 async function hashPw(pw) { const s = hex(crypto.getRandomValues(new Uint8Array(12))); return "p1$" + s + "$" + await pbkdf2(pw, s) }
 async function checkPw(pw, h) { if (!h || h.slice(0, 3) !== "p1$") return false; const [, s, x] = h.split("$"); return (await pbkdf2(pw, s)) === x }
@@ -162,9 +162,36 @@ async function stockMove(env, o, dir) {
   }
 }
 
+async function setStatus(env, oid, st) {
+  const o = await dbOne(env, "SELECT * FROM orders WHERE id=?", [oid]); if (!o) return false;
+  if (["confirmed", "delivered"].includes(st) && !o.stock_applied) { await stockMove(env, o, -1); await dbRun(env, "UPDATE orders SET stock_applied=1 WHERE id=?", [oid]) }
+  else if (["pending", "cancelled"].includes(st) && o.stock_applied) { await stockMove(env, o, 1); await dbRun(env, "UPDATE orders SET stock_applied=0 WHERE id=?", [oid]) }
+  await dbRun(env, "UPDATE orders SET status=? WHERE id=?", [st, oid]);
+  return true;
+}
+/* auto-confirm: the order's payment reference appears in a received money message for at least the total */
+async function match(env, oid) {
+  const o = await dbOne(env, "SELECT * FROM orders WHERE id=?", [oid]);
+  if (!o || o.source === "manual" || o.status !== "pending") return false;
+  if (+(JSON.parse(o.pay || "null")?.paid || 0) > 0) return false;
+  const rm = String(o.note || "").match(/Pay: [^·]+ · Ref ([^·]+)/); if (!rm) return false;
+  const ref = rm[1].trim().replace(/\.+$/, "").toUpperCase();
+  if (ref.length < 8 || !/^[A-Z0-9.\-]+$/.test(ref) || !/[0-9]/.test(ref) || /^(260|0)[0-9]{9}$/.test(ref)) return false;
+  const re = new RegExp("(^|[^A-Z0-9])" + ref.replace(/\./g, "\\.") + "($|[^A-Z0-9])");
+  const all = await dbAll(env, "SELECT * FROM cm_sms ORDER BY received_at DESC");
+  const hits = all.filter(x => re.test(String(x.body).toUpperCase()));
+  if (hits.some(x => x.used_by)) return false;
+  const since = new Date(Date.parse(o.created_at) - 3 * 864e5).toISOString();
+  const sms = hits.find(x => x.amount >= o.total && x.received_at > since); if (!sms) return false;
+  await dbRun(env, "UPDATE orders SET pay=? WHERE id=?", [JSON.stringify({ method: "Mobile Money", paid: o.total, ref, auto: true }), oid]);
+  await dbRun(env, "UPDATE cm_sms SET used_by=? WHERE id=?", [oid, sms.id]);
+  await setStatus(env, oid, "confirmed");
+  return true;
+}
+
 async function rpc(env, req, fn, admin) {
   let a = {}; try { a = await req.json() } catch (e) { }
-  const pub = ["place_order", "track_event", "subscribe", "submit_review", "get_reviews", "get_review_photos", "unsubscribe", "cust_signup", "cust_login", "cust_me", "cust_update", "cust_logout"];
+  const pub = ["place_order", "track_event", "subscribe", "submit_review", "get_reviews", "get_review_photos", "unsubscribe", "cust_signup", "cust_login", "cust_me", "cust_update", "cust_logout", "cm_sms_in"];
   if (!pub.includes(fn) && !admin) return E("login", 401);
   switch (fn) {
     case "get_reviews": {
@@ -219,15 +246,25 @@ async function rpc(env, req, fn, admin) {
       const del = pl.delivery || "", fee = del === "pickup" ? 0 : del === "lusaka" ? (sub >= freeOver ? 0 : feeL) : del === "nation" ? feeN : 0, id = uuid();
       await dbRun(env, "INSERT INTO orders(id,created_at,source,customer_name,phone,address,delivery,delivery_fee,subtotal,total,note,items,status,stock_applied) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,0)",
         [id, now(), "website", String(pl.name || "").slice(0, 120), String(pl.phone || "").slice(0, 40), String(pl.address || "").slice(0, 300), del, fee, sub, sub + fee, String(pl.note || "").slice(0, 400), JSON.stringify(lines), "pending"]);
+      try { await match(env, id) } catch (e) { /* never block a customer's order */ }
       return J(id);
+    }
+    case "cm_sms_in": {
+      const key = await dbOne(env, "SELECT value FROM secrets WHERE key='sms_key'");
+      if (!key || String(a.p_secret || "") !== key.value) return E("wrong key", 400);
+      const from = String(a.p_from || ""), text = String(a.p_text || "");
+      if (!from || /^[0-9]{7,}$/.test(from.replace(/[\s+\-]/g, ""))) return J("ignored: sender");
+      if (!text || text.length > 1000 || !/received/i.test(text) || /you have sent/i.test(text)) return J("ignored: not money received");
+      const m = text.match(/\b(?:ZMW|ZK|K)\s?([0-9][0-9,]*(?:\.[0-9]{1,2})?)|([0-9][0-9,]*(?:\.[0-9]{1,2})?)\s?(?:ZMW|Kwacha)/i);
+      const amt = m ? parseFloat((m[1] || m[2]).replace(/,/g, "")) : null;
+      await dbRun(env, "INSERT OR IGNORE INTO cm_sms(sender,body,amount,received_at) VALUES(?,?,?,?)", [from, text, amt, now()]);
+      const open = await dbAll(env, "SELECT id FROM orders WHERE status='pending' AND created_at>? ORDER BY created_at", [new Date(Date.now() - 7 * 864e5).toISOString()]);
+      for (const o of open) if (await match(env, o.id)) return J("matched");
+      return J("saved");
     }
     case "set_order_status": {
       const st = a.new_status; if (!["pending", "confirmed", "delivered", "cancelled"].includes(st)) return E("bad status");
-      const o = await dbOne(env, "SELECT * FROM orders WHERE id=?", [a.oid]); if (!o) return E("order not found");
-      if (["confirmed", "delivered"].includes(st) && !o.stock_applied) { await stockMove(env, o, -1); await dbRun(env, "UPDATE orders SET stock_applied=1 WHERE id=?", [a.oid]) }
-      else if (["pending", "cancelled"].includes(st) && o.stock_applied) { await stockMove(env, o, 1); await dbRun(env, "UPDATE orders SET stock_applied=0 WHERE id=?", [a.oid]) }
-      await dbRun(env, "UPDATE orders SET status=? WHERE id=?", [st, a.oid]);
-      return J(null);
+      return (await setStatus(env, a.oid, st)) ? J(null) : E("order not found");
     }
     case "web_stats": {
       const f = a.p_from, t = a.p_to, off = "'+2 hours'", W = "created_at>=? AND created_at<?";
@@ -278,33 +315,75 @@ async function auth(env, req, url) {
   const mk = async email => J({ access_token: await signJwt(env, { role: "admin", email, sub: "admin" }, 3600), refresh_token: await signJwt(env, { role: "admin", email, typ: "r" }, 60 * 864e5), token_type: "bearer", expires_in: 3600 });
   if (g === "password") {
     const em = String(b.email || "").trim().toLowerCase(), pw = String(b.password || "");
+    const fk = "fail:" + Math.floor(Date.now() / 9e5), fails = +((await dbOne(env, "SELECT value FROM secrets WHERE key=?", [fk]))?.value || 0);
+    if (fails >= 10) return E("Too many tries. Wait 15 minutes.", 429);
     const rec = await dbOne(env, "SELECT value FROM secrets WHERE key='admin_login'");
     if (rec) { const o = JSON.parse(rec.value); if (o.email === em && await checkPw(pw, o.hash)) return mk(em) }
+    await dbRun(env, "INSERT INTO secrets(key,value) VALUES(?,'1') ON CONFLICT(key) DO UPDATE SET value=CAST(value AS INTEGER)+1", [fk]);
     return E("Wrong email or password", 400);
   }
   if (g === "refresh_token") { const c = await readJwt(env, b.refresh_token || ""); if (c && c.typ === "r" && c.role === "admin") return mk(c.email); return E("invalid refresh token", 400) }
   return E("bad request");
 }
 
+/* Old photos stay locked in Supabase while it is over its limit. Each one is copied into KV the first time it can be read. */
+const OLD = "https://woagwogqsagtkkthuvhg.supabase.co/storage/v1/object/public/product-photos/";
+const typeOf = k => /\.png$/i.test(k) ? "image/png" : /\.webp$/i.test(k) ? "image/webp" : /\.mp4$/i.test(k) ? "video/mp4" : /\.webm$/i.test(k) ? "video/webm" : "image/jpeg";
+async function copyOld(env, key) {
+  const r = await fetch(OLD + key);
+  if (!r.ok) return { status: r.status };
+  const body = await r.arrayBuffer(), type = r.headers.get("content-type") || typeOf(key);
+  await env.PHOTOS.put(key, body, { metadata: { type, size: body.byteLength } });
+  return { status: 200, body, type };
+}
 async function storage(env, req, url, path) {
-  const m = req.method, mt = path.match(/^object\/public\/product-photos\/(.+)$/);
+  const m = req.method, mt = path.match(/^object\/public\/product-photos\/(p\/[A-Za-z0-9._-]+)$/);
   if (mt && (m === "GET" || m === "HEAD")) {
-    const o = await env.PHOTOS.get(decodeURIComponent(mt[1]));
-    if (!o) return new Response("Not found", { status: 404 });
-    return new Response(o.body, { headers: { "content-type": o.httpMetadata?.contentType || "image/jpeg", "cache-control": "public, max-age=31536000, immutable", "access-control-allow-origin": "*", etag: o.httpEtag } });
+    const key = mt[1];
+    let { value, metadata } = await env.PHOTOS.getWithMetadata(key, "arrayBuffer"), type = metadata?.type || typeOf(key);
+    if (!value) { const c = await copyOld(env, key).catch(() => ({})); if (!c.body) return new Response("Not found", { status: 404, headers: { "cache-control": "no-store" } }); value = c.body; type = c.type }
+    return new Response(value, { headers: { "content-type": type, "cache-control": "public, max-age=31536000, immutable", "access-control-allow-origin": "*" } });
   }
   if (!(await who(env, req))) return E("login", 401);
   const up = path.match(/^object\/product-photos\/(.+)$/);
   if (up && (m === "POST" || m === "PUT")) {
     const key = decodeURIComponent(up[1]); if (!/^p\/[A-Za-z0-9._-]+$/.test(key)) return E("bad path");
-    await env.PHOTOS.put(key, await req.arrayBuffer(), { httpMetadata: { contentType: req.headers.get("content-type") || "image/jpeg" } });
+    const body = await req.arrayBuffer(), type = req.headers.get("content-type") || typeOf(key);
+    await env.PHOTOS.put(key, body, { metadata: { type, size: body.byteLength } });
     return J({ Key: "product-photos/" + key });
   }
   if (path === "object/list/product-photos" && m === "POST") {
-    const b = await req.json().catch(() => ({})), pre = (b.prefix || "p").replace(/\/?$/, "/"), l = await env.PHOTOS.list({ prefix: pre, limit: b.limit || 500 });
-    return J(l.objects.map(o => ({ name: o.key.slice(pre.length), metadata: { size: o.size } })));
+    const b = await req.json().catch(() => ({})), pre = (b.prefix || "p").replace(/\/?$/, "/"), off = +b.offset || 0;
+    const l = await env.PHOTOS.list({ prefix: pre, limit: 1000 });
+    return J(l.keys.slice(off, off + (b.limit || 500)).map(k => ({ name: k.name.slice(pre.length), metadata: { size: k.metadata?.size || 0 } })));
   }
   return E("not found", 404);
+}
+/* hourly: bring over the photos the store uses, 20 at a time */
+async function recover(env) {
+  const rows = await dbAll(env, "SELECT data t FROM products UNION ALL SELECT value t FROM settings");
+  const used = new Set(); for (const r of rows) for (const m of String(r.t).matchAll(/product-photos\/(p\/[A-Za-z0-9._-]+)/g)) used.add(m[1]);
+  const have = new Set((await env.PHOTOS.list({ prefix: "p/", limit: 1000 })).keys.map(k => k.name));
+  let done = 0;
+  for (const key of used) {
+    if (have.has(key)) continue;
+    const c = await copyOld(env, key);
+    if (c.status === 402 || ++done >= 20) break;
+  }
+}
+
+/* one-time page where the owner chooses the manager app password; closes for good once set */
+async function setup(env, req, url) {
+  const page = (body, s = 200) => new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CATTLEMAN login</title><body style="font-family:system-ui;max-width:360px;margin:40px auto;padding:0 20px"><h2>CATTLEMAN manager login</h2>' + body, { status: s, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "referrer-policy": "no-referrer" } });
+  const key = url.searchParams.get("key") || "";
+  if (!env.SETUP_KEY || key !== env.SETUP_KEY) return page("<p>This link is not valid.</p>", 404);
+  if (await dbOne(env, "SELECT 1 x FROM secrets WHERE key='admin_login'")) return page('<p>Your password is already set. <a href="/admin/">Open the manager app</a></p>');
+  const form = msg => page(msg + '<form method="post"><p>Email<br><input name="email" type="email" required style="width:100%;padding:10px"></p><p>New password (8 or more characters)<br><input name="password" type="password" minlength="8" required style="width:100%;padding:10px"></p><button style="padding:12px 24px">Save</button></form>');
+  if (req.method !== "POST") return form("");
+  const f = await req.formData(), email = String(f.get("email") || "").trim().toLowerCase(), pw = String(f.get("password") || "");
+  if (!email || pw.length < 8) return form("<p>Use an email and at least 8 characters.</p>");
+  await dbRun(env, "INSERT OR IGNORE INTO secrets(key,value) VALUES('admin_login',?)", [JSON.stringify({ email, hash: await hashPw(pw) })]);
+  return page('<p>Saved. <a href="/admin/">Open the manager app</a></p>');
 }
 
 export default {
@@ -315,9 +394,15 @@ export default {
       if (p.startsWith("/rest/v1/")) return await rest(env, req, url, p.slice(9));
       if (p.startsWith("/auth/v1/token")) return await auth(env, req, url);
       if (p.startsWith("/storage/v1/")) return await storage(env, req, url, p.slice(12));
-      if (p.startsWith("/functions/v1/")) return J({ ok: true });
+      if (p === "/setup-login") return await setup(env, req, url);
+      if (p.startsWith("/functions/v1/newsletter")) {
+        const tok = url.searchParams.get("u");
+        if (tok) { await dbRun(env, "UPDATE cm_subscribers SET unsubscribed_at=COALESCE(unsubscribed_at,?) WHERE token=?", [now(), tok]); return new Response("You are unsubscribed from CATTLEMAN emails.") }
+        return J({ configured: false });
+      }
     } catch (e) { return E(String(e && e.message || e), 500) }
     return env.ASSETS.fetch(req);
-  }
+  },
+  async scheduled(ev, env, ctx) { ctx.waitUntil(recover(env)) }
 };
 export { T };

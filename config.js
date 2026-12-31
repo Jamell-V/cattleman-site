@@ -1,2 +1,2 @@
-/* Connects the website and the manager app to the CATTLEMAN Supabase database. The publishable key is meant to be public. */
-window.CATTLEMAN={supabaseUrl:"https://woagwogqsagtkkthuvhg.supabase.co",anonKey:"sb_publishable_TXCJEYfzngjH21HDGY9KtA_87s5cI5P"};
+/* Connects the website and the manager app to the CATTLEMAN back end on Cloudflare (same address as the site). The key is only a label. */
+window.CATTLEMAN={supabaseUrl:location.origin,anonKey:"sb_cattleman"};

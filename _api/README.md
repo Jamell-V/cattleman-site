@@ -1,1 +1,1 @@
-New back end (Cloudflare D1 + R2). Not live yet.
+Back end on Cloudflare: D1 (data) and KV (photos). Config is in ../wrangler.jsonc.
