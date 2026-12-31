@@ -1839,7 +1839,7 @@ if (REMOTE && api.has()) setTimeout(() => { ["today", "7d"].forEach(k => wsFetch
 /* Android app: it shows the last home screen the moment it opens; tell it when the live one is up and worth keeping. */
 if (window.CMApp && CMApp.ready) {
   let seen = "", kept = "", told = false;
-  setInterval(() => {
+  const look = () => {
     const signed = api.has(), html = $("#app").innerHTML;
     if (!html || (signed && S.loading && !S.products.length)) return;
     if (!told) { told = true; requestAnimationFrame(() => requestAnimationFrame(() => CMApp.ready())) }
@@ -1847,5 +1847,6 @@ if (window.CMApp && CMApp.ready) {
     const home = !document.hidden && !S.err && !S.loading && S.tab === "home" && !S.stack.length && !S.sheet && !S.modal && scrollY < 5;
     if (home && html === seen && html !== kept) { kept = html; CMApp.keepScreen() }
     seen = html;
-  }, 250);
+  };
+  look(); setInterval(look, 250);
 }
