@@ -1,4 +1,4 @@
-/* The page comes from the network so updates show at once (saved copy if slow or offline); versioned files come from the phone. */
+/* The page and its versioned files come from the phone so it opens at once; a newer page is fetched for the next opening. */
 const C = "cm-app-1";
 const SHELL = new URL("./", self.location).href;
 /* a redirected response cannot answer a page load, so store a clean copy */
@@ -16,10 +16,8 @@ self.addEventListener("fetch", e => {
   if (r.mode === "navigate" && (u.pathname === new URL(SHELL).pathname || u.pathname === new URL("index.html", SHELL).pathname)) {
     const fresh = getShell();
     e.waitUntil(fresh.catch(() => { }));
-    /* newest version first; the saved copy only if the network is slow or off */
-    e.respondWith(caches.open(C).then(c => c.match(SHELL)).then(hit => !hit ? fresh : Promise.race([
-      fresh.then(res => res.ok ? res : hit, () => hit),
-      new Promise(done => setTimeout(done, 3000, hit))])));
+    /* open the saved copy at once; the newer one is fetched behind for next time */
+    e.respondWith(caches.open(C).then(c => c.match(SHELL)).then(hit => hit || fresh));
     return;
   }
   if (!u.searchParams.has("v")) return;

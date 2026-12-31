@@ -1212,3 +1212,8 @@ html body .two:has([data-act="rcshare"])>.btn{width:100%;justify-self:stretch;ma
 .updc .updx svg{width:20px;height:20px}
 .updbar{display:block;height:4px;margin:0 16px 12px;border-radius:4px;background:var(--pri-soft);overflow:hidden}
 .updbar i{display:block;height:100%;background:var(--pri);transition:width .2s}
+/* stock filters: four in view, swipe for Hidden */
+.seg4.segs{display:flex;overflow-x:auto;scrollbar-width:none;overscroll-behavior-x:contain}
+.segs::-webkit-scrollbar{display:none}
+.segs button{flex:0 0 calc((100% - 15px)/4);white-space:nowrap}
+.sb.p{background:#fdf0da;color:#a15c00}

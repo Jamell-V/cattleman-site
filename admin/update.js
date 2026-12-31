@@ -8,11 +8,12 @@
     if (!latest || latest === off) return "";
     const n = "1.0." + latest;
     const [t, d] = state === "downloading" ? ["Downloading CATTLEMAN Manager " + n, pct + "%"]
+      : state === "installing" ? ["Installing " + n, "The app will close. Open it again."]
       : state === "install" ? ["CATTLEMAN Manager " + n + " is ready", "Tap to install"]
       : state === "permission" ? ["Allow installing updates", "Turn it on, come back, then tap here again"]
       : state === "failed" ? ["The update didn't finish", "Tap to try again"]
       : ["CATTLEMAN Manager " + n + " is available", "Tap to update"];
-    const busy = state === "downloading";
+    const busy = state === "downloading" || state === "installing";
     return `<div class="updc"><button class="updgo" data-upd="go"${busy ? " disabled" : ""}>${svg('<circle cx="12" cy="12" r="9"/><path d="M12 16V8M8.5 11.5 12 8l3.500 3.500"/>')}<span><b>${t}</b><small>${d}</small></span></button>`
       + (busy ? `<i class="updbar"><i style="width:${pct}%"></i></i>` : `<button class="updx" data-upd="x" aria-label="Dismiss">${svg('<path d="M6 6l12 12M18 6 6 18"/>')}</button>`) + `</div>`;
   };
@@ -25,7 +26,7 @@
     const b = ev.target.closest && ev.target.closest("[data-upd]"); if (!b) return;
     ev.preventDefault(); ev.stopPropagation();
     if (b.dataset.upd === "x") { off = latest; try { localStorage.setItem("cm_updoff", off) } catch (e) { } paint() }
-    else if (state !== "downloading") app.update();
+    else if (state !== "downloading" && state !== "installing") app.update();
   }, true);
   let at = 0;
   const check = () => {

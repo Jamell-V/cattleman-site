@@ -698,12 +698,13 @@ function salesTab() {
 const stockPill = p => { const t = stockTotal(p); return !tracked(p) ? "" : t <= 0 ? '<span class="pill out">Out of stock</span>' : t <= (+p.reorder || 5) ? '<span class="pill low">Low Stock</span>' : '<span class="pill ok">In stock</span>' };
 /* ---- STOCK ---- */
 function stockTab() {
-  const items = S.products.filter(p => !p.preorder), tr = items.filter(tracked);
+  const items = S.products, tr = items.filter(p => !p.preorder && tracked(p));
   const sell = sum(tr, p => stockTotal(p) * (+p.price || 0)), cost = sum(tr, p => stockTotal(p) * (+p.cost || 0)), lowN = lowList().length;
   const q = S.pq.trim().toLowerCase(), cc = S.pc2 || "all";
-  const isLow = p => tracked(p) && stockTotal(p) <= (+p.reorder || 5) && stockTotal(p) > 0, isOut = p => tracked(p) && stockTotal(p) <= 0;
-  const seg = S.pcat === "low" || S.pcat === "out" || S.pcat === "hid" ? S.pcat : "all";
-  let list = items.filter(p => (seg === "all" || (seg === "low" ? isLow(p) : seg === "out" ? isOut(p) : !p.active)) && (cc === "all" || p.cat === cc) && (!q || (p.n + " " + catName(p.cat)).toLowerCase().includes(q)));
+  const isLow = p => !p.preorder && tracked(p) && stockTotal(p) <= (+p.reorder || 5) && stockTotal(p) > 0, isOut = p => !p.preorder && tracked(p) && stockTotal(p) <= 0;
+  const seg = S.pcat === "low" || S.pcat === "out" || S.pcat === "pre" || S.pcat === "hid" ? S.pcat : "all";
+  if (seg === "hid") requestAnimationFrame(() => { const e = document.querySelector(".segs"); if (e) e.scrollLeft = e.scrollWidth });
+  let list = items.filter(p => (seg === "all" || (seg === "low" ? isLow(p) : seg === "out" ? isOut(p) : seg === "pre" ? !!p.preorder : !p.active)) && (cc === "all" || p.cat === cc) && (!q || (p.n + " " + catName(p.cat)).toLowerCase().includes(q)));
   if (S.psort === "az") list = [...list].sort((a, b) => a.n.localeCompare(b.n)); else if (S.psort === "qty") list = [...list].sort((a, b) => stockTotal(a) - stockTotal(b));
   const sg = (id, l) => `<button class="${seg === id ? "on" : ""}" data-act="pcat" data-v="${id}">${l}</button>`;
   const chip = (id, l, n) => `<button class="chip ${cc === id ? "on" : ""}" data-act="pcc" data-v="${id}">${l}<span class="n">${n}</span></button>`;
@@ -711,10 +712,10 @@ function stockTab() {
   <main class="gv"><div class="hero g">${PAT}<div class="hl"><div><div class="lbl">Selling Value ${eye()}</div><div class="big">${mk(sell)}</div></div>${lowN ? `<button class="lowp" data-act="pcat" data-v="low">${lowN} Low</button>` : ""}</div>
   <div class="cost"><span>Cost</span><b>${mk(cost)}</b></div></div>
   ${bCard()}
-  <div class="seg4">${sg("all", "All")}${sg("out", "Out of Stock")}${sg("low", "Low Stock")}${sg("hid", "Hidden")}</div>
+  <div class="seg4 segs">${sg("all", "All")}${sg("out", "Out of Stock")}${sg("pre", "Pre-order")}${sg("low", "Low Stock")}${sg("hid", "Hidden")}</div>
   <div class="chips" style="margin-top:14px">${chip("all", "All", items.length)}${CATLIST.map(c => chip(c.id, esc(c.n), items.filter(p => p.cat === c.id).length)).join("")}</div>
   <div class="search"><label>${ic("search")}<input id="pq" type="search" placeholder="Search products…" value="${esc(S.pq)}"></label><button class="cartb flt" data-act="psort" aria-label="Sort">${ic("sliders")}</button></div>
-  <div class="card flush" style="margin-top:14px">${list.map(p => { const t = stockTotal(p); return `<button class="row prow" data-act="prod" data-id="${esc(p.id)}"><span class="th" style="${thumb(p)}"></span><span class="m"><b class="pn">${esc(p.n)}</b><small>${tracked(p) ? `<span class="sb ${t <= 0 ? "o" : t <= (+p.reorder || 5) ? "l" : "g"}">${t <= 0 ? "Out of stock" : n2(t).replace(/\.00$/, "") + " in stock"}</span>` : "Not tracked"}${!p.active ? ' <span class="sb h">Hidden</span>' : ""}</small></span><span class="r"><b>${n2(p.price)}</b><small>${esc(catName(p.cat))}</small></span></button>` }).join("") || emptyBox("box", "No products found")}</div></main>`;
+  <div class="card flush" style="margin-top:14px">${list.map(p => { const t = stockTotal(p); return `<button class="row prow" data-act="prod" data-id="${esc(p.id)}"><span class="th" style="${thumb(p)}"></span><span class="m"><b class="pn">${esc(p.n)}</b><small>${p.preorder ? '<span class="sb p">Pre-order</span>' : tracked(p) ? `<span class="sb ${t <= 0 ? "o" : t <= (+p.reorder || 5) ? "l" : "g"}">${t <= 0 ? "Out of stock" : n2(t).replace(/\.00$/, "") + " in stock"}</span>` : "Not tracked"}${!p.active ? ' <span class="sb h">Hidden</span>' : ""}</small></span><span class="r"><b>${n2(p.price)}</b><small>${esc(catName(p.cat))}</small></span></button>` }).join("") || emptyBox("box", "No products found")}</div></main>`;
 }
 
 /* ---------------- EXPENSES ---------------- */
