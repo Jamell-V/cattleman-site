@@ -14,6 +14,14 @@
    (function tick(){if(stop)return;var h=document.documentElement.scrollHeight;if(h>=tgt+window.innerHeight-2||Date.now()-t0>6000){window.scrollTo(0,tgt);if(h>=tgt+window.innerHeight-2){setTimeout(function(){if(!stop)window.scrollTo(0,tgt)},250);return}return}setTimeout(tick,80)})()}}
 }catch(e){}})();
 (function(){try{if(!document.querySelector('link[href*="Barlow"]')){var k=document.createElement("link");k.rel="stylesheet";k.href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=DM+Serif+Display&display=swap";document.head.appendChild(k)}}catch(e){}})();
+/* Tablet/PC top row carries every item the phone menu has (hidden on phones by CSS) */
+(function(){try{
+ var nv=document.querySelector("header.site nav.main");if(!nv)return;var B=window.BASE||"";
+ function add(h,t,k,before){var a=document.createElement("a");a.className="wide-only";a.href=B+h;a.textContent=t;a.setAttribute("data-nav",k);nv.insertBefore(a,before)}
+ var men=nv.querySelector('[data-nav="men"]');
+ add("collections/all.html","New Arrivals","newArr",men);add("collections/best-sellers.html","Best Sellers","best",men);add("collections/preorder.html","Pre-order","pre",null);
+}catch(e){}})();
+
 /* Desktop drop-down menus under Men and Women (hover, focus or tap). Phones keep the simple links. */
 (function(){try{
  var hd=document.querySelector("header.site");if(!hd||!window.CATS)return;
@@ -366,3 +374,25 @@ var on=false,tk=false;function chk(){tk=false;var d=document.documentElement,atE
 function q(){if(!tk){tk=true;requestAnimationFrame(chk)}}
 addEventListener("scroll",q,{passive:true});addEventListener("resize",q);setTimeout(chk,800);
 b.addEventListener("click",function(){var r=matchMedia("(prefers-reduced-motion:reduce)").matches;window.scrollTo({top:0,behavior:r?"auto":"smooth"})})}catch(e){}})();
+
+/* Tablet/PC banner: whole photos side by side (never cropped), the box takes their height */
+(function(){try{
+ var hero=document.querySelector(".hero"),art=document.getElementById("heroArt");if(!hero||!art)return;
+ var start=0,shown=0,raf=0;
+ function ratio(m){var w=m.naturalWidth||m.videoWidth,h=m.naturalHeight||m.videoHeight;return w&&h?w/h:0}
+ function layout(){raf=0;
+  var all=[].slice.call(art.querySelectorAll("img,video")),ms=all.filter(ratio);
+  if(innerWidth<700||!ms.length){art.classList.remove("row");all.forEach(function(m){m.classList.remove("wp")});hero.style.removeProperty("height");hero.style.removeProperty("min-height");return}
+  var W=hero.clientWidth,want=(W>=1600?4:3)*.75,page=[],sum=0;
+  for(var i=0;i<ms.length&&sum<want-.2;i++){var m=ms[(start+i)%ms.length];page.push(m);sum+=ratio(m)}
+  shown=page.length;art.classList.add("row");
+  all.forEach(function(m){var on=page.indexOf(m)>-1;m.classList.toggle("wp",on);m.style.order=on?page.indexOf(m):"";if(m.tagName==="VIDEO"){if(on)m.play().catch(function(){});else m.pause()}});
+  var H=Math.floor(Math.min(W/sum,Math.max(innerHeight,W*.45)));
+  hero.style.setProperty("height",H+"px","important");hero.style.setProperty("min-height","0","important")}
+ function later(){if(!raf)raf=requestAnimationFrame(layout)}
+ art.addEventListener("load",later,true);art.addEventListener("loadedmetadata",later,true);
+ new MutationObserver(function(){start=0;later()}).observe(art,{childList:true});
+ addEventListener("resize",later);
+ setInterval(function(){var n=art.querySelectorAll("img,video").length;if(innerWidth>=700&&shown&&n>shown){start=(start+shown)%n;layout()}},5000);
+ layout();
+}catch(e){}})();
