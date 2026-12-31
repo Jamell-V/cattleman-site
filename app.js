@@ -229,23 +229,15 @@ function filtered(){var q=S.q.trim().toLowerCase(),bs=BEST_ON?bestSet():null;
  if(S.sort==="hi")r.sort(function(a,b){return b.price-a.price});
  if(S.sort==="az")r.sort(function(a,b){return a.n.localeCompare(b.n)});
  if(BEST_ON&&S.sort==="feat")r.sort(function(a,b){return a.mix-b.mix});
- if(S.sort==="feat"){var mx=function(a,b){return (a.mix||0)-(b.mix||0)},ok=r.filter(function(p){return !p.preorder&&inStock(p)}).sort(mx),pre=r.filter(function(p){return p.preorder&&!p.sold}).sort(mx),sold=r.filter(function(p){return p.sold||(!p.preorder&&!inStock(p))}).sort(mx);r=ok.concat(pre,sold)}
+ if(S.sort==="feat")r.sort(function(a,b){return (a.mix||0)-(b.mix||0)});
+ r=availFirst(r);
  return r}
-/* featured mix: 14 in-stock pieces from different categories, reshuffled on every load and every 5 minutes; up to 2 sold-out / pre-order at the bottom */
-var FEAT_N=(function(){var n=+((window.SITE_SETTINGS||{}).layout||{}).featN;return n>0?n:14})(),FEAT_TAIL=2,FEAT=null,FEAT_BASE=18,FEAT_MAX=30,FEAT_BASEN=18,BFNAV=(function(){try{return (performance.getEntriesByType('navigation')[0]||{}).type==='back_forward'}catch(e){return false}})(),FEXP=(function(){try{return BFNAV&&sessionStorage.getItem('cm_fx')==='1'}catch(e){return false}})();/* sold-out pieces shown at the bottom; every real pre-order item is shown */
+/* Store rule: available pieces always come first, pre-order pieces below them, each group shuffled on every load. */
+var isAv=function(p){return !p.preorder&&inStock(p)};
+function availFirst(l){return l.filter(isAv).concat(l.filter(function(p){return !isAv(p)}))}
+var FEAT=null,FEAT_BASE=18,FEAT_MAX=30,FEAT_BASEN=18,BFNAV=(function(){try{return (performance.getEntriesByType('navigation')[0]||{}).type==='back_forward'}catch(e){return false}})(),FEXP=(function(){try{return BFNAV&&sessionStorage.getItem('cm_fx')==='1'}catch(e){return false}})();
 function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
-function buildFeat(){var live=P.filter(function(p){return !p.preorder&&inStock(p)}),by={};
- live.forEach(function(p){(by[p.cat]=by[p.cat]||[]).push(p)});
- var keys=shuf(Object.keys(by));keys.forEach(function(k){by[k]=shuf(by[k])});
- var pre0=P.filter(function(p){return p.preorder&&!p.sold}).length,tl0=Math.min(FEAT_TAIL,P.filter(function(p){return p.sold||(!p.preorder&&!inStock(p))}).length),NB=Math.max(1,FEAT_BASE-pre0-tl0);
- var out=[],more=true;while(out.length<NB&&more){more=false;keys.forEach(function(k){if(out.length<NB&&by[k].length){out.push(by[k].shift());more=true}})}
- out=shuf(out);
- var pre=shuf(P.filter(function(p){return p.preorder&&!p.sold}));
- var tail=shuf(P.filter(function(p){return p.sold||(!p.preorder&&!inStock(p))})).slice(0,FEAT_TAIL);
- out=shuf(out).concat(pre);
- var base=out.concat(tail),ids={};base.forEach(function(p){ids[p.id]=1});
- var rest=shuf(P.filter(function(p){return !ids[p.id]}));rest=rest.filter(function(p){return !p.preorder&&inStock(p)}).concat(rest.filter(function(p){return p.preorder||!inStock(p)}));
- FEAT=base.concat(rest).slice(0,FEAT_MAX);FEAT_BASEN=Math.min(FEAT_BASE,FEAT.length)}
+function buildFeat(){FEAT=availFirst(shuf(P)).slice(0,FEAT_MAX);FEAT_BASEN=Math.min(FEAT_BASE,FEAT.length)}
 function isDefault(){return CATEGORY!=="all"&&CATEGORY!=="best-sellers"&&!S.nw&&!BEST_ON&&S.cat==="all"&&!S.q.trim()&&!S.g&&!S.pre&&!S.color&&!S.stock&&S.max>=MAXP&&S.sort==="feat"}
 function colAv(p,ci){if(p.preorder)return true;var st=p.stock;if(!st||typeof st!=="object"||!Object.keys(st).length)return true;var c=p.col[ci]||{},sz=(p.sz||[]).filter(function(s){return !c.sz||c.sz.indexOf(s)>-1});if(!sz.length)sz=p.sz||[];return sz.some(function(s){return Number(st[ci+"|"+s])>0})}
 function colOrd(p){var a=[],b=[];p.col.forEach(function(c,i){(colAv(p,i)?a:b).push(i)});return a.concat(b)}
@@ -317,7 +309,7 @@ function setColour(ci){D.ci=ci;var col=D.p.col[ci];if(col.sz&&D.size&&col.sz.ind
 function slideHTML(s){return s.img?'<img src="'+s.img+'" alt="" style="transform:scale('+(s.zoom||1)+');transform-origin:'+(s.o||"50% 50%")+'">':s.html.replace("<svg",'<svg style="transform:scale('+s.s+');transform-origin:'+(s.o||"50% 50%")+'"')}
 function renderPDP(){if(RV.pid!==D.p.id){RV.pid=D.p.id;RV.ph={};RV.form=0;RV.sent=0;RV.all=0;RV.photos=[];RV.rating=0;setTimeout(function(){rvPhotos(D.p.id)},0)}var p=D.p,col=p.col[D.ci],v=views(p,D.ci);D.n=v.length;D.v=v;if(D.img>=D.n)D.img=0;
  if(v[D.img].ci!==D.ci&&firstOf(v,D.ci)>-1)D.img=firstOf(v,D.ci);
- var rel=P.filter(function(x){return x.cat===p.cat&&x.id!==p.id}).concat(P.filter(function(x){return x.cat!==p.cat&&x.id!==p.id})).slice(0,5);
+ var others=shuf(P.filter(function(x){return x.id!==p.id})),rel=availFirst(others.filter(function(x){return x.cat===p.cat}).concat(others.filter(function(x){return x.cat!==p.cat}))).slice(0,5);
  var y=window.scrollY;
  var h='<nav class="crumbs" aria-label="Breadcrumb"><a href="'+HOME+'">Home</a><span>/</span><a href="'+catUrl(p.cat)+'">'+catById[p.cat].n+'</a><span>/</span><b>'+p.n+'</b></nav>'+
  '<div class="pdp"><div class="pgal"><div class="gal-main" id="gm" style="--t:'+v[D.img].bg+'">'+
