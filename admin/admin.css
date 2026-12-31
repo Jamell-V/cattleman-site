@@ -1201,3 +1201,14 @@ html body .cps{padding-bottom:calc(env(safe-area-inset-bottom,0px) + 30px)}
 html body .cpb{padding:6px 2px 0;gap:14px}
 html body .foot .btns{padding-bottom:4px}
 html body .two:has([data-act="rcshare"])>.btn{width:100%;justify-self:stretch;max-width:none;margin:0}
+/* in-app update card */
+#upd:empty{display:none}
+.updc{position:relative;margin-top:12px;border-radius:22px;border:1.5px solid rgba(91,92,230,.55);background:rgba(255,255,255,.75);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 16px 28px -18px rgba(36,38,90,.45)}
+.updc .updgo{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px 52px 14px 16px;background:none;border:0;color:var(--ink);opacity:1}
+.updc .updgo svg{width:28px;height:28px;flex:none;color:var(--pri)}
+.updc .updgo b{display:block;font-size:15.5px;font-weight:800}
+.updc .updgo small{display:block;margin-top:3px;font-size:13px;color:var(--mute)}
+.updc .updx{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:40px;height:40px;display:grid;place-items:center;background:none;border:0;color:var(--mute)}
+.updc .updx svg{width:20px;height:20px}
+.updbar{display:block;height:4px;margin:0 16px 12px;border-radius:4px;background:var(--pri-soft);overflow:hidden}
+.updbar i{display:block;height:100%;background:var(--pri);transition:width .2s}
