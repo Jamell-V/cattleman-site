@@ -1842,7 +1842,7 @@ if (window.CMApp && CMApp.ready) {
   const look = () => {
     const signed = api.has(), html = $("#app").innerHTML;
     if (!html || (signed && S.loading && !S.products.length)) return;
-    if (!told) { told = true; requestAnimationFrame(() => requestAnimationFrame(() => CMApp.ready())) }
+    if (!told) { told = true; CMApp.ready() }
     if (!signed) { CMApp.forgetScreen(); kept = ""; return }
     const home = !document.hidden && !S.err && !S.loading && S.tab === "home" && !S.stack.length && !S.sheet && !S.modal && scrollY < 5;
     if (home && html === seen && html !== kept) { kept = html; CMApp.keepScreen() }
